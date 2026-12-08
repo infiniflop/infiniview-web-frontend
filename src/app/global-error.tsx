@@ -2,7 +2,7 @@
 
 // Last resort: an error in the root layout itself. It has to supply its own <html>/<body> and
 // cannot rely on any stylesheet, font or component, so everything it needs is inline.
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="en" style={{ colorScheme: "dark", background: "#03040a" }}>
       <body
@@ -25,7 +25,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
           <p style={{ color: "#b3b9ca", margin: "0 0 28px" }}>Something went wrong. Please try again.</p>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => retry()}
             style={{
               height: 52,
               padding: "0 28px",
