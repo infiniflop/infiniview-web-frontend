@@ -8,7 +8,8 @@
     "start": "next start --port 3100",
     "lint": "eslint .",
     "og": "node scripts/render-og.mjs",
-    "icons": "node scripts/render-icons.mjs"
+    "icons": "node scripts/render-icons.mjs",
+    "sim:check": "node scripts/check-sim-api.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
