@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -40,6 +40,8 @@ export function FindingDetailView({
   onBack: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   const description = finding.description ?? finding.summary;
   const primaryFile = finding.primaryFile ?? finding.file;
@@ -53,11 +55,20 @@ export function FindingDetailView({
   const recommendation = getModelRecommendation(finding);
   const confPercent = getFindingConfidencePercent(finding);
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!suggestedFix) return;
-    void navigator.clipboard.writeText(suggestedFix).catch(() => {});
+    // only confirm a copy that happened: the Clipboard API is missing outside secure contexts and
+    // writeText rejects when permission is denied or the document is not focused
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(suggestedFix);
+    } catch {
+      return;
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    // a second click restarts the window instead of an older timer cutting it short
+    window.clearTimeout(copiedTimer.current);
+    copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
   }
 
   return (
