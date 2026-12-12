@@ -65,16 +65,45 @@ export const PATCH = notAllowed;
 export const DELETE = notAllowed;
 
 export async function POST(request: Request) {
+  // Without hydration the browser posts a native form. Only accept those submissions
+  // from this site, and never redirect with the address in the query string.
+  const native =
+    request.headers.get("content-type")?.split(";")[0] === "application/x-www-form-urlencoded";
+  // Next may use the internal listener address for request.url.
+  const expectedOrigin = new URL(request.url).protocol + "//" + request.headers.get("host");
+  if (native && request.headers.get("origin") !== expectedOrigin) {
+    return fail("forbidden", 403);
+  }
+  const result = await register(request, native);
+  if (!native) return result;
+  const message = result.ok
+    ? "You’re on the early access list. We’ll be in touch."
+    : result.status === 400
+      ? "Enter a valid email address."
+      : "We couldn’t add you to the waitlist. Please try again later.";
+  return new Response(
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/#waitlist">Back to Infiniview</a></main></html>`,
+    {
+      status: result.status,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    },
+  );
+}
+
+async function register(request: Request, native: boolean) {
   try {
     // On Vercel the platform sets these from the connection (a client-sent value is overwritten), so
     // they are safe to key on there. Behind a proxy that merely appends, the left-most
     // x-forwarded-for entry is client-controlled: do not rely on this limiter off-platform.
     const h = request.headers;
-    const ip = h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ip =
+      h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (rateLimited(ip)) return fail("rate_limited", 429, { "Retry-After": "600" });
 
-    // JSON only (a text/plain "simple" cross-site request must not be accepted), and a small body
-    if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+    if (
+      !native &&
+      !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")
+    ) {
       return fail("unsupported_media_type", 415);
     }
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
@@ -85,7 +114,7 @@ export async function POST(request: Request) {
 
     let body: unknown;
     try {
-      body = JSON.parse(raw);
+      body = native ? { email: new URLSearchParams(raw).get("email") } : JSON.parse(raw);
     } catch {
       return fail("invalid_json", 400);
     }

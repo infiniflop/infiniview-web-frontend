@@ -19,18 +19,18 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main id="main" className="status wrap">
+    <main id="main" className="section wrap">
       <h1 className="t-display status-title">That one’s on us.</h1>
       <p className="t-lede status-lede">
         The page hit an unexpected error. Trying again usually clears it.
         {error.digest ? <span className="status-digest"> Reference: {error.digest}</span> : null}
       </p>
       <div className="status-actions">
-        <button type="button" className="btn btn--lime" onClick={reset}>
+        <button type="button" className="btn" onClick={reset}>
           Try again
           <RotateCcw size={16} strokeWidth={2.4} />
         </button>
-        <Link href="/" className="btn btn--glass">
+        <Link href="/" className="textlink">
           Back to the start
         </Link>
       </div>

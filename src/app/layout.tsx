@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/mona-sans";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import { headers } from "next/headers";
+import { Navigation } from "@/components/site/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { jsonLd } from "@/lib/site/jsonld";
-import { bootScript } from "@/lib/site/bootstrap";
+import { bootScript } from "@/lib/site/theme";
 
 const SITE_URL = "https://infiniview.dev";
 const SITE_DESCRIPTION =
-  "AI-powered code review, SAST, DAST, and penetration testing — fully automated in cloud sandboxes. Proof-backed security findings for every vulnerability.";
+  "Review pull requests with Infiniview. See what happened in a running web app, inspect the evidence and decide what to fix.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Infiniview - attack your code before anyone else does",
+    default: "Infiniview | Catch what the diff can't show.",
     template: "%s | Infiniview",
   },
   description: SITE_DESCRIPTION,
@@ -62,21 +66,23 @@ const structuredData = {
   ],
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootScript }} />
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
         />
       </head>
       <body>
+        <a href="#main" className="skip">
+          Skip to content
+        </a>
+        <Navigation />
         {children}
         {/* the script lives at /_vercel/insights, which only exists on Vercel: elsewhere it would 404 */}
         {process.env.VERCEL ? <Analytics /> : null}

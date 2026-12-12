@@ -4,14 +4,14 @@
 // cannot rely on any stylesheet, font or component, so everything it needs is inline.
 export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <html lang="en" style={{ colorScheme: "dark", background: "#03040a" }}>
+    <html lang="en" style={{ colorScheme: "dark", background: "#0B0C0E" }}>
       <body
         style={{
           margin: 0,
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background: "#03040a",
+          background: "#0B0C0E",
           color: "#f3f5fa",
           fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
           textAlign: "center",
@@ -30,8 +30,8 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
               height: 52,
               padding: "0 28px",
               border: 0,
-              borderRadius: 999,
-              background: "#d2fb5a",
+              borderRadius: 8,
+              background: "#FCFCFB",
               color: "#070a02",
               fontWeight: 600,
               fontSize: 16,

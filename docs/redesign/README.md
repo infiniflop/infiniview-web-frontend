@@ -1,3 +1,17 @@
+# Astra marketing and preview
+
+The public pages share the root navigation, local fonts and theme tokens. A per-request nonce lets the document apply the saved theme before paint. The pages render dynamically.
+
+The sample review lives in `src/lib/site/review.ts`. Link to a finding with `/preview?finding=duplicate-refunds&view=evidence`. The other views are `impact` and `remediation`. The preview uses fictional data and has no write actions.
+
+Run `pnpm build`, then `pnpm typecheck`, `pnpm lint` and `pnpm test`. Tests start a temporary production server on loopback and use Playwright Chromium. Install the browser with `pnpm exec playwright install chromium` if needed. To refresh social cards, run `pnpm og` against a local site on port 3100 and rebuild.
+
+---
+
+## Archived site notes and screenshots
+
+The following describes the previous implementation.
+
 # Infiniview marketing site — redesign notes
 
 This branch replaces the marketing site's whole presentation layer (`/` and `/pricing`).
