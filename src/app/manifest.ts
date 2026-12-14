@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Infiniview",
     short_name: "Infiniview",
     description:
-      "AI-powered code review, SAST, DAST, and penetration testing — fully automated in cloud sandboxes.",
+      "Review pull requests with evidence from a running web app.",
     start_url: "/",
     display: "browser",
-    background_color: "#03040a",
-    theme_color: "#03040a",
+    background_color: "#0B0C0E",
+    theme_color: "#0B0C0E",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
