@@ -1,7 +1,11 @@
 // Run pnpm build first. No live database or external services are used.
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import sharp from "sharp";
 import { strict as assert } from "node:assert";
-import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
 
@@ -193,4 +197,21 @@ test("native submissions require the site origin", async () => {
     body: new URLSearchParams({ email: "invalid" }),
   });
   assert.equal(response.status, 403);
+});
+
+test("social cards render through the TypeScript entry point", async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), "infiniview-og-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await mkdir(join(cwd, "src/app/(site)/pricing"), { recursive: true });
+  await promisify(execFile)(process.execPath, [
+    resolve("scripts/render-og.mjs"), "--url", baseURL,
+  ], { cwd });
+  for (const dir of ["src/app", "src/app/(site)/pricing"]) {
+    for (const type of ["opengraph", "twitter"]) {
+      const file = join(dir, type + "-image");
+      assert.deepEqual(await readFile(join(cwd, file + ".alt.txt")), await readFile(file + ".alt.txt"));
+      const { width, height } = await sharp(join(cwd, file + ".jpg")).metadata();
+      assert.deepEqual([width, height], [1200, 630]);
+    }
+  }
 });
