@@ -1,3 +1,5 @@
+allowBuilds:
+  unrs-resolver: false
 overrides:
   zod: ">=4.6.6"
   cross-spawn: 7.1.2
