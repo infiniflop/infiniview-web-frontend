@@ -21,10 +21,11 @@ export default async function Preview({
   const query = await searchParams;
   const detail = query.finding === review.findingId;
   const view = views.find((v) => v.toLowerCase() === query.view);
+  const findingUrl = detailUrl("Evidence") + "#finding";
   return (
     <main className="wrap workspace" id="main">
       <div className="strip">
-        <Link href="/preview">Reviews / #{review.number}</Link>
+        <Link href="/preview#summary">Reviews / #{review.number}</Link>
         <small>Read-only sample</small>
       </div>
       <div className="grid">
@@ -33,12 +34,12 @@ export default async function Preview({
           <h1>{review.title}</h1>
           <code>{review.branch}</code>
           <h2>Findings (1)</h2>
-          <Link className="item" aria-current={detail ? "page" : undefined} href={detailUrl("Evidence")}>
+          <Link className="item" aria-current={detail ? "page" : undefined} href={findingUrl}>
             {review.finding}
             <ArrowRight size={17} />
           </Link>
         </aside>
-        <div className="work">
+        <div className="work" id={detail ? "finding" : "summary"}>
           {detail ? (
             <Finding detail initial={view} />
           ) : (
@@ -67,7 +68,7 @@ export default async function Preview({
               <p>
                 Coverage is limited to the sampled flow. Browser interactions were outside this review.
               </p>
-              <Link className="btn" href={detailUrl("Evidence")}>
+              <Link className="btn" href={findingUrl}>
                 Inspect finding <ArrowRight size={16} />
               </Link>
             </article>
