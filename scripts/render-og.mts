@@ -11,11 +11,15 @@ try {
     colorScheme: "dark",
     javaScriptEnabled: false,
   });
+  const cards = [];
   for (const [route, dir] of [
     ["/", ""],
     ["/pricing", "(site)/pricing/"],
   ]) {
-    await page.goto(new URL(route, url).href);
+    const response = await page.goto(new URL(route, url).href);
+    if (!response?.ok()) {
+      throw new Error(`Cannot render ${route} (HTTP ${response?.status() ?? "no response"})`);
+    }
     const title = await page.locator("h1").innerText();
     await page.evaluate(async () => {
       const brand = document.querySelector<HTMLElement>(".brand");
@@ -51,6 +55,9 @@ try {
       await document.fonts.ready;
     });
     const bytes = await page.screenshot({ type: "jpeg", quality: 95 });
+    cards.push({ dir, title, bytes });
+  }
+  for (const { dir, title, bytes } of cards) {
     for (const type of ["opengraph", "twitter"]) {
       const file = "src/app/" + dir + type + "-image";
       await writeFile(file + ".jpg", bytes);
