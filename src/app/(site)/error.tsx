@@ -9,10 +9,10 @@ import { RotateCcw } from "lucide-react";
 // is dependency-free for exactly that reason.
 export default function ErrorPage({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -26,7 +26,7 @@ export default function ErrorPage({
         {error.digest ? <span className="status-digest"> Reference: {error.digest}</span> : null}
       </p>
       <div className="status-actions">
-        <button type="button" className="btn" onClick={reset}>
+        <button type="button" className="btn" onClick={retry}>
           Try again
           <RotateCcw size={16} strokeWidth={2.4} />
         </button>
