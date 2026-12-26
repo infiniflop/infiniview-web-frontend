@@ -12,15 +12,21 @@ type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" |
  * a half-second of "Joining…"); every failure puts the visitor back in the field with a reason.
  */
 export function WaitlistForm({ id }: { id: string }) {
-  const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const doneRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const request = useRef<AbortController | null>(null);
+  const focusConfirmation = useRef(false);
+
+  useEffect(() => () => request.current?.abort(), []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "loading") return; // aria-disabled, not disabled: a focused button must not lose focus
 
+    const form = e.currentTarget;
+    // Autofill can update the field without dispatching a change event.
+    const email = inputRef.current?.value ?? "";
     if (!EMAIL_RE.test(email)) {
       setStatus("invalid");
 
@@ -30,6 +36,7 @@ export function WaitlistForm({ id }: { id: string }) {
 
     setStatus("loading");
     const abort = new AbortController();
+    request.current = abort;
     const timer = window.setTimeout(() => abort.abort(), 10_000); // a hung request must not hang the form
     try {
       const res = await fetch("/api/waitlist", {
@@ -41,6 +48,7 @@ export function WaitlistForm({ id }: { id: string }) {
       if (res.ok) {
         // the address is saved once the response is ok; an unreadable body must not turn that into an error
         const data = await res.json().catch(() => null);
+        focusConfirmation.current = form.contains(document.activeElement);
         setStatus(data?.message === "already_registered" ? "already" : "success");
         return;
       }
@@ -56,17 +64,20 @@ export function WaitlistForm({ id }: { id: string }) {
       setStatus("error");
     } finally {
       window.clearTimeout(timer);
+      request.current = null;
     }
-    // back to the field, with the reason in the (already mounted) live region
-    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  // the form is replaced by the confirmation: move focus to it (which also announces it) and bring it in
+  // A late response must not pull focus away from another field or link.
   useEffect(() => {
-    if (status !== "success" && status !== "already") return;
-    const el = doneRef.current;
-    if (!el) return;
-    el.focus({ preventScroll: true });
+    if (status === "success" || status === "already") {
+      if (focusConfirmation.current && document.activeElement === document.body) {
+        doneRef.current?.focus({ preventScroll: true });
+      }
+    } else if (status === "invalid" || status === "error" || status === "limited") {
+      const input = inputRef.current;
+      if (input?.form?.contains(document.activeElement)) input.focus();
+    }
   }, [status]);
 
   if (status === "success" || status === "already") {
@@ -105,14 +116,12 @@ export function WaitlistForm({ id }: { id: string }) {
           inputMode="email"
           required
           placeholder="you@company.com"
-          value={email}
           aria-invalid={status === "invalid"}
           readOnly={status === "loading"}
           aria-describedby={
             status === "invalid" || status === "error" || status === "limited" ? `${id}-msg` : undefined
           }
-          onChange={(e) => {
-            setEmail(e.target.value);
+          onChange={() => {
             if (status === "invalid" || status === "error" || status === "limited") setStatus("idle");
           }}
           className="waitlist-input"

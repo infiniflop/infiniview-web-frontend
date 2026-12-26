@@ -215,3 +215,134 @@ test("social cards render through the TypeScript entry point", async (t) => {
     }
   }
 });
+
+test("waitlist submits the displayed email after autofill without a change event", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  const emails = [];
+  await page.route("**/api/waitlist", (route) => {
+    emails.push(route.request().postDataJSON().email);
+    return route.fulfill({ json: { success: true } });
+  });
+  const input = page.locator("#hero input");
+  await input.fill("draft@example.com");
+  await input.evaluate((el) => {
+    el.value = "chosen@example.com";
+  });
+  await page.locator("#hero button").click();
+  await page.locator("#hero.done").waitFor();
+  assert.deepEqual(emails, ["chosen@example.com"]);
+});
+
+async function submitPending(page) {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    const fetch = window.fetch;
+    window.fetch = (url, options) => {
+      if (url !== "/api/waitlist") return fetch(url, options);
+      window.waitlistSignal = options.signal;
+      return new Promise((resolve, reject) => {
+        window.respond = (status) => resolve(Response.json({ success: status === 200 }, { status }));
+        options.signal.addEventListener("abort", () => reject(options.signal.reason));
+      });
+    };
+  });
+  await page.locator("#hero input").fill("participant@example.com");
+  await page.locator("#hero button").click();
+}
+
+for (const status of [200, 429]) {
+  test(`waitlist response (${status}) only moves focus within the active form`, async (t) => {
+    const page = await open(t);
+    for (const moved of [false, true]) {
+      await submitPending(page);
+      if (moved) await page.locator("#join input").focus();
+      await page.evaluate((status) => window.respond(status), status);
+      await page.locator(status === 200 ? "#hero.done" : "#hero-msg").filter({
+        hasText: status === 200 ? /on the list/ : /Too many attempts/,
+      }).waitFor();
+      // Allow the post-render focus work to run before checking the active element.
+      await page.evaluate(() =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      assert.equal(
+        await page.evaluate(() => document.activeElement.id),
+        moved ? "join-email" : status === 200 ? "hero" : "hero-email",
+      );
+    }
+  });
+}
+
+test("leaving the waitlist cancels the pending request", async (t) => {
+  const page = await open(t);
+  await submitPending(page);
+  await page.locator(".hero .textlink").click();
+  await page.locator(".workspace .summary").waitFor();
+  await page.waitForFunction(() => window.waitlistSignal.aborted);
+  assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
+});
+
+test("waitlist identifies the media type separately from parameters", async () => {
+  const native = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { origin: baseURL, "Content-Type": "Application/X-WWW-Form-Urlencoded ; charset=UTF-8" },
+    body: "email=invalid",
+  });
+  assert.equal(native.status, 400);
+  assert.match(native.headers.get("content-type"), /^text\/html/);
+  const json = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "Application/JSON; charset=utf-8" },
+    body: JSON.stringify({ email: "invalid" }),
+  });
+  assert.equal(json.status, 400);
+  assert.equal((await json.json()).error, "invalid_email");
+});
+
+test("waitlist rejects JSON sequences instead of parsing them as a JSON document", async () => {
+  const other = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json-seq" },
+    body: "{}",
+  });
+  assert.equal(other.status, 415);
+});
+
+test("keyboard users can continue through preview views after activating a link", async (t) => {
+  const page = await open(t);
+  await page.goto("/preview?finding=duplicate-refunds&view=evidence", { waitUntil: "networkidle" });
+  const impact = page.locator(".tabs").getByText("Impact");
+  await impact.focus();
+  await page.keyboard.press("Enter");
+  await page.getByText(/excess credit/).waitFor();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
+});
+
+test("mobile navigation stays closed after returning from desktop width", async (t) => {
+  const page = await open(t, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator("header summary").click();
+  const menu = page.locator("header details nav");
+  await menu.waitFor();
+  assert.equal(await menu.evaluate((el) => getComputedStyle(el).animationName), "none");
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await page.locator(".bar > nav").waitFor();
+  await page.locator("header details[open]").waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("header summary").waitFor();
+  assert.equal(await menu.isVisible(), false);
+});
+
+test("browser Back dismisses an open mobile menu on the destination page", async (t) => {
+  const page = await open(t, { viewport: { width: 390, height: 844 } });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator("header .btn").click();
+  await page.locator(".workspace .summary").waitFor();
+  await page.locator("header summary").click();
+  const menu = page.locator("header details nav");
+  await menu.waitFor();
+  await page.goBack();
+  await page.locator("#hero input").waitFor();
+  assert.equal(await menu.isVisible(), false);
+});
