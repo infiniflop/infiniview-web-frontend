@@ -403,33 +403,38 @@ code {
   font-size: 15px;
   margin: 10px 0;
 }
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+.ledger {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+}
+.ledger th,
+.ledger td {
+  font-weight: inherit;
   padding: 3px 0;
 }
-.row span:last-child,
-.total b {
+.ledger tr > :last-child {
   text-align: right;
+}
+.ledger thead th {
+  font-size: 11px;
+  padding-bottom: 8px;
+}
+.ledger tbody td:last-child {
   color: var(--text);
 }
-.row:first-child {
-  font-size: 11px;
-  margin-bottom: 5px;
+.ledger tbody tr:last-child > * {
+  padding-bottom: 11px;
 }
-.row:first-child span:last-child {
-  color: var(--muted);
-}
-.total {
-  display: flex;
-  justify-content: space-between;
+.ledger tfoot tr > * {
   border-top: 1px solid var(--line);
   padding-top: 10px;
-  margin-top: 8px;
   color: var(--text);
 }
-.total b {
+.ledger tfoot td {
   color: var(--lime);
+  font-weight: 590;
 }
 .bottom {
   border: 0;

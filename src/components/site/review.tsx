@@ -15,24 +15,30 @@ export function Repository() {
 }
 export function Ledger() {
   return (
-    <div className="ledger">
-      <div className="row">
-        <span>Refund ID</span>
-        <span>Charge</span>
-        <span>Credit</span>
-      </div>
-      {r.entries.map((id) => (
-        <div key={id} className="row">
-          <span>{id}</span>
-          <span>{r.charge}</span>
-          <span>{dollars(r.amount)}</span>
-        </div>
-      ))}
-      <div className="row total">
-        <span>Total credited</span>
-        <b>{dollars(r.entries.length * r.amount)}</b>
-      </div>
-    </div>
+    <table className="ledger" aria-label="Refund ledger">
+      <thead>
+        <tr>
+          <th scope="col">Refund ID</th>
+          <th scope="col">Charge</th>
+          <th scope="col">Credit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {r.entries.map((id) => (
+          <tr key={id}>
+            <th scope="row">{id}</th>
+            <td>{r.charge}</td>
+            <td>{dollars(r.amount)}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colSpan={2}>Total credited</th>
+          <td>{dollars(r.entries.length * r.amount)}</td>
+        </tr>
+      </tfoot>
+    </table>
   );
 }
 
@@ -128,7 +134,7 @@ export function Finding({ detail, initial = "Evidence" }: { detail?: boolean; in
             )}
           </div>
         </div>
-        <Link className="strip bottom" href={detail ? "/preview" : detailUrl(view)}>
+        <Link className="strip bottom" href={detail ? "/preview#summary" : detailUrl(view)}>
           <Layers size={16} />
           {detail ? "Back to sample review" : "Open finding in preview"}
           <ArrowUpRight size={17} />
