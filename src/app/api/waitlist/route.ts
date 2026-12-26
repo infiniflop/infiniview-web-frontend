@@ -67,15 +67,16 @@ export const DELETE = notAllowed;
 export async function POST(request: Request) {
   // Without hydration the browser posts a native form. Only accept those submissions
   // from this site, and never redirect with the address in the query string.
-  const native =
-    request.headers.get("content-type")?.split(";")[0] === "application/x-www-form-urlencoded";
+  const mediaType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+  const format = mediaType === "application/x-www-form-urlencoded" ? "form"
+    : mediaType === "application/json" ? "json" : null;
   // Next may use the internal listener address for request.url.
   const expectedOrigin = new URL(request.url).protocol + "//" + request.headers.get("host");
-  if (native && request.headers.get("origin") !== expectedOrigin) {
+  if (format === "form" && request.headers.get("origin") !== expectedOrigin) {
     return fail("forbidden", 403);
   }
-  const result = await register(request, native);
-  if (!native) return result;
+  const result = await register(request, format);
+  if (format !== "form") return result;
   const message = result.ok
     ? "You’re on the early access list. We’ll be in touch."
     : result.status === 400
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
   );
 }
 
-async function register(request: Request, native: boolean) {
+async function register(request: Request, format: "form" | "json" | null) {
   try {
     // On Vercel the platform sets these from the connection (a client-sent value is overwritten), so
     // they are safe to key on there. Behind a proxy that merely appends, the left-most
@@ -100,12 +101,7 @@ async function register(request: Request, native: boolean) {
       h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (rateLimited(ip)) return fail("rate_limited", 429, { "Retry-After": "600" });
 
-    if (
-      !native &&
-      !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")
-    ) {
-      return fail("unsupported_media_type", 415);
-    }
+    if (!format) return fail("unsupported_media_type", 415);
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
       return fail("payload_too_large", 413);
     }
@@ -114,7 +110,7 @@ async function register(request: Request, native: boolean) {
 
     let body: unknown;
     try {
-      body = native ? { email: new URLSearchParams(raw).get("email") } : JSON.parse(raw);
+      body = format === "form" ? { email: new URLSearchParams(raw).get("email") } : JSON.parse(raw);
     } catch {
       return fail("invalid_json", 400);
     }

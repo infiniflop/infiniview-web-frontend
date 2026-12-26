@@ -13,13 +13,21 @@ export function Navigation() {
     const media = matchMedia("(prefers-color-scheme: dark)");
     select.current!.value = document.documentElement.dataset.preference ?? "system";
     media.addEventListener("change", applyTheme);
-    function dismiss(e: Event) {
-      if (!menu.current?.contains(e.target as Node)) menu.current?.removeAttribute("open");
+    const mobile = matchMedia("(max-width: 900px)");
+    function closeMenu() {
+      menu.current?.removeAttribute("open");
     }
+    function dismiss(e: Event) {
+      if (!menu.current?.contains(e.target as Node)) closeMenu();
+    }
+    mobile.addEventListener("change", closeMenu);
+    window.addEventListener("popstate", closeMenu);
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("focusin", dismiss);
     return () => {
       media.removeEventListener("change", applyTheme);
+      mobile.removeEventListener("change", closeMenu);
+      window.removeEventListener("popstate", closeMenu);
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("focusin", dismiss);
     };
