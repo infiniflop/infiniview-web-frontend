@@ -1,5 +1,5 @@
 export const review = {
-  repo: "acme/payments-api",
+  repo: "caliber-pay/checkout-api",
   number: 184,
   title: "Add refunds to the billing page",
   branch: "feature/refunds",

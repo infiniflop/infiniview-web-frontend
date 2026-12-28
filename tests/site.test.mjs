@@ -56,6 +56,25 @@ async function open(t, options = {}) {
 function copy(text) {
   assert.doesNotMatch(text, /\bready\b|quantum-safe|—|early-access|early bird|beta/i);
 }
+test("robots, sitemap and manifest describe the public launch site", async () => {
+  const robots = await (await fetch(baseURL + "/robots.txt")).text();
+  assert.match(robots, /^User-agent: \*$/im);
+  assert.match(robots, /^Allow: \/$/m);
+  assert.match(robots, /^Disallow: \/api\/$/m);
+  assert.match(robots, /^Sitemap: https:\/\/infiniview\.dev\/sitemap\.xml$/m);
+
+  const sitemap = await (await fetch(baseURL + "/sitemap.xml")).text();
+  assert.deepEqual(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]), [
+    "https://infiniview.dev/",
+    "https://infiniview.dev/pricing",
+    "https://infiniview.dev/preview",
+  ]);
+
+  const manifest = await (await fetch(baseURL + "/manifest.webmanifest")).json();
+  assert.equal(manifest.background_color, "#F7F7F5");
+  assert.equal(manifest.theme_color, "#132B19");
+});
+
 test("rendered copy, metadata and sample are present without JS", async (t) => {
   const page = await open(t, { javaScriptEnabled: false });
   for (const route of [
@@ -76,8 +95,13 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .all())
       copy(await meta.getAttribute("content"));
     if (route.startsWith("/preview")) {
-      assert.match(text, /acme\/payments-api/);
-      assert.match(await page.locator("meta[name=robots]").getAttribute("content"), /noindex/);
+      assert.match(text, /caliber-pay\/checkout-api/);
+      const robots = await page.locator("meta[name=robots]").getAttribute("content");
+      assert.match(robots, route === "/preview" ? /^index, follow$/ : /noindex/);
+      assert.equal(
+        await page.locator("link[rel=canonical]").getAttribute("href"),
+        "https://infiniview.dev/preview",
+      );
       assert.equal(await page.locator("form").count(), 0);
     } else if (route === "/pricing") {
       assert.match(text, /early access/i);

@@ -152,7 +152,7 @@ async function register(request: Request, format: "form" | "json" | null) {
           },
           signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
-            from: "Infiniview <hello@infiniview.dev>",
+            from: process.env.RESEND_FROM_EMAIL?.trim() || "Infiniview <updates@sys.infiniview.dev>",
             to: [email],
             subject: "You’re on the Infiniview early access list",
             text: "Thanks for joining. We’ll email you when your invitation is ready.",
