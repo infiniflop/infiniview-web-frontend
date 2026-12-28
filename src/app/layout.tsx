@@ -15,7 +15,7 @@ const SITE_DESCRIPTION =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Infiniview | Catch what the diff can't show.",
+    default: "Infiniview | See the bug happen.",
     template: "%s | Infiniview",
   },
   description: SITE_DESCRIPTION,

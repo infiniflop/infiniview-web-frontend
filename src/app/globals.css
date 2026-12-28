@@ -1,3 +1,6 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
 :root,
 [data-theme="dark"] {
   --base: #0b0c0e;
@@ -29,6 +32,7 @@
   --line: #cdd1d4;
   color-scheme: light;
 }
+@scope (:root) to (.skylight) {
 * {
   box-sizing: border-box;
 }
@@ -133,8 +137,7 @@ small,
 code,
 .ledger,
 .statusline,
-.repo,
-.trace {
+.repo {
   font: 500 13px/1.55 var(--mono);
   color: var(--muted);
 }
@@ -270,23 +273,6 @@ summary::-webkit-details-marker {
 header .btn {
   min-height: 38px;
 }
-.hero {
-  min-height: calc(100svh - 72px);
-  padding: 80px 0;
-}
-.hero > .intro {
-  grid-column: span 6;
-}
-.hero h1 {
-  max-width: 11ch;
-  letter-spacing: -0.058em;
-  line-height: 0.99;
-}
-.hero p {
-  max-width: 40ch;
-  margin: 26px 0 32px;
-  font-size: clamp(17px, 1.45vw, 21px);
-}
 form,
 .done {
   width: min(100%, 485px);
@@ -317,7 +303,6 @@ input:focus-visible {
   height: 1px;
   overflow: hidden;
 }
-.hero .waitlist-msg,
 .waitlist-msg {
   margin: 6px 0;
   font-size: 14px;
@@ -445,70 +430,9 @@ code {
 .bottom svg:last-child {
   margin-left: auto;
 }
-.trace {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.trace strong {
-  font-size: clamp(23px, 3vw, 42px);
-  color: var(--text);
-}
-.trace strong:after {
-  content: "";
-  display: inline-block;
-  width: 4vw;
-  vertical-align: middle;
-  border-top: 1px solid var(--muted);
-}
-.trace span {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 12px 0;
-  position: relative;
-}
-.trace span:before {
-  content: "";
-  width: 4vw;
-  border-top: 1px solid var(--muted);
-}
-.trace span:after {
-  content: "";
-  position: absolute;
-  left: 0;
-  border-left: 1px solid var(--muted);
-  height: 100%;
-}
-.trace span:first-child:after {
-  top: 50%;
-  height: 50%;
-}
-.trace span:last-child:after {
-  bottom: 50%;
-  height: 50%;
-}
-.trace b {
-  color: var(--lime);
-}
-.stages,
 .plans,
 dl {
   margin-top: 56px;
-}
-.stages {
-  align-items: start;
-}
-.stages > article:nth-child(n) {
-  grid-column: span 4;
-  border-top: 1px solid var(--line);
-  padding: 24px 0;
-}
-.stages small {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 52px;
 }
 .answers p + h3 {
   margin-top: 40px;
@@ -627,9 +551,6 @@ footer strong {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero > .frame {
-    animation: arrive 480ms ease-out;
-  }
   .panel {
     animation: fade 160ms ease-out;
   }
@@ -662,15 +583,8 @@ footer strong {
     gap: 18px;
   }
   .grid > :first-child,
-  .grid > :nth-child(2),
-  .hero > .intro {
+  .grid > :nth-child(2) {
     grid-column: span 4;
-  }
-  .stages > article:nth-child(n) {
-    grid-column: span 2;
-  }
-  .stages > article:nth-child(-n + 2) {
-    grid-column: span 3;
   }
   .frame .strip small {
     display: none;
@@ -704,34 +618,16 @@ footer strong {
   }
   .grid > :first-child,
   .grid > :nth-child(2),
-  .hero > .intro,
   .workspace aside:first-child,
-  .workspace .work,
-  .stages > article:nth-child(n) {
+  .workspace .work {
     grid-column: 1/-1;
   }
   .grid {
     gap: 36px;
   }
-  .hero {
-    padding: 70px 0;
-  }
-  .hero h1 {
-    font-size: clamp(48px, 9vw, 76px);
-    max-width: 14ch;
-  }
   .frame {
     width: 100%;
     max-width: 660px;
-  }
-  .stages small {
-    margin-bottom: 20px;
-  }
-  .stages > article:nth-child(n) {
-    padding-bottom: 0;
-  }
-  .trace {
-    padding: 30px 0;
   }
   .workspace aside h2 {
     margin-top: 22px;
@@ -751,12 +647,6 @@ footer strong {
   header .btn {
     font-size: 12px;
     padding: 0 10px;
-  }
-  .hero {
-    padding: 52px 0;
-  }
-  .hero h1 {
-    font-size: clamp(42px, 11.9vw, 68px);
   }
   .plans,
   dl > div {
@@ -780,8 +670,7 @@ footer strong {
   .ledger,
   code,
   .repo,
-  .statusline,
-  .trace {
+  .statusline {
     font-size: 11px;
   }
   .waitlist {
@@ -793,9 +682,6 @@ footer strong {
   }
   .waitlist svg {
     display: none;
-  }
-  .trace span {
-    gap: 10px;
   }
   footer {
     gap: 18px;
@@ -834,4 +720,5 @@ footer strong {
 .timeline b {
   color: var(--text);
   font: 500 13px var(--mono);
+}
 }

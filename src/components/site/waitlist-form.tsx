@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check } from "lucide-react";
+import { Arrow } from "../skylight/brand";
+import { Mail, ArrowRight, Check } from "lucide-react";
 import { EMAIL_RE } from "@/lib/site/email";
 
 type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" | "limited";
@@ -11,7 +12,7 @@ type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" |
  * shown once the server has said yes (a "You're on the list" that can turn out false is worse than
  * a half-second of "Joining…"); every failure puts the visitor back in the field with a reason.
  */
-export function WaitlistForm({ id }: { id: string }) {
+export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean }) {
   const [status, setStatus] = useState<Status>("idle");
   const doneRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,6 +98,7 @@ export function WaitlistForm({ id }: { id: string }) {
     <form
       id={id}
       onSubmit={handleSubmit}
+      noValidate
       // before the script has loaded (or without it) a native submit must not put the address in the URL
       method="post"
       action="/api/waitlist"
@@ -106,6 +108,7 @@ export function WaitlistForm({ id }: { id: string }) {
         <label htmlFor={`${id}-email`} className="sr-only">
           Work email
         </label>
+        {skylight && <Mail size={19} />}
         <input
           id={`${id}-email`}
           ref={inputRef}
@@ -115,24 +118,31 @@ export function WaitlistForm({ id }: { id: string }) {
           autoComplete="email"
           inputMode="email"
           required
-          placeholder="you@company.com"
+          placeholder={skylight ? "Work email" : "you@company.com"}
           aria-invalid={status === "invalid"}
           readOnly={status === "loading"}
           aria-describedby={
-            status === "invalid" || status === "error" || status === "limited" ? `${id}-msg` : undefined
+            status === "invalid" || status === "error" || status === "limited"
+              ? `${id}-msg`
+              : undefined
           }
           onChange={() => {
-            if (status === "invalid" || status === "error" || status === "limited") setStatus("idle");
+            if (status === "invalid" || status === "error" || status === "limited")
+              setStatus("idle");
           }}
           className="waitlist-input"
         />
-        <button type="submit" className="btn" aria-disabled={status === "loading"}>
+        <button
+          type="submit"
+          className={skylight ? "primary" : "btn"}
+          aria-disabled={status === "loading"}
+        >
           {status === "loading" ? (
             "Joining…"
           ) : (
             <>
               Get early access
-              <ArrowRight className="arrow" size={17} strokeWidth={2.6} />
+              {skylight ? <Arrow /> : <ArrowRight className="arrow" size={17} strokeWidth={2.6} />}
             </>
           )}
         </button>

@@ -1,0 +1,297 @@
+@scope (.skylight) {
+  #findings {
+    padding: 68px 0 74px;
+  }
+  #findings p {
+    font-size: 18px;
+    line-height: 27px;
+    letter-spacing: -0.02em;
+    padding-bottom: 4px;
+  }
+  .samples {
+    padding: 60px 0 16px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 21px;
+    color: var(--quiet);
+  }
+  .samples a {
+    color: var(--ink);
+  }
+  .finding-toggle {
+    display: grid;
+    grid-template-columns: 271px 1fr 184px 22px;
+    align-items: center;
+    width: 100%;
+    border-top: 1px solid #d5dedb;
+    min-height: 92px;
+    font-size: 23px;
+    line-height: 30px;
+    letter-spacing: -0.032em;
+    font-weight: 500;
+  }
+  .finding-toggle > strong {
+    font-weight: 500;
+  }
+  .finding-toggle > span {
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    gap: 11px;
+    letter-spacing: -0.02em;
+    color: var(--copy);
+  }
+  .finding-toggle span:nth-child(3),
+  .finding-toggle svg,
+  .samples + div button > span:first-child {
+    color: var(--good);
+  }
+  .finding-toggle span:nth-child(3) {
+    font-size: 14px;
+    gap: 6px;
+    letter-spacing: -0.014em;
+  }
+  .samples + div + div .finding-toggle span:nth-child(3),
+  .samples + div + div .finding-toggle span:nth-child(3) svg {
+    color: #aa471d;
+  }
+  .finding-toggle span:last-child svg,
+  .finding-toggle span:first-child svg {
+    color: var(--copy);
+  }
+  .evidence {
+    display: grid;
+    grid-template-columns: 390px minmax(0, 1fr);
+    border: 1px solid #cfdcd9;
+    border-radius: 12px;
+    background: white;
+    overflow: clip;
+    margin-bottom: 28px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--copy);
+    letter-spacing: -0.012em;
+  }
+  .request {
+    background: #f8faf9;
+    border-right: 1px solid #dee6e3;
+    padding: 0 24px;
+  }
+  .request > *,
+  .trace-title,
+  .trace-title span,
+  .trace-title button,
+  .request div span,
+  .delta > div,
+  .assertion {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .request > div:not(.trace-title) {
+    min-height: 32px;
+    justify-content: space-between;
+    color: #556268;
+  }
+  .request div span,
+  .request div code {
+    font-weight: 500;
+    color: #2b3638;
+    gap: 6px;
+  }
+  .request > code {
+    min-height: 57px;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 500;
+    gap: 11px;
+    letter-spacing: -0.023em;
+    overflow-wrap: anywhere;
+  }
+  .request > code b {
+    color: var(--good);
+  }
+  .request .handler {
+    margin-top: 15px;
+    border-top: 1px solid #d8e3de;
+    min-height: 58px;
+    color: #245e59;
+    font-size: 14px;
+    gap: 8px;
+  }
+  .handler svg:last-child,
+  .trace-title button,
+  .trace-title > span,
+  .delta div > span {
+    margin-left: auto;
+  }
+  .trace-title {
+    height: 61px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .trace-title button {
+    padding: 10px;
+    margin-right: -10px;
+    border-radius: 8px;
+    color: var(--quiet);
+  }
+  .trace-title span {
+    color: var(--good);
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .trace-title code {
+    color: var(--copy);
+  }
+  .response > * {
+    padding-inline: 24px;
+  }
+  .delta {
+    --diff: #aa352e;
+    border-bottom: 1px solid var(--rule);
+    box-shadow: inset 3px 0 #d6755d;
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    padding-block: 10px;
+    color: var(--diff);
+  }
+  .delta[data-good="true"] {
+    --diff: #106951;
+    box-shadow: inset 3px 0 #29a37c;
+  }
+  .delta div {
+    gap: 11px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .delta code {
+    font-size: 15px;
+    letter-spacing: -0.018em;
+    color: #293735;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .delta div:first-child code {
+    font-weight: 600;
+    color: inherit;
+    letter-spacing: -0.023em;
+  }
+  .assertion {
+    min-height: 58px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: pre-wrap;
+  }
+  .assertion svg {
+    color: var(--good);
+  }
+  @media (max-width: 1100px) {
+    .finding-toggle {
+      grid-template-columns: 21% 1fr 18% 22px;
+      font-size: 20px;
+    }
+    .evidence {
+      grid-template-columns: 34% 1fr;
+    }
+    .request,
+    .response > * {
+      padding-inline: 16px;
+    }
+    #findings p br {
+      display: none;
+    }
+    #findings p {
+      width: 39%;
+    }
+  }
+  @media (max-width: 900px) {
+    #findings {
+      padding-block: 54px;
+    }
+    #findings > div:first-child {
+      flex-direction: column;
+      align-items: start;
+      gap: 20px;
+    }
+    #findings p {
+      width: 100%;
+    }
+    .samples {
+      padding-top: 36px;
+      font-size: 14px;
+    }
+    .finding-toggle {
+      grid-template-columns: 1fr auto 24px;
+      gap: 6px 10px;
+      padding-block: 18px;
+      font-size: 19px;
+      line-height: 24px;
+    }
+    .finding-toggle > span:first-child {
+      grid-area: type;
+      font-size: 14px;
+      gap: 6px;
+    }
+    .finding-toggle > span:nth-child(3) {
+      grid-area: 1/2/2/4;
+      font-size: 13px;
+    }
+    .finding-toggle > span:last-child {
+      grid-area: 2/3;
+    }
+    .finding-toggle {
+      grid-template-areas: "type status status" "title title toggle";
+    }
+    .finding-toggle > strong {
+      grid-area: title;
+      font-weight: 500;
+    }
+    .evidence {
+      display: block;
+    }
+    .request {
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .response .trace-title {
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 14px;
+    }
+    .response .trace-title span {
+      font-size: 12px;
+    }
+    .response .trace-title code {
+      display: none;
+    }
+    .response > *,
+    .request {
+      padding-inline: 12px;
+    }
+    .delta code,
+    .assertion {
+      font-size: 13px;
+    }
+    .delta div {
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .delta div + div {
+      align-items: start;
+      flex-wrap: nowrap;
+    }
+    .delta div + div svg {
+      margin-top: 3px;
+    }
+    .assertion {
+      padding-block: 12px;
+    }
+  }
+}

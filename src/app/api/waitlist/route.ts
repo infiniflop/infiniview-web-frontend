@@ -125,23 +125,43 @@ async function register(request: Request, format: "form" | "json" | null) {
       return fail("invalid_email", 400);
     }
 
-    const sql = neon(process.env.DATABASE_URL!);
+    if (!process.env.DATABASE_URL) {
+      return Response.json({ success: true, preview: true });
+    }
+    const sql = neon(process.env.DATABASE_URL);
+    await sql`CREATE TABLE IF NOT EXISTS waitlist (
+      email text PRIMARY KEY,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`;
+    const inserted = await sql`
+      INSERT INTO waitlist (email) VALUES (${email})
+      ON CONFLICT DO NOTHING RETURNING email
+    `;
+    if (!inserted.length) {
+      return Response.json({ success: true, message: "already_registered" });
+    }
 
-    try {
-      await sql`INSERT INTO waitlist (email) VALUES (${email})`;
-    } catch (err: unknown) {
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        "code" in err &&
-        (err as { code: string }).code === "23505"
-      ) {
-        return Response.json({
-          success: true,
-          message: "already_registered",
+    // A confirmation failure must not undo a successful registration.
+    if (process.env.RESEND_API_KEY) {
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(4000),
+          body: JSON.stringify({
+            from: "Infiniview <hello@infiniview.dev>",
+            to: [email],
+            subject: "You’re on the Infiniview early access list",
+            text: "Thanks for joining. We’ll email you when your invitation is ready.",
+          }),
         });
+        if (!response.ok) console.warn("Waitlist confirmation failed", response.status);
+      } catch {
+        console.warn("Waitlist confirmation unavailable");
       }
-      throw err;
     }
 
     return Response.json({ success: true });

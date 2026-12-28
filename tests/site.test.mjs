@@ -16,7 +16,7 @@ before(
       process.execPath,
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "0"],
       {
-        env: { ...process.env, DATABASE_URL: "", NEXT_TELEMETRY_DISABLED: "1" },
+        env: { ...process.env, DATABASE_URL: "", RESEND_API_KEY: "", NEXT_TELEMETRY_DISABLED: "1" },
         stdio: ["ignore", "pipe", "inherit"],
       },
     );
@@ -62,7 +62,9 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
     "/",
     "/pricing",
     "/preview",
-    ...["evidence", "impact", "remediation"].map((v) => "/preview?finding=duplicate-refunds&view=" + v),
+    ...["evidence", "impact", "remediation"].map(
+      (v) => "/preview?finding=duplicate-refunds&view=" + v,
+    ),
   ]) {
     const response = await page.goto(route);
     assert.equal(response.status(), 200);
@@ -77,18 +79,18 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.match(text, /acme\/payments-api/);
       assert.match(await page.locator("meta[name=robots]").getAttribute("content"), /noindex/);
       assert.equal(await page.locator("form").count(), 0);
-    } else {
+    } else if (route === "/pricing") {
       assert.match(text, /early access/i);
       assert.deepEqual(await page.locator(".plans h3").allTextContents(), ["Free", "Early Access"]);
       assert.match(text, /Early Access becomes Free when pricing launches/);
       assert.ok(await page.locator('meta[property="og:image"]').count());
     }
     if (route === "/") {
-      assert.equal(await page.locator("main>section").count(), 10);
-      assert.equal(await page.locator("h1").innerText(), "Catch what the diff can't show.");
-      for (const selector of ["#hero input", ".hero .ledger", ".hero .btn"])
+      assert.equal(await page.locator("main>section").count(), 6);
+      assert.equal(await page.locator("h1").innerText(), "See the bug happen.");
+      assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
+      for (const selector of ["#join input", ".viewer", ".evidence", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
-      assert.match(text, /\$210\.00/);
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -109,13 +111,14 @@ function luminance(hex) {
     .reduce((sum, v, i) => {
       const c = parseInt(v, 16) / 255;
       return (
-        sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+        sum +
+        [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
       );
     }, 0);
 }
 test("pre-paint theme, persistence, system changes and five-surface contrast", async (t) => {
   const page = await open(t);
-  const first = await page.goto("/");
+  const first = await page.goto("/pricing");
   const nonce = first.headers()["content-security-policy"].match(/nonce-([^']+)/)[1];
   assert.equal(
     await page
@@ -149,38 +152,6 @@ test("pre-paint theme, persistence, system changes and five-surface contrast", a
   await page.emulateMedia({ colorScheme: "light" });
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
 });
-test("shared finding, read-only navigation, mobile menu and waitlist feedback", async (t) => {
-  const page = await open(t, { viewport: { width: 390, height: 844 } });
-  await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("header summary").click();
-  await page.keyboard.press("Escape");
-  assert.ok(!(await page.locator("header details").evaluate((el) => el.open)));
-  await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
-  await page.locator("#hero input").fill("participant@example.com");
-  await page.locator("#hero button").click();
-  await page.locator("#hero.done").waitFor();
-  const ledger = await page.locator(".hero .ledger").innerText();
-  await page.locator(".hero .tabs").getByText("Impact").click();
-  await page
-    .locator(".hero .panel")
-    .getByText(/excess credit/)
-    .waitFor();
-  assert.equal(page.url(), baseURL + "/");
-  const mutations = [];
-  page.on("request", (r) => {
-    if (r.method() !== "GET") mutations.push(r.method());
-  });
-  await page.locator(".hero .bottom").click();
-  await page.waitForURL("**/preview?finding=duplicate-refunds&view=impact");
-  await page.reload();
-  await page.getByText(/excess credit/).waitFor();
-  await page.locator(".tabs").getByText("Evidence").click();
-  assert.equal(await page.locator(".ledger").innerText(), ledger);
-  await page.getByText("Evidence timeline").waitFor();
-  await page.locator(".bottom").click();
-  await page.locator(".summary").waitFor();
-  assert.deepEqual(mutations, []);
-});
 test("native form validation reaches the API without a database call", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
@@ -203,13 +174,18 @@ test("social cards render through the TypeScript entry point", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "infiniview-og-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   await mkdir(join(cwd, "src/app/(site)/pricing"), { recursive: true });
-  await promisify(execFile)(process.execPath, [
-    resolve("scripts/render-og.mjs"), "--url", baseURL,
-  ], { cwd });
+  await promisify(execFile)(
+    process.execPath,
+    [resolve("scripts/render-og.mjs"), "--url", baseURL],
+    { cwd },
+  );
   for (const dir of ["src/app", "src/app/(site)/pricing"]) {
     for (const type of ["opengraph", "twitter"]) {
       const file = join(dir, type + "-image");
-      assert.deepEqual(await readFile(join(cwd, file + ".alt.txt")), await readFile(file + ".alt.txt"));
+      assert.deepEqual(
+        await readFile(join(cwd, file + ".alt.txt")),
+        await readFile(file + ".alt.txt"),
+      );
       const { width, height } = await sharp(join(cwd, file + ".jpg")).metadata();
       assert.deepEqual([width, height], [1200, 630]);
     }
@@ -224,13 +200,13 @@ test("waitlist submits the displayed email after autofill without a change event
     emails.push(route.request().postDataJSON().email);
     return route.fulfill({ json: { success: true } });
   });
-  const input = page.locator("#hero input");
+  const input = page.locator("#join input");
   await input.fill("draft@example.com");
   await input.evaluate((el) => {
     el.value = "chosen@example.com";
   });
-  await page.locator("#hero button").click();
-  await page.locator("#hero.done").waitFor();
+  await page.locator("#join button").click();
+  await page.locator("#join.done").waitFor();
   assert.deepEqual(emails, ["chosen@example.com"]);
 });
 
@@ -242,13 +218,14 @@ async function submitPending(page) {
       if (url !== "/api/waitlist") return fetch(url, options);
       window.waitlistSignal = options.signal;
       return new Promise((resolve, reject) => {
-        window.respond = (status) => resolve(Response.json({ success: status === 200 }, { status }));
+        window.respond = (status) =>
+          resolve(Response.json({ success: status === 200 }, { status }));
         options.signal.addEventListener("abort", () => reject(options.signal.reason));
       });
     };
   });
-  await page.locator("#hero input").fill("participant@example.com");
-  await page.locator("#hero button").click();
+  await page.locator("#join input").fill("participant@example.com");
+  await page.locator("#join button").click();
 }
 
 for (const status of [200, 429]) {
@@ -256,18 +233,25 @@ for (const status of [200, 429]) {
     const page = await open(t);
     for (const moved of [false, true]) {
       await submitPending(page);
-      if (moved) await page.locator("#join input").focus();
+      if (moved)
+        await page.locator("#main").evaluate((el) => {
+          el.tabIndex = -1;
+          el.focus();
+        });
       await page.evaluate((status) => window.respond(status), status);
-      await page.locator(status === 200 ? "#hero.done" : "#hero-msg").filter({
-        hasText: status === 200 ? /on the list/ : /Too many attempts/,
-      }).waitFor();
+      await page
+        .locator(status === 200 ? "#join.done" : "#join-msg")
+        .filter({
+          hasText: status === 200 ? /on the list/ : /Too many attempts/,
+        })
+        .waitFor();
       // Allow the post-render focus work to run before checking the active element.
-      await page.evaluate(() =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
       );
       assert.equal(
         await page.evaluate(() => document.activeElement.id),
-        moved ? "join-email" : status === 200 ? "hero" : "hero-email",
+        moved ? "main" : status === 200 ? "join" : "join-email",
       );
     }
   });
@@ -276,7 +260,7 @@ for (const status of [200, 429]) {
 test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
   await submitPending(page);
-  await page.locator(".hero .textlink").click();
+  await page.locator(".actions a[href='/preview']").click();
   await page.locator(".workspace .summary").waitFor();
   await page.waitForFunction(() => window.waitlistSignal.aborted);
   assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
@@ -285,7 +269,10 @@ test("leaving the waitlist cancels the pending request", async (t) => {
 test("waitlist identifies the media type separately from parameters", async () => {
   const native = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
-    headers: { origin: baseURL, "Content-Type": "Application/X-WWW-Form-Urlencoded ; charset=UTF-8" },
+    headers: {
+      origin: baseURL,
+      "Content-Type": "Application/X-WWW-Form-Urlencoded ; charset=UTF-8",
+    },
     body: "email=invalid",
   });
   assert.equal(native.status, 400);
@@ -319,30 +306,201 @@ test("keyboard users can continue through preview views after activating a link"
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
 });
 
-test("mobile navigation stays closed after returning from desktop width", async (t) => {
+test("Skylight artboard and mobile layout", async (t) => {
+  const page = await open(t, { viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    window.shifts = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        if (!entry.hadRecentInput) window.shifts += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await page.evaluate(() => window.shifts), 0);
+  assert.equal(await page.locator("main").evaluate((el) => el.offsetHeight), 4708);
+  assert.equal(
+    await page
+      .locator(".art")
+      .first()
+      .evaluate((el) => getComputedStyle(el, "::before").animationName),
+    "none",
+  );
+  const output = process.env.SKYLIGHT_SCREENSHOTS;
+  if (output) {
+    await mkdir(output, { recursive: true });
+    const full = await page.screenshot({
+      path: join(output, "desktop-1440-full.png"),
+      fullPage: true,
+    });
+
+    for (const [i, top] of [0, 1160, 2320, 3468].entries()) {
+      await sharp(full)
+        .extract({ left: 0, top, width: 1440, height: 1240 })
+        .png()
+        .toFile(join(output, `desktop-slice-${i + 1}.png`));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: join(output, "mobile-390-full.png"), fullPage: true });
+  }
+});
+
+test("mobile menu closes on Escape, resize and navigation", async (t) => {
   const page = await open(t, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("header summary").click();
-  const menu = page.locator("header details nav");
+  const menu = page.locator("header nav"),
+    toggle = page.getByRole("button", { name: "Navigation" });
+  await toggle.click();
   await menu.waitFor();
-  assert.equal(await menu.evaluate((el) => getComputedStyle(el).animationName), "none");
+  await page.keyboard.press("Escape");
+  assert.equal(await menu.isVisible(), false);
+  await toggle.click();
   await page.setViewportSize({ width: 1024, height: 844 });
-  await page.locator(".bar > nav").waitFor();
-  await page.locator("header details[open]").waitFor({ state: "detached" });
+  await page.locator("header nav[data-open=false]").waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("header summary").waitFor();
+  assert.equal(await menu.isVisible(), false);
+  await toggle.click();
+  await menu.getByText("Post-quantum").click();
+  await page.waitForURL("**/#post-quantum");
   assert.equal(await menu.isVisible(), false);
 });
 
-test("browser Back dismisses an open mobile menu on the destination page", async (t) => {
-  const page = await open(t, { viewport: { width: 390, height: 844 } });
+test("replay clock, trace filters and calendar agree", async (t) => {
+  const page = await open(t);
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("header .btn").click();
-  await page.locator(".workspace .summary").waitFor();
-  await page.locator("header summary").click();
-  const menu = page.locator("header details nav");
-  await menu.waitFor();
-  await page.goBack();
-  await page.locator("#hero input").waitFor();
-  assert.equal(await menu.isVisible(), false);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const range = page.getByRole("slider");
+  const meetings = page.getByText("Design sync", { exact: true });
+  const bracket = page.getByText("Duplicate ×2");
+  assert.equal(await meetings.count(), 2);
+  const box = await range.boundingBox();
+  await range.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  assert.equal(await range.inputValue(), "6");
+  await range.press("Home");
+  assert.equal(await meetings.count(), 1);
+  assert.ok(!(await bracket.isVisible()));
+  await button("Next event").click();
+  assert.equal(await range.inputValue(), "3");
+  await page
+    .locator(".sync")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".sync").getBoundingClientRect().left >
+      document.querySelector(".lanes>div:nth-child(4)").getBoundingClientRect().left,
+  );
+  await button("Network").click();
+  await page.getByText("PATCH /events/42").click();
+  assert.equal(await range.inputValue(), "5");
+  assert.equal(await meetings.count(), 2);
+  await button("Terminal").click();
+  assert.equal(await page.getByText("PATCH /events/42").count(), 0);
+  await page.getByText("Expected 1 meeting, found 2").click();
+  await bracket.waitFor();
+  await button("All events").click();
+  await button("Unmute").click();
+  await button("Mute").click();
+  await button("Full screen").first().click();
+  await button("Exit full screen").first().click();
+  await button("Previous event").click();
+  assert.equal(await range.inputValue(), "5");
+  for (const speed of ["1.5×", "2×", "1×"]) {
+    await button("Playback speed").click();
+    assert.equal(await button("Playback speed").innerText(), speed);
+  }
+  await button("Play").click();
+  await page.waitForFunction(() => document.querySelector("input[type=range]").valueAsNumber > 5.2);
+  await button("Pause").click();
+  await range.press("End");
+  assert.equal(await range.inputValue(), "12");
+  await button("Play").click();
+  await button("Pause").click();
+  assert.ok(Number(await range.inputValue()) < 3);
 });
+
+for (const width of [1440, 390]) {
+  test(`Shared context, findings, inventory and signup at ${width}px`, async (t) => {
+    const page = await open(t, {
+      viewport: { width, height: 900 },
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const rows = page.locator(".agents button");
+    for (const row of await rows.all()) {
+      await row.click();
+      assert.equal(await row.getAttribute("aria-pressed"), "true");
+      await row.locator(".handoff").waitFor();
+    }
+    const findings = page.locator(".finding-toggle");
+    for (const [i, request] of [
+      "GET /api/drafts/drf_94a2",
+      "POST /api/cart/coupon",
+      "GET /api/profile/cover",
+    ].entries()) {
+      const row = findings.nth(i);
+      if (i) await row.click();
+      assert.equal(await row.getAttribute("aria-expanded"), "true");
+      assert.equal(await page.locator(".delta").count(), 2);
+      await button("Copy request").click();
+      await page.getByText("Copied", { exact: true }).waitFor();
+      assert.ok(
+        (await page.evaluate(() => navigator.clipboard.readText())).startsWith(
+          request + " HTTP/1.1",
+        ),
+      );
+      await row.click();
+      await page.locator(".delta").first().waitFor({ state: "detached" });
+    }
+    await button("List").click();
+    assert.equal(await page.locator(".algorithm a").count(), 4);
+    await button("Map").click();
+    for (const row of await page.locator(".algorithm button").all()) {
+      await row.hover();
+      assert.equal(await page.locator(".target[data-active=true]").count(), 1);
+    }
+    if (width === 1440) {
+      for (const [i, name] of ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"].entries()) {
+        // The four curves in a bundle share a wide pointer target near their source.
+        const svg = page.locator(".strands").nth(Math.floor(i / 2));
+        await svg.hover({ position: { x: 35, y: i % 2 ? 119 : 41 } });
+        await page.locator('.algorithm button[data-active="true"]').filter({ hasText: name }).waitFor();
+      }
+    }
+    await button("Export CBOM").click();
+    const dialog = page.getByRole("dialog");
+    const preview = await dialog.locator("pre").textContent();
+    const download = page.waitForEvent("download");
+    await dialog.getByText("Download cbom.json").click();
+    const file = await download;
+    assert.equal(file.suggestedFilename(), "cbom.json");
+    assert.equal(await readFile(await file.path(), "utf8"), preview);
+    const bom = JSON.parse(preview);
+    assert.equal(bom.specVersion, "1.7");
+    assert.deepEqual(
+      bom.components.map((x) => x.name),
+      ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"],
+    );
+    await page.keyboard.press("Escape");
+    for (const row of await page.locator(".faq button").all()) {
+      const wasOpen = (await row.getAttribute("aria-expanded")) === "true";
+      await row.click();
+      await page
+        .locator(".faq button[aria-expanded=false] + div p")
+        .first()
+        .waitFor({ state: "detached" });
+      assert.equal(await row.getAttribute("aria-expanded"), String(!wasOpen));
+      assert.equal(await page.locator(".faq p").count(), wasOpen ? 0 : 1);
+    }
+    const field = page.getByLabel("Work email");
+    await field.fill("invalid");
+    await field.press("Enter");
+    await page.getByText("Enter a valid email address.").waitFor();
+    await field.fill("preview@example.com");
+    const response = page.waitForResponse("**/api/waitlist");
+    await button("Get early access").click();
+    assert.deepEqual(await (await response).json(), { success: true, preview: true });
+    await page.getByText(/You’re on the list/).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  });
+}

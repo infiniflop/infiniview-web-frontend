@@ -41,7 +41,7 @@ export default async function Preview({
         </aside>
         <div className="work" id={detail ? "finding" : "summary"}>
           {detail ? (
-            <Finding detail initial={view} />
+            <Finding view={view} />
           ) : (
             <article className="summary">
               <small>Review summary</small>
