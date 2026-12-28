@@ -306,44 +306,65 @@ test("keyboard users can continue through preview views after activating a link"
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
 });
 
-test("Skylight artboard and mobile layout", async (t) => {
-  const page = await open(t, { viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    window.shifts = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries())
-        if (!entry.hadRecentInput) window.shifts += entry.value;
-    }).observe({ type: "layout-shift", buffered: true });
-  });
-  await page.goto("/", { waitUntil: "networkidle" });
-  await page.evaluate(() => document.fonts.ready);
-  assert.equal(await page.evaluate(() => window.shifts), 0);
-  assert.equal(await page.locator("main").evaluate((el) => el.offsetHeight), 4708);
-  assert.equal(
-    await page
-      .locator(".art")
-      .first()
-      .evaluate((el) => getComputedStyle(el, "::before").animationName),
-    "none",
-  );
-  const output = process.env.SKYLIGHT_SCREENSHOTS;
-  if (output) {
+for (const { name, width, height, sliceHeight, offsets } of [
+  { name: "desktop", width: 1440, height: 4708, sliceHeight: 1240, offsets: [0, 1160, 2320, 3468] },
+  { name: "mobile", width: 390, height: 6112, sliceHeight: 1588, offsets: [0, 1508, 3016, 4524] },
+]) {
+  test(`Skylight artboard at ${width}px`, async (t) => {
+    const page = await open(t, {
+      viewport: { width, height: width === 390 ? 844 : 1000 },
+      reducedMotion: "reduce",
+    });
+    await page.addInitScript(() => {
+      window.shifts = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries())
+          if (!entry.hadRecentInput) window.shifts += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => window.shifts), 0);
+    assert.equal(await page.locator("main").evaluate((el) => el.offsetHeight), height);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.equal(
+      await page
+        .locator(".art")
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::before").animationName),
+      "none",
+    );
+    if (width === 390) {
+      assert.deepEqual(
+        await page
+          .locator(".days span:visible")
+          .allInnerTexts()
+          .then((days) => days.map((day) => day.replace(/\s+/g, " "))),
+        ["UTC", "Tue 15", "Wed 16"],
+      );
+      assert.deepEqual(
+        await page
+          .locator("#join input, #join button")
+          .evaluateAll((els) => els.map((el) => el.offsetWidth)),
+        [350, 350],
+      );
+    }
+    const output = process.env.SKYLIGHT_SCREENSHOTS;
+    if (!output) return;
     await mkdir(output, { recursive: true });
     const full = await page.screenshot({
-      path: join(output, "desktop-1440-full.png"),
+      path: join(output, `${name}-${width}-full.png`),
       fullPage: true,
     });
 
-    for (const [i, top] of [0, 1160, 2320, 3468].entries()) {
+    for (const [i, top] of offsets.entries()) {
       await sharp(full)
-        .extract({ left: 0, top, width: 1440, height: 1240 })
+        .extract({ left: 0, top, width, height: sliceHeight })
         .png()
-        .toFile(join(output, `desktop-slice-${i + 1}.png`));
+        .toFile(join(output, `${name}-slice-${i + 1}.png`));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.screenshot({ path: join(output, "mobile-390-full.png"), fullPage: true });
-  }
-});
+  });
+}
 
 test("mobile menu closes on Escape, resize and navigation", async (t) => {
   const page = await open(t, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
@@ -365,60 +386,63 @@ test("mobile menu closes on Escape, resize and navigation", async (t) => {
   assert.equal(await menu.isVisible(), false);
 });
 
-test("replay clock, trace filters and calendar agree", async (t) => {
-  const page = await open(t);
-  await page.goto("/", { waitUntil: "networkidle" });
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  const range = page.getByRole("slider");
-  const meetings = page.getByText("Design sync", { exact: true });
-  const bracket = page.getByText("Duplicate ×2");
-  assert.equal(await meetings.count(), 2);
-  const box = await range.boundingBox();
-  await range.click({ position: { x: box.width / 2, y: box.height / 2 } });
-  assert.equal(await range.inputValue(), "6");
-  await range.press("Home");
-  assert.equal(await meetings.count(), 1);
-  assert.ok(!(await bracket.isVisible()));
-  await button("Next event").click();
-  assert.equal(await range.inputValue(), "3");
-  await page
-    .locator(".sync")
-    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  await page.waitForFunction(
-    () =>
-      document.querySelector(".sync").getBoundingClientRect().left >
-      document.querySelector(".lanes>div:nth-child(4)").getBoundingClientRect().left,
-  );
-  await button("Network").click();
-  await page.getByText("PATCH /events/42").click();
-  assert.equal(await range.inputValue(), "5");
-  assert.equal(await meetings.count(), 2);
-  await button("Terminal").click();
-  assert.equal(await page.getByText("PATCH /events/42").count(), 0);
-  await page.getByText("Expected 1 meeting, found 2").click();
-  await bracket.waitFor();
-  await button("All events").click();
-  await button("Unmute").click();
-  await button("Mute").click();
-  await button("Full screen").first().click();
-  await button("Exit full screen").first().click();
-  await button("Previous event").click();
-  assert.equal(await range.inputValue(), "5");
-  for (const speed of ["1.5×", "2×", "1×"]) {
-    await button("Playback speed").click();
-    assert.equal(await button("Playback speed").innerText(), speed);
-  }
-  await button("Play").click();
-  await page.waitForFunction(() => document.querySelector("input[type=range]").valueAsNumber > 5.2);
-  await button("Pause").click();
-  await range.press("End");
-  assert.equal(await range.inputValue(), "12");
-  await button("Play").click();
-  await button("Pause").click();
-  assert.ok(Number(await range.inputValue()) < 3);
-});
-
 for (const width of [1440, 390]) {
+  test(`Replay clock, trace filters and calendar agree at ${width}px`, async (t) => {
+    const page = await open(t, { viewport: { width, height: 844 }, hasTouch: width === 390 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const range = page.getByRole("slider");
+    const meetings = page.getByText("Design sync", { exact: true });
+    const bracket = page.getByText("Duplicate ×2");
+    assert.equal(await meetings.count(), 2);
+    const box = await range.boundingBox();
+    await range.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    assert.equal(await range.inputValue(), "6");
+    await range.press("Home");
+    assert.equal(await meetings.count(), 1);
+    assert.ok(!(await bracket.isVisible()));
+    if (width === 390) await button("Full screen").tap();
+    await button("Next event").click();
+    assert.equal(await range.inputValue(), "3");
+    await page
+      .locator(".moving-slot")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".sync").getBoundingClientRect().left >
+        document.querySelector(".lanes>div:nth-child(4)").getBoundingClientRect().left,
+    );
+    await button("Network").click();
+    await page.getByText("PATCH /events/42").click();
+    assert.equal(await range.inputValue(), "5");
+    assert.equal(await meetings.count(), 2);
+    await button("Terminal").click();
+    assert.equal(await page.getByText("PATCH /events/42").count(), 0);
+    await page.getByText("Expected 1 meeting, found 2").click();
+    await bracket.waitFor();
+    await button("All events").click();
+    await button("Unmute").click();
+    await button("Mute").click();
+    await button("Previous event").click();
+    assert.equal(await range.inputValue(), "5");
+    for (const speed of ["1.5×", "2×", "1×"]) {
+      await button("Playback speed").click();
+      assert.equal(await button("Playback speed").innerText(), speed);
+    }
+    if (width === 1440) await button("Full screen").first().click();
+    await button("Exit full screen").first().click();
+    await button("Play").click();
+    await page.waitForFunction(
+      () => document.querySelector("input[type=range]").valueAsNumber > 5.2,
+    );
+    await button("Pause").click();
+    await range.press("End");
+    assert.equal(await range.inputValue(), "12");
+    await button("Play").click();
+    await button("Pause").click();
+    assert.ok(Number(await range.inputValue()) < 3);
+  });
+
   test(`Shared context, findings, inventory and signup at ${width}px`, async (t) => {
     const page = await open(t, {
       viewport: { width, height: 900 },
@@ -442,6 +466,9 @@ for (const width of [1440, 390]) {
       if (i) await row.click();
       assert.equal(await row.getAttribute("aria-expanded"), "true");
       assert.equal(await page.locator(".delta").count(), 2);
+      const bodies = await page.locator(".delta div + div code:visible").allInnerTexts();
+      assert.equal(bodies.length, 2);
+      assert.notDeepEqual(JSON.parse(bodies[0]), JSON.parse(bodies[1]));
       await button("Copy request").click();
       await page.getByText("Copied", { exact: true }).waitFor();
       assert.ok(
@@ -452,20 +479,26 @@ for (const width of [1440, 390]) {
       await row.click();
       await page.locator(".delta").first().waitFor({ state: "detached" });
     }
+    assert.equal(await page.locator(".strands:visible").count(), 2);
     await button("List").click();
+    assert.equal(await page.locator(".strands:visible").count(), 0);
     assert.equal(await page.locator(".algorithm a").count(), 4);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await button("Map").click();
     for (const row of await page.locator(".algorithm button").all()) {
       await row.hover();
       assert.equal(await page.locator(".target[data-active=true]").count(), 1);
     }
-    if (width === 1440) {
-      for (const [i, name] of ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"].entries()) {
-        // The four curves in a bundle share a wide pointer target near their source.
-        const svg = page.locator(".strands").nth(Math.floor(i / 2));
-        await svg.hover({ position: { x: 35, y: i % 2 ? 119 : 41 } });
-        await page.locator('.algorithm button[data-active="true"]').filter({ hasText: name }).waitFor();
-      }
+    for (const [i, name] of ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"].entries()) {
+      // The four curves in a bundle share a wide pointer target near their source.
+      const svg = page.locator(".strands:visible").nth(Math.floor(i / 2));
+      await svg.hover({
+        position: width === 390 ? { x: 54, y: i % 2 ? 90 : 31 } : { x: 35, y: i % 2 ? 119 : 41 },
+      });
+      await page
+        .locator('.algorithm button[data-active="true"]')
+        .filter({ hasText: name })
+        .waitFor();
     }
     await button("Export CBOM").click();
     const dialog = page.getByRole("dialog");

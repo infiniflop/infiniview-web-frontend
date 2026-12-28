@@ -57,7 +57,9 @@ function Strands({
   group,
   active,
   onHover,
+  compact = false,
 }: {
+  compact?: boolean;
   group: number;
   active: string;
   onHover: (name: string) => void;
@@ -65,17 +67,27 @@ function Strands({
   const colors = group
     ? ["#06947e", "#49b98d", "#9abc3b", "#178062"]
     : ["#207fcd", "#57b3ec", "#15bec0", "#008a89"];
+  const gradient = (compact ? "mobile-ink" : "ink") + group;
+  const stops = compact ? [colors[0], colors[2], colors[3]] : colors;
+  const offsets = compact ? [0, 0.58, 1] : [0, 0.32, 0.68, 1];
+  const start = compact ? 54 : 10;
+  const end = compact ? [54, 149] : [404, 80];
   return (
-    <svg className="strands" aria-hidden viewBox="0 0 439 160" preserveAspectRatio="none">
+    <svg
+      className={compact ? "strands compact" : "strands"}
+      aria-hidden
+      viewBox={compact ? "0 0 60 190" : "0 0 439 160"}
+      preserveAspectRatio="none"
+    >
       <defs>
-        <linearGradient id={"ink" + group}>
-          {colors.map((color, i) => (
-            <stop key={color} offset={[0, 0.32, 0.68, 1][i]} stopColor={color} />
+        <linearGradient id={gradient} x2={compact ? 0 : 1} y2={compact ? 1 : 0}>
+          {stops.map((color, i) => (
+            <stop key={color} offset={offsets[i]} stopColor={color} />
           ))}
         </linearGradient>
       </defs>
       {groups[group].sources.map(({ name, calls }, i) => {
-        const y = i ? 120 : 40;
+        const y = compact ? 31 + i * 59 : 40 + i * 80;
         return (
           <g
             key={name}
@@ -86,21 +98,38 @@ function Strands({
             {Array.from({ length: calls }, (_, j) => {
               const mid = (i ? 59 : 84) + 6 * j;
               const control = i ? 108 + 25 * j : 170.5 - 25 * j;
-              const path = `M10 ${y} C116 ${y} ${control} ${mid} 232 ${mid} C310 ${mid} 330 80 404 80`;
+              const x = 3 + 20 * i + 5 * j;
+              const path = compact
+                ? `M54 ${y} C${x} ${y} ${x} ${y + 22} ${x} ${y + 32} C${x} 137 34 149 54 149`
+                : `M10 ${y} C116 ${y} ${control} ${mid} 232 ${mid} C310 ${mid} 330 80 404 80`;
               return (
                 <g key={j} fill="none">
                   <path d={path} stroke="transparent" strokeWidth={9} />
-                  <path d={path} stroke={`url(#ink${group})`} strokeWidth="1.8" />
+                  <path d={path} stroke={`url(#${gradient})`} strokeWidth={compact ? 1.45 : 1.8} />
                 </g>
               );
             })}
-            <circle cx="10" cy={y} r="5" fill="white" stroke={colors[0]} strokeWidth="1.5" />
-            <circle cx="10" cy={y} r="2.6" fill={colors[0]} />
+            <circle
+              cx={start}
+              cy={y}
+              r={compact ? 4.3 : 5}
+              fill="white"
+              stroke={colors[0]}
+              strokeWidth={compact ? 1.4 : 1.5}
+            />
+            <circle cx={start} cy={y} r={compact ? 2.1 : 2.6} fill={colors[0]} />
           </g>
         );
       })}
-      <circle cx="404" cy="80" r="6.25" fill="white" stroke={colors[3]} strokeWidth="1.5" />
-      <circle cx="404" cy="80" r="3.85" fill={colors[3]} />
+      <circle
+        cx={end[0]}
+        cy={end[1]}
+        r={compact ? 4.3 : 6.25}
+        fill="white"
+        stroke={colors[3]}
+        strokeWidth={compact ? 1.4 : 1.5}
+      />
+      <circle cx={end[0]} cy={end[1]} r={compact ? 2.1 : 3.85} fill={colors[3]} />
     </svg>
   );
 }
@@ -140,6 +169,7 @@ export function Inventory({ cbom }: { cbom: string }) {
         {groups.map(({ sources, standard, target, purpose }, i) => {
           const Icon = i ? Pencil : KeyRound;
           const selected = sources.some((s) => s.name === active);
+          const strands = { group: i, active: selected ? active : "", onHover: setHover };
           const link = (
             <a href={`https://csrc.nist.gov/pubs/fips/${standard}/final`}>
               {target}
@@ -174,7 +204,8 @@ export function Inventory({ cbom }: { cbom: string }) {
               </div>
               {!list && (
                 <>
-                  <Strands group={i} active={selected ? active : ""} onHover={setHover} />
+                  <Strands {...strands} />
+                  <Strands {...strands} compact />
                   <div className="target" data-active={selected}>
                     {link}
                     {purpose}

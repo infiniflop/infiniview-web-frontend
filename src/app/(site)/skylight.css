@@ -618,137 +618,481 @@
     }
   }
   @media (max-width: 640px) {
+    :scope {
+      --rule: #d5dedb;
+      letter-spacing: -0.014em;
+    }
+    .bound,
+    .wide,
+    .actions,
+    form,
+    .done {
+      width: calc(100% - 40px);
+    }
     header {
-      height: 72px;
+      height: 76px;
     }
     .wordmark {
-      font-size: 20px;
-      gap: 6px;
+      font-size: 21px;
+      line-height: 26px;
+      gap: 7px;
+      height: 44px;
     }
     .wordmark svg {
       width: 27px;
       height: 27px;
     }
+    .menu button {
+      height: 44px;
+      width: 44px;
+      padding: 0;
+      align-items: center;
+      justify-content: center;
+    }
+    .menu nav {
+      gap: 0;
+      padding-block: 10px;
+    }
+    .menu a,
+    footer a {
+      min-height: 44px;
+    }
     .access {
       font-size: 13px;
-      padding: 0 10px;
-      height: 38px;
+      width: 152px;
+      padding: 0;
+      gap: 7px;
+      height: 44px;
+      margin-right: 4px;
+      box-shadow:
+        inset 0 -2px #97b25b29,
+        0 2px 3px #2642280d;
     }
     .access svg {
-      display: none;
+      width: 22px;
+      height: 16px;
     }
-    h1 {
-      font-size: clamp(46px, 13vw, 62px);
-      padding-top: 38px;
-      line-height: 1;
+    .sunrise {
+      background: radial-gradient(
+        ellipse 109% 36% at 53% 39% in oklab,
+        #ffdeac,
+        #fff1d7 41%,
+        #fffaf0 68%,
+        #fcfdfb
+      );
+      padding-bottom: 42px;
+    }
+    .sunrise h1,
+    .shore h2,
+    #post-quantum h2,
+    .sunrise > p,
+    .shore > p,
+    #post-quantum > p {
+      padding-inline: 20px;
+    }
+    .sunrise h1 {
+      padding-top: 40px;
+      font-size: clamp(45px, 14.87vw, 58px);
+      line-height: 57px;
+      letter-spacing: -0.05em;
+      text-wrap: wrap;
+      max-width: 460px;
+      margin: auto;
     }
     .sunrise > p,
     .shore > p,
     .sandbox p,
-    #post-quantum > p {
-      font-size: 17px;
-      line-height: 25px;
-    }
-    .actions {
-      margin: 26px auto 56px;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .sunrise {
-      background-size: 100% 760px;
-      background-repeat: no-repeat;
-      padding-bottom: 32px;
-    }
-    .sunrise .art:before {
-      top: 230px;
-      height: 510px;
-    }
-    .sunrise .art:after {
-      top: 460px;
-    }
-    .bound {
-      width: 90%;
-    }
-    .branch,
-    .agents button {
-      padding-inline: 14px;
-    }
-    .branch {
-      gap: 4px;
-      height: 60px;
-    }
-    .branch > span {
-      gap: 5px;
-    }
-    .branch b {
-      font-size: 15px;
-    }
-    .agents code {
-      font-size: 12px;
-      overflow-wrap: anywhere;
-    }
-    .agent-title {
-      flex-wrap: wrap;
-      gap: 6px 9px;
-    }
-    .agent-title > span {
-      width: 100%;
-      padding-left: 29px;
-    }
-    .agent-title + span,
-    .handoff {
-      padding-left: 29px;
-    }
-    .faq button {
-      font-size: 18px;
-      line-height: 24px;
-      padding: 21px 0;
-    }
+    #post-quantum > p,
     .faq p {
       font-size: 16px;
       line-height: 24px;
+      letter-spacing: -0.014em;
+      color: var(--copy);
+      text-wrap: wrap;
     }
-    .questions {
-      padding-top: 46px;
+    .sunrise > p {
+      font-size: 17px;
+      margin-top: 18px;
+      max-width: 480px;
     }
-    .waitlist {
-      padding: 0 6px 0 12px;
-      height: 60px;
-      gap: 6px;
-      border-radius: 19px;
+    .actions {
+      margin: 26px auto 112px;
+      gap: 8px;
+      max-width: 380px;
+      justify-content: space-between;
     }
+    .actions .primary,
     .waitlist .primary {
-      font-size: 14px;
-      padding-inline: 12px;
-      height: 48px;
+      width: 176px;
+      height: 52px;
+      font-size: 15px;
+      letter-spacing: -0.014em;
+      padding: 0;
+      gap: 10px;
       border-radius: 13px;
+      box-shadow:
+        inset 0 0 0 1px #ffffff10,
+        0 3px 6px #26422820;
     }
-    .waitlist .primary svg {
+    :is(.actions, .waitlist) .primary svg {
+      width: 27px;
+      height: 18px;
+    }
+    .actions a + a {
+      font-size: 14px;
+      letter-spacing: -0.014em;
+      gap: 7px;
+      height: 48px;
+    }
+    .actions a + a svg {
+      width: 18px;
+      height: 18px;
+    }
+    .sunrise .art:before {
+      top: 372px;
+      height: 264px;
+      background-size: max(432px, 110%) 264px;
+      background-position: center top;
+    }
+    .sunrise .art:after {
+      top: 563px;
+      bottom: 0;
+      height: auto;
+      background: linear-gradient(in oklab, #fcfdfb00, #fcfdfb 70px);
+    }
+    #how-it-works {
+      padding: 42px 0 58px;
+      background: radial-gradient(
+        ellipse 84% 44% at 70% 60% in oklab,
+        #dff8ec,
+        #edf8f4 52%,
+        #fcfdfb
+      );
+    }
+    #how-it-works .bound {
+      gap: 25px;
+    }
+    .sandbox h2,
+    .questions h2,
+    #findings h2 {
+      font-size: 38px;
+      line-height: 41px;
+      letter-spacing: -0.05em;
+    }
+    .sandbox h2 br,
+    .questions br {
+      display: inline;
+    }
+    .sandbox p {
+      margin: 17px 0 26px;
+    }
+    .sandbox > div {
+      width: auto;
+      border: 0;
+      padding: 0;
+      font-size: 15px;
+      line-height: 22px;
+      letter-spacing: -0.014em;
+    }
+    .sandbox code {
+      font-size: 14px;
+      line-height: 20px;
+      gap: 8px;
+      margin-bottom: 8px;
+      letter-spacing: 0;
+    }
+    .sandbox svg {
+      width: 17px;
+      height: 17px;
+    }
+    .branch {
+      flex-direction: column;
+      align-items: stretch;
+      height: auto;
+      padding: 17px 16px;
+      gap: 6px;
+      font-weight: 450;
+      border: 0;
+    }
+    .branch > span {
+      gap: 7px;
+      line-height: 22px;
+      flex-wrap: wrap;
+    }
+    .branch svg {
+      width: 19px;
+      height: 19px;
+    }
+    .branch b {
+      font-size: 16px;
+    }
+    .branch > span + span {
+      display: flex;
+      gap: 6px;
+      padding-left: 26px;
+      line-height: 19px;
+      color: var(--quiet);
+    }
+    .branch strong {
+      margin-left: auto;
+    }
+    .agents {
+      letter-spacing: -0.014em;
+    }
+    .agents code {
+      font-size: 13px;
+      font-weight: 450;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+    .agents .branch > span + span code {
+      font-size: 12px;
+    }
+    .agents button,
+    .agents button:last-child {
+      border: 0;
+      border-top: 1px solid var(--rule);
+      padding: 19px 15px 20px 45px;
+      gap: 6px;
+      line-height: 22px;
+      align-items: stretch;
+    }
+    .agents button:last-child {
+      padding-bottom: 11px;
+    }
+    .agents button[aria-pressed="true"] {
+      background: linear-gradient(100deg, #ebf9f4, #f7fcfa);
+    }
+    .agent-title,
+    [aria-pressed="true"] .agent-title {
+      display: contents;
+      font-size: 17px;
+      line-height: 23px;
+      letter-spacing: -0.014em;
+    }
+    [aria-pressed="true"] .agent-title {
+      font-size: 18px;
+    }
+    .agent-title > svg {
+      position: absolute;
+      top: 21px;
+      left: 16px;
+      width: 19px;
+      height: 19px;
+    }
+    .agent-title > span {
+      order: 1;
+      line-height: 19px;
+      margin-left: 0;
+      letter-spacing: -0.014em;
+    }
+    .agents button:nth-child(n + 4) .agent-title > span {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .agents button:last-child .agent-title > span {
+      height: 44px;
+    }
+    .agent-title + span,
+    .handoff {
+      padding: 0;
+    }
+    .agent-title + span {
+      text-wrap: pretty;
+      max-width: 285px;
+    }
+    .agent-title + span code {
+      display: block;
+      line-height: 19px;
+      margin-top: 2px;
+    }
+    .handoff {
+      margin-top: 3px;
+      gap: 3px 6px;
+      font-weight: 450;
+    }
+    .handoff .separator {
       display: none;
     }
-    .shore .art:before {
-      background-size: 165% 90%;
-      background-position: center bottom;
+    .handoff b {
+      flex: 1 0 calc(100% - 21px);
     }
-    footer nav {
-      gap: 16px;
-      font-size: 13px;
-      flex-wrap: wrap;
-      justify-content: center;
+    .questions {
+      gap: 19px;
+      padding: 27px 0 44px;
+    }
+    .questions a {
+      height: 44px;
+      margin-top: 7px;
+      font-size: 15px;
+      gap: 5px;
+    }
+    .questions a svg {
+      width: 15px;
+      height: 15px;
+    }
+    .faq button {
+      font-size: 17px;
+      line-height: 23px;
+      letter-spacing: -0.023em;
+      padding: 11px 0;
+      gap: 12px;
+    }
+    .faq button > span,
+    .finding-toggle > span:last-child {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 28px;
+      height: 44px;
+    }
+    .faq p {
+      max-width: calc(100% - 12px);
+      margin-top: 0;
+      padding: 0 0 24px;
+    }
+    .faq button[aria-expanded="true"] {
+      padding-bottom: 3px;
+    }
+    #post-quantum h2 span {
+      display: block;
+    }
+    #post-quantum > p {
+      max-width: 360px;
+      margin-inline: auto;
+    }
+    .shore {
+      height: auto;
+      padding-top: 48px;
+      background: linear-gradient(
+        in oklab,
+        #fcfdfb,
+        #fff9ec 19%,
+        #ffedce 39%,
+        #ffe2b3 58%,
+        #fff4d5 70%,
+        #f3fbf6 78%
+      );
+    }
+    .shore h2 {
+      font-size: 50px;
+      line-height: 51px;
+      letter-spacing: -0.05em;
+      max-width: 460px;
+      margin: auto;
+    }
+    .shore > p {
+      margin: 16px auto 26px;
+    }
+    .waitlist,
+    .done {
+      height: 116px;
+    }
+    .waitlist {
+      position: relative;
+      display: grid;
+      grid-template: 54px 52px / minmax(0, 1fr);
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .waitlist > svg {
+      position: absolute;
+      top: 17px;
+      left: 17px;
+    }
+    .waitlist input {
+      height: 54px;
+      width: 100%;
+      padding-inline: 45px 16px;
+      background: white;
+      box-shadow: 0 4px 12px #7948000c;
+      border: 1px solid #deccb5;
+      border-radius: 13px;
+    }
+    .waitlist:focus-within {
+      outline: none;
+    }
+    .waitlist input:focus {
+      outline: 2px solid #197e70;
+      outline-offset: 2px;
+    }
+    .waitlist input[aria-invalid="true"] {
+      outline-color: var(--bad);
+    }
+    .waitlist .primary {
+      width: 100%;
+    }
+    .waitlist-msg {
+      position: absolute;
+      inset: 100% 0 auto;
+    }
+    .shore .art {
+      inset: auto 0 76px;
+      height: 450px;
+      background: none;
+    }
+    .shore .art:before {
+      background-position: center top;
+      background-size: 792px 441px;
+    }
+    .shore .art:after {
+      top: 369px;
+      background: linear-gradient(in oklab, #f3fbf600, #f3fbf6 15%);
     }
     footer {
-      bottom: 18px;
+      position: relative;
+      inset: auto;
+      gap: 12px;
+      padding: 204px 0 26px;
+      height: auto;
+      font-size: 14px;
+      letter-spacing: -0.014em;
+    }
+    footer > div {
+      gap: 10px;
+    }
+    footer nav {
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 14px;
+    }
+    footer nav svg {
+      width: 15px;
+      height: 15px;
     }
   }
   @media (max-width: 375px) {
-    .waitlist > svg {
+    .access {
+      max-width: 126px;
+    }
+    .access svg,
+    .actions .primary svg {
       display: none;
     }
+    .actions .primary {
+      width: 44%;
+      font-size: 13px;
+    }
+    .actions a + a,
+    footer nav {
+      font-size: 12px;
+      gap: 4px;
+    }
     .branch > span {
-      flex-wrap: wrap;
+      gap: 4px;
     }
     .branch code {
       font-size: 11px;
+    }
+    .wordmark {
+      font-size: 18px;
+    }
+    .sandbox h2,
+    .questions h2,
+    #findings h2 {
+      font-size: 33px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

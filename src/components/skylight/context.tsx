@@ -10,7 +10,6 @@ import {
   GitBranch,
   GitPullRequest,
   KeyRound,
-  Menu as Bars,
   Plus,
   ShieldCheck,
   X,
@@ -62,7 +61,19 @@ export function Menu({ children }: { children: ReactNode }) {
         aria-label="Navigation"
         onClick={() => setOpen(!open)}
       >
-        {open ? <X /> : <Bars />}
+        {open ? (
+          <X />
+        ) : (
+          <svg aria-hidden width="22" height="22" viewBox="0 0 22 22">
+            <path
+              d="M2 8H20M2 14H20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
       </button>
       <nav data-open={open} onClick={() => setOpen(false)}>
         {children}
@@ -89,7 +100,8 @@ const agents = [
     detail: (
       <>
         <CircleAlert size={15} />
-        <b>Double-credit reproduced</b> · <code>evt_8f24</code> →  2 credits of $50.00
+        <b>Double-credit reproduced</b> <span className="separator">·</span> <code>evt_8f24</code> →
+         2 credits of $50.00
       </>
     ),
   },

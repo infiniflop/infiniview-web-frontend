@@ -32,7 +32,8 @@ const findings = [
     file: "src/routes/drafts.ts:48",
     before: '{"draft":{"id":"drf_94a2","title":"Q4 pricing...","visibility":"private"}}',
     after: '{"error":"Forbidden"}',
-    result: "Guest blocked (403)  ·  Author still receives 200 OK",
+    action: "Guest blocked (403)",
+    outcome: "Author still receives 200 OK",
   },
   {
     type: "Runtime logic",
@@ -48,7 +49,8 @@ const findings = [
     body: '{"coupon":"SAVE10"}',
     before: '{"coupon":"SAVE10","credit":25,"total":65}',
     after: '{"coupon":"SAVE10","credit":0,"total":90}',
-    result: "Apply SAVE10 to a $100 cart  ·  Store credit drops to $0",
+    action: "Apply SAVE10 to a $100 cart",
+    outcome: "Store credit drops to $0",
   },
   {
     type: "Fix verification",
@@ -63,9 +65,33 @@ const findings = [
     file: "src/profile/cover.ts:31",
     before: '{"cover":"default.jpg"}',
     after: '{"cover":"coast.jpg"}',
-    result: "Save coast.jpg and reload  ·  The chosen cover persists",
+    action: "Save coast.jpg and reload",
+    outcome: "The chosen cover persists",
   },
 ];
+
+function ResponseBody({ json }: { json: string }) {
+  const pretty = json.includes(",")
+    ? JSON.stringify(JSON.parse(json), null, 2)
+    : json.replace(":", ": ");
+  function highlight(body: string) {
+    return body.split(/(?<=:|: )("[^"]*"|\d+)/g).map((token, index) =>
+      index % 2 === 0 ? (
+        token
+      ) : (
+        <span key={index} className={token.includes("drf_") ? "identifier" : "value"}>
+          {token}
+        </span>
+      ),
+    );
+  }
+  return (
+    <>
+      <code className="inline-json">{highlight(json)}</code>
+      <code className="multiline">{highlight(pretty)}</code>
+    </>
+  );
+}
 
 function Evidence({ item }: { item: (typeof findings)[number] }) {
   const [feedback, setFeedback] = useState("");
@@ -132,8 +158,14 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
           <span>
             {commit ? (
               <>
-                <CircleCheck size={17} />
-                Fix verified <code>·  {commit}</code>
+                <span className="verification">
+                  <CircleCheck size={17} />
+                  Fix verified
+                </span>
+                <code>
+                  <span className="separator">·  </span>
+                  {commit}
+                </code>
               </>
             ) : (
               <>
@@ -158,27 +190,18 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
               </div>
               <div>
                 <Sign size={15} />
-                <code>
-                  {json.split(/(?<=:)("[^"]*"|\d+)/g).map((token, j) =>
-                    j % 2 ? (
-                      <span
-                        key={j}
-                        style={{ color: token.includes("drf_") ? "#296399" : "var(--diff)" }}
-                      >
-                        {token}
-                      </span>
-                    ) : (
-                      token
-                    ),
-                  )}
-                </code>
+                <ResponseBody json={json} />
               </div>
             </div>
           );
         })}
         <div className="assertion">
           {commit ? <Check size={17} /> : <CircleAlert size={17} />}
-          {item.result}
+          <span>
+            {item.action}
+            <span className="separator">{"  ·  "}</span>
+            {item.outcome}
+          </span>
         </div>
       </div>
     </div>

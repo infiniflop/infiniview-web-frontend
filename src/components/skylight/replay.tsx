@@ -18,8 +18,8 @@ import {
   Pause,
   Play,
   RotateCcw,
-  StepBack,
-  StepForward,
+  SkipBack,
+  SkipForward,
   Terminal,
   Volume2,
   VolumeX,
@@ -104,11 +104,13 @@ function Calendar({ second }: { second: number }) {
         </div>
         <div>
           <motion.div
-            className="appointment sync"
+            className="moving-slot"
             initial={false}
-            animate={{ x: moved ? "calc(100% + 10px)" : "calc(0% + 0px)" }}
+            animate={{ x: moved ? "calc(100% + 1px)" : "calc(0% + 0px)" }}
           >
-            <b>Design sync</b>10 – 11 AM
+            <div className="appointment sync">
+              <b>Design sync</b>10 – 11 AM
+            </div>
           </motion.div>
           {second >= 5 && (
             <div className="appointment sync">
@@ -240,7 +242,7 @@ export function Replay() {
             <Mark size={24} />
             <b>Browser QA</b>
             <ChevronRight size={15} />
-            Reschedule a meeting
+            <span>Reschedule a meeting</span>
           </span>
           <span>
             <span>
@@ -304,7 +306,7 @@ export function Replay() {
               aria-label="Previous event"
               onClick={() => seek(trace.findLast((row) => row.at < clock.get())?.at ?? 0)}
             >
-              <StepBack size={17} />
+              <SkipBack size={17} />
             </button>
             <button className="play" aria-label={playing ? "Pause" : "Play"} onClick={play}>
               {playing ? (
@@ -317,7 +319,7 @@ export function Replay() {
               aria-label="Next event"
               onClick={() => seek(trace.find((row) => row.at > clock.get())?.at ?? 12)}
             >
-              <StepForward size={17} />
+              <SkipForward size={17} />
             </button>
             <code>
               <b>{time(second)}</b> / 00:12

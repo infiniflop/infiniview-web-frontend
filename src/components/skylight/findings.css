@@ -211,87 +211,227 @@
       width: 39%;
     }
   }
+  .delta .multiline {
+    display: none;
+  }
+  .delta .identifier {
+    color: #296399;
+  }
+  .delta .value {
+    color: var(--diff);
+  }
+  .trace-title .verification {
+    display: contents;
+  }
+  .trace-title .separator {
+    display: inline;
+    color: inherit;
+    font: inherit;
+  }
   @media (max-width: 900px) {
     #findings {
-      padding-block: 54px;
+      padding: 35px 0 46px;
     }
     #findings > div:first-child {
       flex-direction: column;
       align-items: start;
-      gap: 20px;
+      gap: 17px;
     }
     #findings p {
       width: 100%;
+      font-size: 16px;
+      line-height: 24px;
+      letter-spacing: -0.014em;
+      padding: 0;
     }
     .samples {
-      padding-top: 36px;
+      padding: 23px 0 4px;
       font-size: 14px;
+      line-height: 20px;
+      font-weight: 450;
+      align-items: center;
+    }
+    .samples a {
+      height: 44px;
+      font-weight: 500;
+      gap: 5px;
     }
     .finding-toggle {
-      grid-template-columns: 1fr auto 24px;
-      gap: 6px 10px;
-      padding-block: 18px;
-      font-size: 19px;
-      line-height: 24px;
+      grid-template-columns: auto 1fr 28px;
+      grid-template-areas: "type status toggle" "title title toggle";
+      gap: 6px 4px;
+      padding-block: 20px;
+      font-size: 20px;
+      line-height: 25px;
+      letter-spacing: -0.035em;
     }
     .finding-toggle > span:first-child {
       grid-area: type;
       font-size: 14px;
       gap: 6px;
+      line-height: 20px;
+      letter-spacing: -0.014em;
+    }
+    .finding-toggle > span:first-child svg {
+      width: 17px;
+      height: 17px;
     }
     .finding-toggle > span:nth-child(3) {
-      grid-area: 1/2/2/4;
+      grid-area: status;
       font-size: 13px;
+      line-height: 20px;
+    }
+    .finding-toggle > span:nth-child(3):before {
+      content: "·";
+      color: var(--quiet);
+      margin-left: 2px;
+    }
+    .finding-toggle > span:nth-child(3) svg {
+      width: 14px;
+      height: 14px;
     }
     .finding-toggle > span:last-child {
-      grid-area: 2/3;
-    }
-    .finding-toggle {
-      grid-template-areas: "type status status" "title title toggle";
+      grid-area: toggle;
     }
     .finding-toggle > strong {
       grid-area: title;
-      font-weight: 500;
+      font-weight: 550;
+      text-wrap: pretty;
     }
     .evidence {
       display: block;
+      border-radius: 16px;
+      border-color: #cadbd5;
+      margin-bottom: 24px;
+      letter-spacing: -0.014em;
+    }
+    .request,
+    .response > * {
+      padding-inline: 16px;
     }
     .request {
       border: 0;
       border-bottom: 1px solid var(--rule);
+      background: #f7faf9;
+      padding-top: 5px;
     }
-    .response .trace-title {
-      flex-wrap: wrap;
-      gap: 5px;
+    .trace-title {
+      font-size: 15px;
+      letter-spacing: -0.014em;
+      font-weight: 550;
+      height: 44px;
+      border: 0;
+    }
+    .trace-title button {
+      padding: 14px;
+      margin-right: -14px;
+    }
+    .trace-title > svg {
+      width: 17px;
+      height: 17px;
+    }
+    .request > code {
+      min-height: 20px;
       font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0;
+      gap: 8px;
+      margin-top: 4px;
     }
-    .response .trace-title span {
-      font-size: 12px;
+    .request > code b {
+      font-weight: 650;
     }
-    .response .trace-title code {
+    .request > div:not(.trace-title) {
+      min-height: 21px;
+      line-height: 21px;
+      margin-top: 7px;
+    }
+    .request > code + div:not(.trace-title) {
+      margin-top: 16px;
+    }
+    .request div code,
+    .trace-title code {
+      font-size: 13px;
+      letter-spacing: 0;
+      font-weight: 450;
+    }
+    .request span svg,
+    .trace-title .verification,
+    .trace-title .separator,
+    .delta svg {
       display: none;
     }
-    .response > *,
-    .request {
-      padding-inline: 12px;
-    }
-    .delta code,
-    .assertion {
+    .request .handler {
+      min-height: 48px;
+      margin: 15px -16px 0;
+      padding-inline: 16px;
       font-size: 13px;
+      color: var(--good);
+      border-color: var(--rule);
+    }
+    .handler svg {
+      height: 15px;
+      width: 15px;
+    }
+    .response .trace-title {
+      height: 57px;
+    }
+    .response .trace-title code {
+      color: var(--quiet);
+    }
+    .delta {
+      min-height: 0;
+      padding: 15px 14px 15px 17px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 0;
+      gap: 10px;
+      --diff: #a73420;
     }
     .delta div {
-      gap: 5px;
+      line-height: 20px;
+      gap: 4px;
       flex-wrap: wrap;
     }
-    .delta div + div {
-      align-items: start;
-      flex-wrap: nowrap;
+    .delta div:first-child code {
+      font-size: 14px;
+      letter-spacing: 0;
     }
-    .delta div + div svg {
-      margin-top: 3px;
+    .delta code {
+      font-size: 13px;
+      letter-spacing: 0;
+      white-space: pre-wrap;
+    }
+    .delta + .delta div + div {
+      line-height: 19px;
+    }
+    .delta .multiline {
+      display: block;
+    }
+    .delta .inline-json {
+      display: none;
+    }
+    .delta .identifier {
+      color: inherit;
     }
     .assertion {
-      padding-block: 12px;
+      border-top: 1px solid var(--rule);
+      padding-block: 15px;
+      align-items: start;
+      font-size: 14px;
+      line-height: 21px;
+    }
+    .assertion svg {
+      margin-top: 2px;
+    }
+    .assertion .separator {
+      font-size: 0;
+      display: block;
+      height: 0;
+    }
+  }
+  @media (max-width: 420px) {
+    .samples + div + div .finding-toggle strong {
+      max-width: 260px;
     }
   }
 }
