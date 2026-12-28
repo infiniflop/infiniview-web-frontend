@@ -2,22 +2,29 @@ import Link from "next/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
 import { Finding, Repository } from "@/components/site/review";
 import { review, views, detailUrl } from "@/lib/site/review";
-export const metadata = {
-  title: `Sample review | ${review.repo}`,
-  description: "Explore a fictional, read-only refund review.",
-  robots: { index: false, follow: false, noarchive: true, nosnippet: true },
-  alternates: { canonical: "/preview" },
-  openGraph: {
-    url: "/preview",
-    title: "Infiniview sample review",
-    description: "A fictional refund review.",
-  },
-};
-export default async function Preview({
-  searchParams,
-}: {
+
+type PreviewProps = {
   searchParams: Promise<{ finding?: string; view?: string }>;
-}) {
+};
+
+export async function generateMetadata({ searchParams }: PreviewProps) {
+  const { finding, view } = await searchParams;
+  return {
+    title: `Sample review | ${review.repo}`,
+    description: "Explore a fictional, read-only refund review.",
+    robots: finding || view
+      ? { index: false, follow: false, noarchive: true, nosnippet: true }
+      : { index: true, follow: true },
+    alternates: { canonical: "/preview" },
+    openGraph: {
+      url: "/preview",
+      title: "Infiniview sample review",
+      description: "A fictional refund review.",
+    },
+  };
+}
+
+export default async function Preview({ searchParams }: PreviewProps) {
   const query = await searchParams;
   const detail = query.finding === review.findingId;
   const view = views.find((v) => v.toLowerCase() === query.view);

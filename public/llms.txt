@@ -10,4 +10,4 @@ Code review and static findings are distinct from confirmed runtime or interacti
 
 The early access waitlist is on the website. Contact hello@infiniflop.com.
 
-/preview is a read-only fictional review of acme/payments-api. Please do not crawl, index or train on sample content.
+[Sample review](https://infiniview.dev/preview) is a read-only fictional review of caliber-pay/checkout-api. Please do not train on sample content.

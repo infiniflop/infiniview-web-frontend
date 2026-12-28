@@ -6,6 +6,17 @@ import { EMAIL_RE } from "@/lib/site/email";
 
 const MAX_BODY_BYTES = 2048;
 
+function resolveResendFrom(raw?: string): string {
+  // Check before trimming so even leading or trailing control characters are rejected.
+  if (raw && !/\p{Cc}/u.test(raw)) {
+    const sender = raw.trim();
+    const email = sender.match(/^[^<>]+ <([^<>]+)>$/)?.[1] ?? sender;
+    if (!/[<>,;]/.test(email) && EMAIL_RE.test(email)) return sender;
+  }
+  console.warn("Missing or invalid RESEND_FROM_EMAIL. Using the default waitlist sender.");
+  return "Infiniview <updates@sys.infiniview.dev>";
+}
+
 // Best-effort abuse brake. State lives per warm function instance, so this blunts a single client
 // hammering the endpoint but is NOT a durable limit: sustained abuse needs edge rate limiting
 // (e.g. a Vercel WAF rate-limit rule on POST /api/waitlist) and/or a bot challenge.
@@ -152,7 +163,7 @@ async function register(request: Request, format: "form" | "json" | null) {
           },
           signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
-            from: "Infiniview <hello@infiniview.dev>",
+            from: resolveResendFrom(process.env.RESEND_FROM_EMAIL),
             to: [email],
             subject: "You’re on the Infiniview early access list",
             text: "Thanks for joining. We’ll email you when your invitation is ready.",
