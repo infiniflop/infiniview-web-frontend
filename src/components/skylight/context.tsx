@@ -75,7 +75,7 @@ export function Menu({ children, access }: { children: ReactNode; access: ReactN
           </svg>
         )}
       </button>
-      <nav data-open={open} onClick={() => setOpen(false)}>
+      <nav data-open={open} inert={compact && !open} onClick={() => setOpen(false)}>
         {children}
       </nav>
     </div>

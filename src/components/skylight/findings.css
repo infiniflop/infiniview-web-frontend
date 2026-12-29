@@ -127,11 +127,8 @@
       transform: scale(.98);
     }
     .traces[data-entered="true"] > div:not([inert]) {
-      .request > code:first-of-type {
-        animation: receive 330ms var(--settle);
-      }
-      .delta > div {
-        animation: receive 360ms var(--settle);
+      .request > code:first-of-type, .delta > div, .assertion > span {
+        animation: update-detail 260ms var(--settle);
       }
       /* Close the exposed response at the patch boundary. A reproduced
          finding has no patch, so it never gets the verification sweep. */
@@ -144,18 +141,9 @@
           background: #29a37c;
           animation: seal 780ms 110ms var(--settle) both;
         }
-        .delta[data-good="true"] {
-          animation: resolve-diff 520ms 320ms var(--settle) backwards;
-        }
-        .delta[data-good="true"] > div {
-          animation-delay: 350ms;
-        }
       }
       .assertion > svg, .trace-title > span > svg, .verification svg {
-        animation: connect 480ms 480ms var(--spring) backwards;
-      }
-      .assertion > span {
-        animation: receive 340ms 440ms var(--settle) backwards;
+        animation: connect 420ms var(--spring);
       }
     }
   }
@@ -551,8 +539,4 @@
   0% { transform: scaleX(0); }
   64% { transform: scaleX(1); opacity: 1; }
   100% { opacity: 0; }
-}
-@keyframes resolve-diff {
-  from { transform: translateY(-22px); opacity: 0; }
-  70% { transform: translateY(2px); }
 }

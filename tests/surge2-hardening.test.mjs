@@ -123,3 +123,64 @@ test("closing an answer at the bottom keeps the footer against the viewport", as
     assert.ok(Math.abs(end - 900) < 1);
   }
 });
+
+test("sample views reserve the longest answer and keep the Back link and footer stationary", async (t) => {
+  const page = await open(t, "/preview");
+  for (const width of [390, 768, 1440, 1728]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/preview#findings", { waitUntil: "networkidle" });
+    const geometry = () => page.evaluate(() => {
+      const box = (el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y, width, height];
+      };
+      return {
+        scrollX, scrollY,
+        layout: Array.from(document.querySelectorAll(".tabs a, .panels, .back, footer"), box),
+        height: document.querySelector(".panels").offsetHeight,
+        tallest: Math.max(...Array.from(document.querySelectorAll(".panel"), (el) => el.offsetHeight)),
+      };
+    });
+    // Make the inactive answer taller than both alternatives, even at desktop widths.
+    const style = await page.addStyleTag({ content: ".panels .panel:last-child { min-height: 190px }" });
+    const initial = await geometry();
+    assert.equal(initial.height, 190);
+    for (const index of [1, 2, 0]) {
+      const tab = page.locator(".tabs a").nth(index);
+      await tab.click();
+      await page.locator('.tabs a[aria-current="page"]').filter({ hasText: await tab.innerText() }).waitFor();
+      assert.deepEqual(await geometry(), initial);
+    }
+    await style.evaluate((el) => el.remove());
+  }
+});
+
+test("mobile selection preserves the other strands and wraps the entire export", async (t) => {
+  const page = await open(t, "/", { viewport: { width: 390, height: 844 }, hasTouch: true });
+  const inventory = page.locator(".inventory");
+  await inventory.scrollIntoViewIfNeeded();
+  const other = inventory.locator(".strands.compact").last();
+  const lines = await other.elementHandle();
+  const previous = await other.innerHTML();
+  for (const i of [0, 1]) {
+    await inventory.locator(".algorithm button").nth(i).tap();
+    assert.ok(await lines.evaluate((el) => el.isConnected));
+    assert.equal(await other.innerHTML(), previous);
+    assert.equal(await inventory.locator(".compact .strand-cover").count(), 0);
+  }
+  await inventory.getByText("Export CBOM").tap();
+  assert.ok(await page.locator("dialog pre").evaluate((el) => el.scrollWidth <= el.clientWidth));
+});
+
+test("mobile navigation dismisses without cutting off the exit transition", async (t) => {
+  const page = await open(t, "/", { viewport: { width: 390, height: 844 } });
+  const toggle = page.getByRole("button", { name: "Navigation" });
+  await toggle.click();
+  const menu = page.locator(".menu nav");
+  await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await toggle.click();
+  assert.ok(await menu.evaluate((el) =>
+    el.inert && el.getAnimations().some((a) => a.transitionProperty === "opacity"),
+  ));
+  await menu.waitFor({ state: "hidden" });
+});

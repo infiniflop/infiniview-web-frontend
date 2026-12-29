@@ -286,13 +286,19 @@
   .inspector[data-failed="false"] strong {
     color: var(--good);
   }
-  .screen :is(.lanes, .inspector, .timeline) {
-    transition: opacity 240ms ease-out;
-  }
-  .screen[data-resetting="true"] :is(.lanes, .inspector, .timeline) {
-    opacity: .06;
-  }
   @media (prefers-reduced-motion: no-preference) {
+    .screen[data-resetting="true"] {
+      .moving-slot[data-playing="true"][data-moved="true"] {
+        transform: translateX(0);
+        transition: transform 340ms ease-in-out;
+      }
+      .duplicate {
+        opacity: 0;
+        transition: opacity 150ms ease-out;
+      }
+      .scrub span { animation: rewind-rail 340ms ease-in-out forwards; }
+      .scrub div { animation: rewind-head 340ms ease-in-out forwards; }
+    }
     .inspector[data-failed="true"] :is(strong, p),
     .inspector[data-failed="true"] > h3,
     .duplicate {
@@ -333,6 +339,17 @@
   }
   .filters button[aria-pressed="true"] {
     color: var(--ink);
+  }
+  @media (hover: hover) {
+    .filters button:hover {
+      color: var(--good);
+      background: #e0f4ec;
+      border-radius: 7px;
+      box-shadow: 0 0 0 3px #e0f4ec;
+    }
+    .filters button:hover:not([aria-pressed="true"])::before {
+      transform: scaleX(.6);
+    }
   }
   .filters button::before {
     content: "";
@@ -931,4 +948,10 @@
 }
 @keyframes reveal-result {
   from { opacity: .2; transform: translateY(4px); }
+}
+@keyframes rewind-rail {
+  to { transform: scaleX(0); }
+}
+@keyframes rewind-head {
+  to { transform: translateX(0); }
 }

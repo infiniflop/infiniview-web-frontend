@@ -253,6 +253,8 @@
   }
   .inventory dialog pre {
     max-height: 50dvh;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     overflow: auto;
     overscroll-behavior: contain;
     font-size: 13px;
@@ -277,10 +279,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .map[data-entered="true"] .strand-cover {
       animation: draw-across 850ms var(--settle) backwards;
-    }
-    .map[data-entered="true"] .compact .strand-cover {
-      transform-origin: bottom;
-      animation-name: draw-down;
     }
     .map[data-entered="true"] .pair + .pair .strand-cover {
       animation-delay: 140ms;
@@ -544,10 +542,6 @@
 @keyframes draw-across {
   from { opacity: 1; transform: scaleX(1); }
   to { opacity: 1; transform: scaleX(0); }
-}
-@keyframes draw-down {
-  from { opacity: 1; transform: scaleY(1); }
-  to { opacity: 1; transform: scaleY(0); }
 }
 @keyframes unfold {
   from { opacity: 0; transform: translateY(10px) scale(.97); }

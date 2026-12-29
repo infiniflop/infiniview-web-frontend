@@ -145,7 +145,9 @@ export function Replay({ sample = false }: { sample?: boolean }) {
   const [second, setSecond] = useState(0);
   const [resetting, setResetting] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const [leadIn, setLeadIn] = useState(false);
+  const [chosenSpeed, setSpeed] = useState<number | null>(null);
+  const speed = chosenSpeed ?? (leadIn && second < 8 ? 2 : 1);
   const [tab, setTab] = useState(0);
   const compact = useCompact(820);
   const [muted, setMuted] = useState(true);
@@ -176,18 +178,38 @@ export function Replay({ sample = false }: { sample?: boolean }) {
   useEffect(() => {
     const frame = range.current!.closest(".replay-frame")!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    // With autoplay disabled, leave the useful end state on screen.
-    if (reduced.matches) clock.jump(8);
+    let started = false;
+    let firstObservation = true;
     let visible = false;
     function sync() {
       if (!automatic.current) return;
       const enabled = visible && !document.hidden && !reduced.matches;
+      if (reduced.matches) {
+        started = true;
+        setLeadIn(false);
+        clock.jump(8);
+      } else if (enabled && !started) {
+        // Open just before the drag. Only the first automatic pass skips ahead.
+        started = true;
+        if (!clock.get()) {
+          // Count hydration time only on a direct load with the player already
+          // visible. A later scroll or client navigation gets the full drag.
+          const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+          const loaded = navigation?.loadEventEnd;
+          const elapsed = firstObservation && loaded && new URL(navigation.name).pathname === location.pathname
+            ? (performance.now() - loaded) / 1000
+            : 0;
+          clock.jump(Math.min(7.5, 2.6 + 2 * elapsed));
+          setLeadIn(true);
+        }
+      }
       if (!enabled) setResetting(false);
       setPlaying(enabled);
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.intersectionRatio >= 0.6;
       sync();
+      firstObservation = false;
     }, { threshold: 0.6 });
     observer.observe(frame);
     reduced.addEventListener("change", sync);
@@ -203,15 +225,15 @@ export function Replay({ sample = false }: { sample?: boolean }) {
   useEffect(() => {
     if (!playing) return;
     if (ended) {
-      // The transport stays usable through the hold and crossfade. Pausing,
-      // seeking or leaving the viewport cancels both timers.
-      const fade = window.setTimeout(() => setResetting(true), 1400);
+      // Wind the playhead and the moved event back together after the hold.
+      const rewind = window.setTimeout(() => setResetting(true), 1400);
       const restart = window.setTimeout(() => {
+        setLeadIn(false);
         clock.jump(0);
         setResetting(false);
-      }, 1640);
+      }, 1760);
       return () => {
-        clearTimeout(fade);
+        clearTimeout(rewind);
         clearTimeout(restart);
       };
     }
@@ -231,12 +253,14 @@ export function Replay({ sample = false }: { sample?: boolean }) {
   }, []);
   function seek(at: number) {
     automatic.current = false;
+    setLeadIn(false);
     setResetting(false);
     setPlaying(false);
     clock.jump(at);
   }
   function play() {
     automatic.current = false;
+    setLeadIn(false);
     setResetting(false);
     if (!playing && clock.get() >= 12) clock.jump(0);
     setPlaying(!playing);

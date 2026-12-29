@@ -144,7 +144,7 @@ function Strands({
         return (
           <g
             key={name}
-            opacity={!active || active === name ? 1 : 0.18}
+            opacity={compact || !active || active === name ? 1 : 0.18}
             onPointerEnter={(e) => {
               if (e.pointerType !== "touch") onHover(name);
             }}
@@ -160,7 +160,7 @@ function Strands({
               return (
                 <g key={j} fill="none">
                   <path d={path} stroke="transparent" strokeWidth={9} />
-                  <path d={path} stroke={`url(#${gradient})`} strokeWidth={compact ? 1.45 : 1.8} />
+                  <path d={path} stroke={`url(#${gradient})`} strokeWidth={compact ? (active === name ? 2.2 : 1.45) : 1.8} />
                   {j === 1 && (
                     <circle
                       className="signal"
@@ -197,7 +197,7 @@ function Strands({
       />
       <circle cx={end[0]} cy={end[1]} r={compact ? 2.1 : 3.85} fill={colors[3]} />
       {/* Reveal the original paths without repainting their strokes each frame. */}
-      <rect className="strand-cover" width="100%" height="100%" fill="white" pointerEvents="none" />
+      {!compact && <rect className="strand-cover" width="100%" height="100%" fill="white" pointerEvents="none" />}
     </svg>
   );
 }

@@ -64,8 +64,13 @@
 .tabs a:is(:hover, :focus-visible)::after { transform: scaleX(.45); }
 .tabs a[aria-current] { color: var(--lime); }
 .tabs a[aria-current]::after { transform: scaleX(1); }
-.panels { display: grid; }
-.panel { grid-area: 1/1; }
+/* All three answers contribute to the same track, including inactive ones.
+   Keep the Back link and footer stationary as the selected view changes. */
+.panels {
+  display: grid;
+  grid-template: max-content / minmax(0, 1fr);
+}
+.panel { grid-area: 1/1; align-self: start; }
 .panel[aria-hidden="true"] { visibility: hidden; }
 .workspace .back {
   min-height: 48px;

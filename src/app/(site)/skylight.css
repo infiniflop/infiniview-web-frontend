@@ -476,7 +476,7 @@ main.skylight {
   }
   [data-reached="false"] .agent-output { color: var(--quiet); }
   .agents[data-entered="true"] [data-reached="true"] :is(.agent-output > span:last-child, .agent-title > span) {
-    animation: receive 300ms 275ms var(--settle) backwards;
+    animation: update-detail 260ms var(--settle);
   }
   @media (scripting: none) {
     [data-reached="false"] .agent-output > span:first-child, .rerun { display: none; }
@@ -522,10 +522,7 @@ main.skylight {
     color: var(--good);
   }
   [aria-pressed="true"] .retry span {
-    animation: receive 400ms 340ms var(--spring) backwards;
-  }
-  [aria-pressed="true"] .retry span:last-child {
-    animation-delay: 660ms;
+    animation: update-detail 260ms var(--settle);
   }
   [aria-pressed="true"] .agent-title path[stroke-dasharray] {
     transform-origin: bottom;
@@ -726,7 +723,7 @@ main.skylight {
     transition-delay: 0s;
   }
   .agents[data-entered="true"] .handoff[aria-hidden="false"] {
-    animation: receive 320ms 230ms var(--spring) backwards;
+    animation: update-detail 260ms var(--settle);
   }
   .agents[data-entered="true"] button[aria-pressed="true"] .agent-title > svg {
     animation: connect 500ms 220ms var(--settle);
@@ -840,6 +837,15 @@ main.skylight {
   }
   footer a {
     min-height: 44px;
+  }
+  @media (hover: hover) {
+    .waitlist:has(input:hover:not(:focus, [aria-invalid="true"])) {
+      outline: 2px solid #409884;
+      outline-offset: 3px;
+    }
+    .waitlist:has(input:hover) > svg {
+      color: var(--good);
+    }
   }
   .waitlist:has(input:focus) {
     outline: 2px solid #197e70;
@@ -987,7 +993,19 @@ main.skylight {
       gap: 20px;
     }
     .menu nav[data-open="false"] {
-      display: none;
+      visibility: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-6px) scale(.97);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .menu nav {
+        transform-origin: top right;
+        transition: transform 260ms var(--spring), opacity 160ms ease-out;
+      }
+      .menu nav[data-open="false"] {
+        transition: transform 170ms ease-in, opacity 170ms ease-in, visibility 0s 170ms;
+      }
     }
     .access {
       margin-left: auto;
@@ -1381,6 +1399,13 @@ main.skylight {
       border: 1px solid #deccb5;
       border-radius: 13px;
     }
+    .waitlist:has(input:hover:not(:focus, [aria-invalid="true"])) {
+      outline: none;
+    }
+    .waitlist input:hover:not(:focus, [aria-invalid="true"]) {
+      outline: 2px solid #409884;
+      outline-offset: 2px;
+    }
     .waitlist:has(input:focus) {
       outline: none;
     }
@@ -1557,9 +1582,6 @@ main.skylight {
     :is(.actions .primary, .access) path {
       transition: transform 350ms var(--spring);
     }
-    .menu nav[data-open="true"] {
-      animation: receive 300ms var(--spring);
-    }
     .events button > code:first-child {
       transition: transform 300ms var(--spring);
     }
@@ -1618,6 +1640,9 @@ main.skylight {
 }
 @keyframes fork {
   from { transform: scaleX(0); }
+}
+@keyframes update-detail {
+  from { transform: translateX(-4px); opacity: .76; }
 }
 @keyframes receive {
   from { opacity: 0; transform: translateX(-12px); }
