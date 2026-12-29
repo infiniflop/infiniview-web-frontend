@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/mona-sans";
-import "@fontsource-variable/jetbrains-mono";
+import localFont from "next/font/local";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { headers } from "next/headers";
 import { Navigation } from "@/components/site/navigation";
@@ -8,6 +8,13 @@ import { Analytics } from "@vercel/analytics/next";
 import { jsonLd } from "@/lib/site/jsonld";
 import { bootScript } from "@/lib/site/theme";
 import { SITE_URL } from "@/lib/site/url";
+
+const GeistSans = localFont({
+  src: "../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+  adjustFontFallback: false,
+});
 
 const SITE_DESCRIPTION =
   "Review pull requests with Infiniview. See what happened in a running web app, inspect the evidence and decide what to fix.";
@@ -78,7 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
         />
       </head>
-      <body>
+      <body className={`${GeistSans.variable} ${GeistMono.variable}`}>
         <a href="#main" className="skip">
           Skip to content
         </a>

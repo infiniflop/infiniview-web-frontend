@@ -1,7 +1,5 @@
 import { buildInventory } from "@/lib/site/inventory";
 import Link from "next/link";
-import localFont from "next/font/local";
-import { GeistMono } from "geist/font/mono";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { WaitlistForm } from "@/components/site/waitlist-form";
 import { Mark, Arrow } from "@/components/skylight/brand";
@@ -11,14 +9,6 @@ import { Replay } from "@/components/skylight/replay";
 import { Findings } from "@/components/skylight/findings";
 import { Inventory } from "@/components/skylight/inventory";
 import "./skylight.css";
-
-// Use the package's variable face with the text and display metrics in skylight.css.
-const GeistSans = localFont({
-  src: "../../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-  adjustFontFallback: false,
-});
 
 const docs = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.infiniview.dev/";
 
@@ -38,7 +28,7 @@ const docsLink = (
 
 export default function Home() {
   return (
-    <main id="main" className={`skylight ${GeistSans.variable} ${GeistMono.variable}`}>
+    <main id="main" className="skylight">
       <Motion>
         <section className="sunrise relative text-center">
           <Waves />

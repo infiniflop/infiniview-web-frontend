@@ -32,7 +32,7 @@ export default async function Preview({ searchParams }: PreviewProps) {
   return (
     <main className="wrap workspace" id="main">
       <div className="strip">
-        <Link href="/preview#summary">Reviews / #{review.number}</Link>
+        <Link href="/preview#summary">Review #{review.number}</Link>
         <small>Read-only sample</small>
       </div>
       <div className="grid">

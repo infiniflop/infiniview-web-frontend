@@ -9,7 +9,13 @@ export function Waves() {
     const hero = sky.parentElement!;
     const layers = sky.querySelectorAll("span");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let x = 0, y = 0, frame = 0;
+    let x = 0, y = 0, frame = 0, visible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sky.toggleAttribute("data-offscreen", !visible);
+      if (visible) queue();
+    });
+    observer.observe(sky);
     function update() {
       frame = 0;
       if (reduced.matches) return;
@@ -21,7 +27,7 @@ export function Waves() {
       });
     }
     function queue() {
-      if (!frame && !reduced.matches) frame = requestAnimationFrame(update);
+      if (visible && !frame && !reduced.matches) frame = requestAnimationFrame(update);
     }
     function move(event: PointerEvent) {
       if (event.pointerType === "touch") return;
@@ -34,19 +40,17 @@ export function Waves() {
       if (reduced.matches) layers.forEach((layer) => layer.style.removeProperty("transform"));
       else queue();
     }
-    function scroll() {
-      if (scrollY <= innerHeight + 100) queue();
-    }
     reset();
     hero.addEventListener("pointermove", move);
     hero.addEventListener("pointerleave", reset);
-    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("scroll", queue, { passive: true });
     reduced.addEventListener("change", reset);
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(frame);
       hero.removeEventListener("pointermove", move);
       hero.removeEventListener("pointerleave", reset);
-      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("scroll", queue);
       reduced.removeEventListener("change", reset);
     };
   }, []);

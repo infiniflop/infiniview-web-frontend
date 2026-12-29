@@ -79,6 +79,43 @@ function Strands({
   active: string;
   onHover: (name: string) => void;
 }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const visible = useInView(svg);
+  useEffect(() => {
+    if (!visible || !svg.current) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const dots = svg.current.querySelectorAll<SVGCircleElement>(".signal");
+    // Sample one strand per source on entry. The browser interpolates
+    // transforms in SVG coordinates, with no per-frame path or layout reads.
+    const paths = Array.from(dots, (dot) => {
+      const path = dot.previousElementSibling as SVGPathElement;
+      const length = path.getTotalLength();
+      return Array.from({ length: 49 }, (_, i) => {
+        const { x, y } = path.getPointAtLength(length * i / 48);
+        return {
+          transform: `translate(${x}px, ${y}px)`,
+          opacity: Math.min(1, i / 4, (48 - i) / 4),
+          offset: i / 72,
+        };
+      });
+    });
+    let animations: Animation[] = [];
+    function sync() {
+      animations.forEach((animation) => animation.cancel());
+      if (reduced.matches) return;
+      animations = paths.map((frames, i) => dots[i].animate(frames, {
+        duration: 4200,
+        delay: 850 + group * 650 + i * 1960,
+        iterations: Infinity,
+      }));
+    }
+    sync();
+    reduced.addEventListener("change", sync);
+    return () => {
+      reduced.removeEventListener("change", sync);
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [group, visible]);
   const colors = group
     ? ["#06947e", "#49b98d", "#9abc3b", "#178062"]
     : ["#207fcd", "#57b3ec", "#15bec0", "#008a89"];
@@ -89,6 +126,7 @@ function Strands({
   const end = compact ? [54, 149] : [404, 80];
   return (
     <svg
+      ref={svg}
       className={compact ? "strands compact" : "strands"}
       aria-hidden
       viewBox={compact ? "0 0 60 190" : "0 0 439 160"}
@@ -123,6 +161,17 @@ function Strands({
                 <g key={j} fill="none">
                   <path d={path} stroke="transparent" strokeWidth={9} />
                   <path d={path} stroke={`url(#${gradient})`} strokeWidth={compact ? 1.45 : 1.8} />
+                  {j === 1 && (
+                    <circle
+                      className="signal"
+                      r={compact ? 2.6 : 3.6}
+                      opacity="0"
+                      fill={colors[3]}
+                      stroke="white"
+                      strokeWidth="1.1"
+                      pointerEvents="none"
+                    />
+                  )}
                 </g>
               );
             })}

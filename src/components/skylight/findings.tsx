@@ -16,8 +16,7 @@ import {
   Split,
   User,
 } from "lucide-react";
-import { Toggle } from "./context";
-import { revealKeyboardTarget } from "./interaction";
+import { revealKeyboardTarget, useCompact } from "./interaction";
 
 const findings = [
   {
@@ -97,7 +96,7 @@ function ResponseBody({ json }: { json: string }) {
   );
 }
 
-function Evidence({ item }: { item: (typeof findings)[number] }) {
+function Evidence({ item, active }: { item: (typeof findings)[number]; active: boolean }) {
   const [feedback, setFeedback] = useState("");
   const timeout = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timeout.current), []);
@@ -128,7 +127,7 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
           <ArrowLeftRight size={18} />
           HTTP request
           <span role="status" data-failed={feedback === "Copy failed"}>
-            {feedback}
+            {active && feedback}
           </span>
           <button aria-label="Copy request" onClick={copy}>
             {feedback === "Copied" ? <Check size={16} /> : <Copy size={16} />}
@@ -212,6 +211,7 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
 
 export function Findings() {
   const [current, select] = useState(0);
+  const vertical = useCompact(900);
   const traces = useRef<HTMLDivElement>(null);
   const entered = useInView(traces, { once: true, amount: 0.12 });
   return (
@@ -225,9 +225,6 @@ export function Findings() {
           {findings.map(({ intro }, i) => (
             <span key={intro} aria-hidden={current !== i}>{intro}</span>
           ))}
-          <span aria-hidden={current !== -1}>
-            Compare the request, the response and the result for each sample finding.
-          </span>
         </p>
       </div>
       <div className="samples flex justify-between">
@@ -236,7 +233,26 @@ export function Findings() {
           View sample review <ArrowUpRight size={16} />
         </Link>
       </div>
-      <div className="finding-list">
+      <div
+        className="finding-list"
+        role="tablist"
+        aria-label="Sample findings"
+        aria-orientation={vertical ? "vertical" : "horizontal"}
+        onKeyDown={(event) => {
+          const count = findings.length;
+          const index = {
+            [vertical ? "ArrowUp" : "ArrowLeft"]: (current + count - 1) % count,
+            [vertical ? "ArrowDown" : "ArrowRight"]: (current + 1) % count,
+            Home: 0,
+            End: count - 1,
+          }[event.key];
+          if (index === undefined) return;
+          event.preventDefault();
+          select(index);
+          event.currentTarget.querySelectorAll("button")[index].focus();
+        }}
+      >
+        <span aria-hidden className="selection" style={{ transform: `translateX(${current * 100}%)` }} />
         {findings.map((item, i) => {
           const open = current === i;
           return (
@@ -245,10 +261,12 @@ export function Findings() {
               id={`finding-${i}`}
               className="finding-toggle"
               aria-controls={`evidence-${i}`}
-              aria-expanded={open}
+              role="tab"
+              tabIndex={open ? 0 : -1}
+              aria-selected={open}
               onClick={(event) => {
                 revealKeyboardTarget(event.currentTarget);
-                select(open ? -1 : i);
+                select(i);
               }}
             >
               <span>
@@ -269,7 +287,6 @@ export function Findings() {
                   </>
                 )}
               </span>
-              <Toggle open={open} />
             </button>
           );
         })}
@@ -280,25 +297,13 @@ export function Findings() {
           <div
             key={item.title}
             id={`evidence-${i}`}
-            role="region"
+            role="tabpanel"
             aria-labelledby={`finding-${i}`}
             inert={current !== i}
           >
-            <Evidence key={current === i ? "open" : "closed"} item={item} />
+            <Evidence item={item} active={current === i} />
           </div>
         ))}
-        <div className="outcomes" inert={current !== -1}>
-          {findings.map(({ path, action, outcome, commit }) => (
-            <div key={path}>
-              <code>{path}</code>
-              <span>{action}</span>
-              <strong>
-                {commit ? <CircleCheck size={17} /> : <CircleAlert size={17} />}
-                {outcome}
-              </strong>
-            </div>
-          ))}
-        </div>
       </div>
     </section>
   );

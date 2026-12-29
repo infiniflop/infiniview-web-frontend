@@ -95,7 +95,9 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .all())
       copy(await meta.getAttribute("content"));
     if (route.startsWith("/preview")) {
-      assert.match(text, /caliber-pay\/checkout-api/);
+      assert.match(text, /Billing app/);
+      assert.match(text, /Review #184/);
+      assert.doesNotMatch(text, /Reviews \/|caliber-pay/);
       const robots = await page.locator("meta[name=robots]").getAttribute("content");
       assert.match(robots, route === "/preview" ? /^index, follow$/ : /noindex/);
       assert.equal(
@@ -628,6 +630,21 @@ test("automatic replay waits for most of the frame, reveals the result and loops
   assert.ok(Number(await slider.inputValue()) < 2);
 });
 
+test("one webhook reaches both credits at the end of the handoff", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  for (let step = 1; step <= 4; step++) {
+    await page.locator(`.agent-flow button:nth-of-type(${step})[aria-pressed="true"]`).waitFor();
+  }
+  const receipt = page.locator('.agents[data-complete="true"] .credits:visible');
+  await receipt.waitFor();
+  assert.deepEqual(await receipt.locator("code").allInnerTexts(), ["evt_8f24", "+$50.00", "+$50.00"]);
+  await page.locator(".agent-flow button").first().focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".agent-flow button:focus").getAttribute("aria-pressed"), "true");
+});
+
 test("agents cycle until hovered or selected and honor reduced motion", async (t) => {
   const page = await open(t);
   await page.goto("/", { waitUntil: "networkidle" });
@@ -637,6 +654,8 @@ test("agents cycle until hovered or selected and honor reduced motion", async (t
   await page.locator(".branch").hover();
   await page.waitForTimeout(3000);
   assert.equal(await active.innerText(), "Security simulation");
+  await page.locator(".agent-flow button").nth(2).hover();
+  assert.equal(await active.innerText(), "Stress & load test");
   await page.locator(".agent-flow button").last().click();
   await page.mouse.move(0, 0);
   await page.keyboard.press("Tab");
@@ -688,12 +707,16 @@ test("filters, agents and findings keep the whole section stationary", async (t)
       const group = page.locator(selector);
       await group.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
       const geometry = () => group.evaluate((el) => [
+        scrollX,
         scrollY,
         el.closest("section").getBoundingClientRect().bottom,
-        ...[...el.querySelectorAll("button")].map((row) => row.getBoundingClientRect().top),
+        ...[...el.querySelectorAll("button")].flatMap((row) => {
+          const { left, top } = row.getBoundingClientRect();
+          return [left, top];
+        }),
       ]);
       const before = await geometry();
-      for (const row of await group.getByRole("button").all()) {
+      for (const row of await group.locator("button").all()) {
         await row.click();
         assert.deepEqual(await geometry(), before);
         await row.dblclick();
@@ -816,7 +839,7 @@ for (const width of [1440, 390]) {
     assert.ok(await opener.evaluate((el) => el === document.activeElement));
     const y = await page.evaluate(() => scrollY);
     await opener.click();
-    await expanded.getByRole("link", { name: "Meeting appears twice" }).press("Enter");
+    await expanded.getByRole("link", { name: "Sample findings" }).press("Enter");
     await page.waitForURL("**/#findings");
     await expanded.waitFor({ state: "detached" });
     assert.equal((await page.locator("#findings").boundingBox()).y, 0);
@@ -824,7 +847,7 @@ for (const width of [1440, 390]) {
     assert.equal(await page.locator("#findings a:focus").count(), 1);
     // A second visit should work even though the fragment hasn't changed.
     await opener.click();
-    await expanded.getByRole("link", { name: "Meeting appears twice" }).click();
+    await expanded.getByRole("link", { name: "Sample findings" }).click();
     await expanded.waitFor({ state: "detached" });
     assert.equal((await page.locator("#findings").boundingBox()).y, 0);
     await page.goBack();
@@ -842,6 +865,11 @@ for (const width of [1440, 390]) {
     });
     await page.goto("/", { waitUntil: "networkidle" });
     const button = (name) => page.getByRole("button", { name, exact: true });
+    if (width === 1440) {
+      const title = await page.locator(".sandbox h2").boundingBox();
+      const event = await page.locator(".agent-track code").boundingBox();
+      assert.ok(title.x + title.width < event.x, "webhook overlaps the headline");
+    }
     const rows = page.locator(".agents button");
     for (const [index, row] of (await rows.all()).entries()) {
       await switchRow(row);
@@ -865,7 +893,8 @@ for (const width of [1440, 390]) {
     ].entries()) {
       const row = findings.nth(i);
       if (i) await switchRow(row);
-      assert.equal(await row.getAttribute("aria-expanded"), "true");
+      assert.equal(await row.getAttribute("aria-selected"), "true");
+      assert.equal(await page.getByRole("tab", { selected: true }).count(), 1);
       assert.match(await page.locator(".finding-intro span:visible").innerText(), [/draft/, /SAVE10/, /cover/][i]);
       if (i === 1) {
         const color = (el) => getComputedStyle(el).color;
@@ -907,13 +936,16 @@ for (const width of [1440, 390]) {
     }
     const lastFinding = findings.last();
     await lastFinding.click();
-    await page.locator(".outcomes").waitFor();
-    assert.equal(await page.locator(".delta:visible").count(), 0);
-    assert.equal(await button("Copy request").count(), 0);
-    // Scrolling up can leave the focused disclosure below the viewport.
+    assert.equal(await page.locator(".delta:visible").count(), 2);
+    assert.equal(await button("Copy request").count(), 1);
+    await lastFinding.press(width === 390 ? "ArrowDown" : "ArrowRight");
+    assert.equal(await findings.first().getAttribute("aria-selected"), "true");
+    await page.keyboard.press("End");
+    assert.equal(await page.getByRole("tabpanel").count(), 1);
+    // Scrolling up can leave the focused tab below the viewport.
     await page.evaluate(() => scrollBy({ top: -innerHeight, behavior: "instant" }));
     await page.keyboard.press("Enter");
-    assert.equal(await lastFinding.getAttribute("aria-expanded"), "true");
+    assert.equal(await lastFinding.getAttribute("aria-selected"), "true");
     assert.ok(
       await lastFinding.evaluate((row) => {
         const { top, bottom } = row.getBoundingClientRect();

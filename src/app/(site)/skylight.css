@@ -2,33 +2,6 @@
 @import "../../components/skylight/findings.css";
 @import "../../components/skylight/inventory.css";
 
-/* Match Geist's line box and the advances of body text, UI labels and headings
-   while the preloaded variable face is in flight. */
-@font-face {
-  font-family: "Skylight Text";
-  src: local(Arial), local("Liberation Sans");
-  size-adjust: 103.1%;
-  ascent-override: 97.48%;
-  descent-override: 28.61%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Skylight UI";
-  src: local(Arial), local("Liberation Sans");
-  size-adjust: 107%;
-  ascent-override: 93.93%;
-  descent-override: 27.57%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Skylight Display";
-  src: local(Arial), local("Liberation Sans");
-  size-adjust: 105.2%;
-  ascent-override: 95.53%;
-  descent-override: 28.04%;
-  line-gap-override: 0%;
-}
-
 .skylight {
   --ink: #111315;
   --copy: #303a3e;
@@ -209,6 +182,9 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     animation-duration: 5s;
     animation-direction: alternate-reverse;
   }
+  .sunrise .art[data-offscreen] span::before {
+    animation-play-state: paused;
+  }
   .sunrise .art::after {
     top: 63%;
     bottom: -100px;
@@ -380,7 +356,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     border-radius: 16px;
     background: white;
     border: 1px solid #cadbd5;
-    overflow: clip;
     font-size: 14px;
     letter-spacing: -0.015em;
     color: var(--copy);
@@ -420,36 +395,154 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     display: grid;
     grid-auto-rows: 1fr;
   }
+  /* Each step occupies one quarter of the rail. After the replay the
+     two credits travel together, terminating in the ledger below it. */
   .agent-track {
     position: absolute;
-    inset: 0;
+    inset: 0 auto 0 31px;
+    z-index: 1;
+    width: 2px;
     pointer-events: none;
   }
-  .agent-track::before {
+  .agent-track::before,
+  .agent-track > span {
     content: "";
     position: absolute;
-    inset: 12.5% auto 12.5% 31px;
-    width: 1px;
+    inset: 12.5% 0 0;
     background: #c5dfd6;
   }
   .agent-track > span {
-    position: relative;
-    display: block;
-    height: 25%;
-    border-left: 3px solid #159174;
-    background: linear-gradient(95deg, #e9faf2, #f7fcfa);
-    transition: transform 480ms var(--spring);
+    background: #139d79;
+    transform-origin: top;
+    transition: transform 680ms cubic-bezier(.45, 0, .28, 1);
   }
-  .agent-track > span::after {
+  .agent-track i {
+    position: absolute;
+    inset: 0;
+    height: 25%;
+    transition: transform 680ms cubic-bezier(.45, 0, .28, 1);
+  }
+  .agent-track i::before,
+  .agent-track i::after {
     content: "";
     position: absolute;
+    left: -3px;
     top: calc(50% - 4px);
-    left: 24px;
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: #128166;
-    box-shadow: 0 0 0 5px #a6e9cf;
+    background: #138369;
+    box-shadow: 0 0 0 4px #b1f6d9;
+    transition: transform 400ms var(--spring);
+  }
+  .agent-track[data-split="true"] i::after {
+    transform: translateY(-12px);
+    background: #d7603f;
+    box-shadow: 0 0 0 3px #ffded2;
+  }
+  .agents .agent-track i code {
+    position: absolute;
+    right: 24px;
+    font-size: 12px;
+    top: calc(50% - 13px);
+    color: var(--good);
+    background: #e5f7ed;
+    border: 1px solid #bce4d4;
+    border-radius: 7px;
+    padding: 3px 5px;
+    line-height: 18px;
+    transition: opacity 240ms ease-out;
+  }
+  .agent-track i code::after {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: 10px;
+    height: 1px;
+    background: #86c9b4;
+  }
+  [data-complete="true"] .agent-track i code {
+    opacity: 0;
+  }
+  @media (max-width: 1148px) {
+    .agent-track i code {
+      display: none;
+    }
+  }
+  .retry {
+    display: flex;
+    gap: 6px;
+    font-family: var(--mono);
+  }
+  .retry span:last-child {
+    color: var(--good);
+  }
+  [aria-pressed="true"] .retry span {
+    animation: receive 400ms 340ms var(--spring) backwards;
+  }
+  [aria-pressed="true"] .retry span:last-child {
+    animation-delay: 660ms;
+  }
+  [aria-pressed="true"] .agent-title path[stroke-dasharray] {
+    transform-origin: bottom;
+    animation: retries 500ms var(--spring) backwards;
+  }
+  @media (min-width: 1001px) and (max-width: 1148px), (max-width: 360px) {
+    .agent-title span svg:has(path[stroke-dasharray]) {
+      display: none;
+    }
+  }
+  .agents button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, #dcf8ec, #f8fcfa);
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .agents button[aria-pressed="true"]::before {
+    opacity: 1;
+  }
+  .agents button > span:last-child,
+  .agent-title > :not(svg) {
+    position: relative;
+  }
+  .agent-title > svg {
+    z-index: 2;
+    box-shadow: 0 0 0 1px #c8e3db;
+  }
+  [data-passed="true"] .agent-title > svg {
+    color: #106951;
+    background: #e8f8f2;
+    box-shadow: 0 0 0 1px #65bd9f;
+  }
+  .agents[data-complete="true"] #shared-context {
+    background: #fff3ed;
+  }
+  .credits {
+    margin-left: auto;
+    display: grid;
+    grid-template-columns: auto 40px auto;
+    align-items: center;
+    gap: 0 6px;
+    color: var(--bad);
+  }
+  .credits > :is(code:first-child, svg) {
+    grid-row: span 2;
+  }
+  .credits code:first-child {
+    color: var(--ink);
+  }
+  .handoff[aria-hidden="false"] .credits svg {
+    transform-origin: left;
+    animation: fork 420ms 240ms var(--settle) backwards;
+  }
+  .handoff[aria-hidden="false"] .credits code[aria-hidden] {
+    animation: receive 400ms 470ms var(--spring) backwards;
+  }
+  .handoff[aria-hidden="false"] .credits code:last-child {
+    animation-delay: 680ms;
   }
   .agents button {
     position: relative;
@@ -508,9 +601,10 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     color: var(--bad);
   }
   #shared-context {
+    border-radius: 0 0 16px 16px;
     display: grid;
     background: #f6fbf9;
-    padding: 13px 22px;
+    padding: 11px 22px;
     min-height: 62px;
   }
   .handoff {
@@ -522,16 +616,25 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   .handoff[aria-hidden="true"] {
     visibility: hidden;
   }
+  .agent-title b {
+    transition: transform 280ms var(--spring);
+  }
+  .agents button:is(:hover, :focus-visible) b {
+    transform: translateX(3px);
+  }
+  .agents button:active b {
+    transform: scale(.97);
+  }
   .agents button:active .agent-title > svg {
     transform: scale(.92);
     transition-duration: 90ms;
     transition-delay: 0s;
   }
   .agents[data-entered="true"] .handoff[aria-hidden="false"] {
-    animation: receive 440ms 100ms var(--spring) backwards;
+    animation: receive 440ms 160ms var(--spring) backwards;
   }
   .agents[data-entered="true"] button[aria-pressed="true"] .agent-title > svg {
-    animation: connect 550ms var(--settle);
+    animation: connect 500ms 220ms var(--settle);
   }
   .handoff b {
     margin-right: 2px;
@@ -558,12 +661,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   .finding-toggle:focus-visible {
     outline-offset: 0;
-  }
-  .finding-toggle[aria-expanded="true"] > span:last-child {
-    transform: rotate(180deg);
-  }
-  .minus path:last-child {
-    display: none;
   }
   .shore {
     height: 576px;
@@ -952,7 +1049,10 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .sunrise .art span::before {
       inset-inline: -15%;
     }
-    .sunrise .art::after {
+    .sunrise .art[data-offscreen] span::before {
+    animation-play-state: paused;
+  }
+  .sunrise .art::after {
       top: 59%;
     }
     #how-it-works {
@@ -1055,11 +1155,20 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       line-height: 20px;
       align-items: stretch;
     }
-    .agent-track::before {
+    .agent-track {
       left: 24px;
     }
-    .agent-track > span::after {
-      left: 17px;
+    .credits {
+      margin: 0 auto 0 21px;
+      grid-template-columns: auto 32px auto auto;
+      gap: 6px;
+    }
+    .credits svg {
+      width: 32px;
+      height: 19px;
+    }
+    .credits > :is(code:first-child, svg) {
+      grid-row: auto;
     }
     .agent-title {
       display: contents;
@@ -1104,13 +1213,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .questions a svg {
       width: 15px;
       height: 15px;
-    }
-    .finding-toggle > span:last-child {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 28px;
-      height: 44px;
     }
     #post-quantum h2 span {
       display: block;
@@ -1267,6 +1369,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     :is(.questions a, footer a) svg {
       transition: transform 340ms var(--spring);
     }
+    .waitlist:has(input:hover) > svg {
+      transform: translateX(2px);
+    }
+    .waitlist:has(input:active) > svg {
+      transform: scale(.91);
+    }
     .waitlist:focus-within > svg {
       transform: translateX(2px) rotate(-9deg);
       color: var(--good);
@@ -1288,7 +1396,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     nav a {
       position: relative;
     }
-    nav a::after {
+    footer nav a::after {
       content: "";
       position: absolute;
       inset: calc(50% + 12px) 0 auto;
@@ -1298,7 +1406,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       transform-origin: left;
       transition: transform 220ms var(--settle);
     }
-    nav a:is(:hover, :focus-visible)::after {
+    footer nav a:is(:hover, :focus-visible)::after {
       transform: scaleX(1);
     }
     .sunrise h1 {
@@ -1315,11 +1423,14 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       transition: transform 300ms var(--spring), opacity 140ms ease-out;
     }
     .sunrise :is(a, button) svg,
+    footer .wordmark svg,
     .trace-title button svg,
     .samples a svg {
       transition: transform 350ms var(--spring);
     }
-    .sunrise :is(header, .actions) :is(a, button):active,
+    .sunrise :is(header, .actions) a:active,
+    .sunrise .menu button:active svg,
+    .samples a:active svg,
     .sunrise .viewer :is(a, button):active svg,
     .trace-title button:active svg {
       transform: scale(.96);
@@ -1340,14 +1451,23 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .menu nav[data-open="true"] {
       animation: receive 300ms var(--spring);
     }
+    .events button > code:first-child {
+      transition: transform 300ms var(--spring);
+    }
+    .events button:is(:hover, :focus-visible) > code:first-child {
+      transform: translateX(3px);
+    }
+    .events button:active > code:first-child {
+      transform: translateX(1px);
+    }
     @media (hover: hover) {
       .sunrise :is(.access, .actions a):hover:not(:active) {
         transform: translateY(-2px);
       }
-      :is(.wordmark, .actions a + a, .viewer button, .menu button, .trace-title button):is(:hover, :focus-visible) svg {
+      :is(.wordmark, .actions a + a, .viewer button, .menu button, .trace-title button):is(:hover, :focus-visible):not(:active) svg {
         transform: scale(1.14);
       }
-      :is(.inspector a, nav a, .samples a):is(:hover, :focus-visible) svg {
+      :is(.inspector a, nav a, .samples a):is(:hover, :focus-visible):not(:active) svg {
         transform: translate(2px, -2px);
       }
       .agents button[aria-pressed="false"]:hover:not(:active) .agent-title > svg {
@@ -1383,6 +1503,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
 }
 @keyframes settle-replay {
   from { transform: translateY(26px) scale(.98); }
+}
+@keyframes retries {
+  from { transform: scaleY(.1); opacity: .2; }
+}
+@keyframes fork {
+  from { transform: scaleX(0); }
 }
 @keyframes receive {
   from { opacity: 0; transform: translateX(-12px); }

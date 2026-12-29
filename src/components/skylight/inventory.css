@@ -15,8 +15,9 @@
   }
   #post-quantum .art:before {
     height: 900px;
-    background-image: url(/skylight/ice.svg);
-    mask-image: linear-gradient(to right, black 2%, transparent 11% 89%, black 98%);
+    background-image: url(/skylight/ice-left.webp), url(/skylight/ice-right.webp);
+    background-position: left top, right top;
+    background-size: 11% 100%;
     animation-duration: 10s;
   }
   #post-quantum h2 {
@@ -374,11 +375,10 @@
     /* Align the two outer banks of the desktop artwork independently. */
     #post-quantum .art:before {
       height: 694px;
-      background-image: url(/skylight/ice.svg), url(/skylight/ice.svg);
       background-position:
         left -4px top,
         right -4px top;
-      background-size: 1120px 694px;
+      background-size: 116px 694px;
     }
     .inventory {
       width: calc(100% - 40px);

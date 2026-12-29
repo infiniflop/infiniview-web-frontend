@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { Mark, Arrow } from "../skylight/brand";
 import Link from "next/link";
 import { Menu, Moon, Sun, Monitor } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -49,7 +50,7 @@ function SiteNavigation({ preview }: { preview: boolean }) {
     <header>
       <div className="wrap bar">
         <Link className="brand" href="/">
-          <span className="mark" />
+          <Mark size={28} />
           Infiniview
         </Link>
         <nav>{links}</nav>
@@ -76,7 +77,7 @@ function SiteNavigation({ preview }: { preview: boolean }) {
           </select>
         </label>
         <Link className="btn" href={preview ? "/#waitlist" : "/preview"}>
-          {preview ? "Early access" : "View sample"}
+          {preview ? "Early access" : "View sample"} <Arrow small />
         </Link>
         <details
           ref={menu}

@@ -258,7 +258,22 @@
     padding: 0 6px;
     font: 600 13px/19px var(--font-geist-sans), "Skylight UI", sans-serif;
   }
+  .inspector > a {
+    position: absolute;
+    right: 20px;
+    top: 18px;
+    color: var(--good);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+  }
+  .inspector > a::before {
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+  }
   .inspector {
+    position: relative;
     width: 383px;
     padding: 18px 20px 12px;
     letter-spacing: -0.015em;
@@ -279,14 +294,14 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .inspector[data-failed="true"] :is(strong, p),
-    .inspector[data-failed="true"] > a,
+    .inspector[data-failed="true"] > h3,
     .duplicate {
       animation: reveal-result 360ms var(--spring);
     }
   }
-  .inspector > a {
+  .inspector > h3 {
     display: flex;
-    justify-content: space-between;
+    margin: 0;
     color: var(--ink);
     font-size: 24px;
     line-height: 29px;
@@ -494,10 +509,13 @@
   .filters button:first-child {
     min-width: 87px;
   }
+  .scrub:active div i {
+    transform: translate(-50%, -50%) scale(.93);
+  }
   .scrub i {
     transition: transform 260ms var(--spring);
   }
-  .scrub:is(:hover, :focus-within) div i {
+  .scrub:is(:hover, :focus-within):not(:active) div i {
     transform: translate(-50%, -50%) scale(1.25);
   }
   @media (min-width: 821px) {
@@ -582,8 +600,7 @@
       line-height: 21px;
     }
     .run-title > span:first-child svg:nth-child(3),
-    .run-title > span + span span + span,
-    .inspector > a svg {
+    .run-title > span + span span + span {
       display: none;
     }
     .calendar {
@@ -796,7 +813,7 @@
       letter-spacing: -0.014em;
     }
     .inspector > strong,
-    .inspector > a,
+    .inspector > h3,
     .inspector p,
     .filters {
       padding-inline: 16px;
@@ -810,15 +827,16 @@
       width: 15px;
       height: 15px;
     }
-    .inspector > a {
+    .inspector > h3 {
       font-size: 24px;
       line-height: 30px;
       margin: 2px 0;
       padding-block: 4px;
       letter-spacing: -0.035em;
     }
-    .inspector > a:focus-visible {
-      outline-offset: -2px;
+    .inspector > a {
+      right: 16px;
+      top: 21px;
     }
     .inspector p {
       max-width: none;

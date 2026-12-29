@@ -29,6 +29,7 @@
     color: var(--ink);
   }
   .finding-list {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-block: 1px solid #d5dedb;
@@ -36,8 +37,8 @@
   .finding-toggle {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "type toggle" "title title" "status status";
+    grid-template-columns: 1fr;
+    grid-template-areas: "type" "title" "status";
     align-items: center;
     align-content: start;
     gap: 9px;
@@ -49,26 +50,27 @@
   .finding-toggle + button {
     border-left: 1px solid var(--rule);
   }
-  .finding-toggle::before {
-    content: "";
+  .selection {
     position: absolute;
-    inset: auto 0 -1px;
-    height: 2px;
-    background: #158267;
-    transform: scaleX(0);
-    transition: transform 320ms var(--settle);
-  }
-  .finding-toggle[aria-expanded="true"] {
+    inset: 0 auto -1px 0;
+    width: calc(100% / 3);
     background: #eff9f4;
+    border-bottom: 3px solid #158267;
+    transition: transform 420ms var(--settle);
   }
-  .finding-toggle[aria-expanded="true"]::before {
-    transform: scaleX(1);
+  .finding-toggle[aria-selected="true"] > span:first-child {
+    color: var(--good);
   }
   .finding-toggle > strong {
     grid-area: title;
     font-weight: 550;
     text-wrap: balance;
     min-height: 2lh;
+  }
+  @media (min-width: 901px) {
+    .finding-toggle > span:first-child {
+      line-height: 21px;
+    }
   }
   @media (min-width: 1150px) {
     .finding-toggle > strong {
@@ -88,17 +90,13 @@
     grid-area: type;
     font-weight: 500;
   }
-  .finding-toggle > span:last-child {
-    grid-area: toggle;
-    transition: transform 420ms var(--spring);
-  }
   .finding-toggle > span:nth-child(3) {
     grid-area: status;
     font-size: 13px;
     color: var(--good);
   }
-  .finding-toggle:nth-child(2) > span:nth-child(3),
-  .outcomes .lucide-circle-alert {
+  .finding-toggle:nth-of-type(2) > span:nth-child(3),
+  .assertion .lucide-circle-alert {
     color: var(--bad);
   }
   .traces {
@@ -112,27 +110,6 @@
   }
   .traces [inert] {
     visibility: hidden;
-  }
-  .outcomes > div {
-    display: grid;
-    grid-template-columns: 30% 34% 1fr;
-    align-items: center;
-    padding: 16px;
-    border-bottom: 1px solid var(--rule);
-    font-size: 15px;
-  }
-  .outcomes strong {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 500;
-  }
-  .outcomes svg {
-    color: var(--good);
-  }
-  .outcomes code {
-    font-size: 14px;
-    color: var(--quiet);
   }
   @media (prefers-reduced-motion: no-preference) {
     .finding-toggle > span:first-child svg,
@@ -149,18 +126,33 @@
     .finding-toggle:active > strong {
       transform: scale(.98);
     }
-    .traces[data-entered="true"] > div:not([inert]) :is(.request > :not(.trace-title), .delta, .assertion),
-    .outcomes:not([inert]) > div {
-      animation: inspect 460ms var(--spring) backwards;
-    }
-    .traces > div:not([inert]) .delta {
-      animation-delay: 45ms;
-    }
-    .traces > div:not([inert]) .delta + .delta {
-      animation-delay: 90ms;
-    }
-    .traces > div:not([inert]) .assertion {
-      animation-delay: 135ms;
+    .traces[data-entered="true"] > div:not([inert]) {
+      .request > code:first-of-type {
+        animation: receive 330ms var(--settle);
+      }
+      .delta::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, currentColor, transparent);
+        opacity: 0;
+        animation: compare 670ms var(--settle);
+      }
+      .delta[data-good="true"]::before {
+        animation-delay: 210ms;
+      }
+      .delta > div {
+        animation: receive 400ms 60ms var(--settle) backwards;
+      }
+      .delta[data-good="true"] > div {
+        animation-delay: 265ms;
+      }
+      .assertion > svg, .trace-title > span > svg, .verification svg {
+        animation: connect 480ms 480ms var(--spring) backwards;
+      }
+      .assertion > span {
+        animation: receive 340ms 440ms var(--settle) backwards;
+      }
     }
   }
   .evidence {
@@ -273,6 +265,8 @@
     padding-inline: 24px;
   }
   .delta {
+    position: relative;
+    overflow: clip;
     --diff: #aa352e;
     border-bottom: 1px solid var(--rule);
     box-shadow: inset 3px 0 #d6755d;
@@ -373,8 +367,8 @@
       grid-template-columns: 1fr;
     }
     .finding-toggle {
-      grid-template-columns: auto 1fr 24px;
-      grid-template-areas: "type status toggle" "title title toggle";
+      grid-template-columns: auto 1fr;
+      grid-template-areas: "type status" "title title";
       gap: 5px 8px;
       padding: 13px 10px;
       font-size: 17px;
@@ -393,10 +387,12 @@
     .finding-toggle > span:first-child {
       font-size: 13px;
     }
-    .outcomes > div {
-      grid-template-columns: 1fr;
-      align-content: center;
-      gap: 12px;
+    .selection {
+      display: none;
+    }
+    .finding-toggle[aria-selected="true"] {
+      background: #eff9f4;
+      box-shadow: inset 3px 0 #158267;
     }
     .traces {
       margin-top: 14px;
@@ -544,6 +540,8 @@
     }
   }
 }
-@keyframes inspect {
-  from { opacity: 0; transform: translateY(14px) scale(.985); }
+@keyframes compare {
+  from { transform: translateX(-100%); }
+  32% { opacity: .1; }
+  to { transform: translateX(100%); opacity: 0; }
 }

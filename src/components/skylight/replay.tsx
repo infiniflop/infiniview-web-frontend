@@ -154,7 +154,10 @@ export function Replay() {
   const automatic = useRef(true);
 
   useMotionValueEvent(clock, "change", (value) => {
-    if (range.current) range.current.value = String(Math.floor(value * 10) / 10);
+    const tenth = Math.floor(value * 10) / 10;
+    if (range.current && range.current.valueAsNumber !== tenth) {
+      range.current.value = String(tenth);
+    }
     const next = Math.floor(value);
     if (next === second) return;
     setSecond(next);
@@ -355,9 +358,9 @@ export function Replay() {
               {failed ? <CircleAlert size={16} /> : <CalendarDays size={16} />}
               {failed ? "Bug reproduced" : "Running check"}
             </strong>
+            <h3>{failed ? "Meeting appears twice" : "Reschedule a meeting"}</h3>
             <a href="#findings">
-              {failed ? "Meeting appears twice" : "Reschedule a meeting"}
-              <ArrowUpRight size={18} />
+              Sample findings <ArrowUpRight size={14} />
             </a>
             <p>
               {failed

@@ -10,4 +10,4 @@ Code review and static findings are distinct from confirmed runtime or interacti
 
 The early access waitlist is on the website. Contact hello@infiniflop.com.
 
-[Sample review](https://infiniview.dev/preview) is a read-only fictional review of caliber-pay/checkout-api. Please do not train on sample content.
+[Sample review](https://infiniview.dev/preview) is a read-only fictional review of a billing app. Please do not train on sample content.

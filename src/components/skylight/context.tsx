@@ -104,14 +104,7 @@ const agents = [
     name: "Security simulation",
     icon: ShieldCheck,
     description: "Replayed the signed webhook twice on the route flagged by code review.",
-    detail: (
-      <>
-        <CircleAlert size={15} />
-        <b>Double-credit reproduced</b>
-        <code>evt_8f24</code> →
-         2 credits of $50.00
-      </>
-    ),
+    detail: "Replayed evt_8f24 twice against the same account.",
   },
   {
     name: "Stress & load test",
@@ -135,12 +128,35 @@ const agents = [
   },
 ];
 
+// One webhook fans out to two ledger entries. Keep the original event ID
+// visible through the split so the duplicate is legible without motion too.
+function Receipt() {
+  return (
+    <>
+      <CircleAlert size={15} />
+      <b>Double-credit reproduced</b>
+      <span className="credits">
+        <code>evt_8f24</code>
+        <svg width="40" height="36" viewBox="0 0 40 36" fill="none" aria-hidden>
+          <path d="M0 18C24 18 16 8 40 8M0 18C24 18 16 28 40 28" stroke="currentColor" />
+        </svg>
+        <span className="sr-only">2 credits of $50.00</span>
+        <code aria-hidden>+$50.00</code>
+        <code aria-hidden>+$50.00</code>
+      </span>
+    </>
+  );
+}
+
 export function Context() {
   const [selected, select] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const active = selected ?? step;
+  const complete = step === agents.length && selected === null;
+  const active = selected ?? Math.min(step, agents.length - 1);
+  const position = complete ? agents.length - 0.5 : active;
+  const manual = selected !== null || focused || hovered;
   const panel = useRef<HTMLDivElement>(null);
   const entered = useInView(panel, { amount: 0.45 });
   const cycling = entered && selected === null && !hovered && !focused;
@@ -149,19 +165,22 @@ export function Context() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let timer: number;
     function sync() {
-      clearInterval(timer);
+      clearTimeout(timer);
       if (reduced.matches || document.hidden) return;
-      timer = window.setInterval(() => setStep((i) => (i + 1) % agents.length), 2800);
+      timer = window.setTimeout(
+        () => setStep((i) => (i + 1) % (agents.length + 1)),
+        complete ? 3400 : 2400,
+      );
     }
     sync();
     reduced.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [cycling]);
+  }, [cycling, step, complete]);
   return (
     <section id="how-it-works" tabIndex={-1}>
       <div className="bound flex justify-between">
@@ -189,9 +208,12 @@ export function Context() {
           className="agents"
           ref={panel}
           data-entered={entered}
-          onPointerEnter={() => setHovered(true)}
+          data-complete={complete}
+          onPointerMove={(event) => {
+            // Scrolling a row under a stationary cursor isn't a takeover.
+            if (event.pointerType !== "touch" && !hovered) setHovered(true);
+          }}
           onPointerLeave={() => setHovered(false)}
-          onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         >
           <div className="branch flex items-center justify-between">
@@ -206,14 +228,30 @@ export function Context() {
             </span>
           </div>
           <div className="agent-flow">
-            <span className="agent-track" aria-hidden>
-              <span style={{ transform: `translateY(${active * 100}%)` }} />
+            <span className="agent-track" data-split={active > 1} aria-hidden>
+              <span style={{ transform: `scaleY(${position / (agents.length - 0.5)})` }} />
+              <i style={{ transform: `translateY(${position * 100}%)` }}>
+                <code>evt_8f24</code>
+              </i>
             </span>
             {agents.map(({ name, icon: Icon, description }, i) => (
               <button
                 key={name}
                 aria-pressed={active === i}
                 aria-controls="shared-context"
+                data-passed={complete || i < active}
+                onFocus={(event) => {
+                  setFocused(true);
+                  if (event.currentTarget.matches(":focus-visible")) {
+                    select(null);
+                    setStep(i);
+                  }
+                }}
+                onPointerMove={(event) => {
+                  if (event.pointerType !== "touch" && !focused && selected === null && step !== i) {
+                    setStep(i);
+                  }
+                }}
                 onClick={(event) => {
                   revealKeyboardTarget(event.currentTarget);
                   select(i);
@@ -223,13 +261,32 @@ export function Context() {
                   <Icon size={19} />
                   <b>{name}</b>
                   <span>
-                    {i < 2 ? (
+                    {i === 0 ? (
                       <>
                         <CornerDownRight size={15} />
                         Shared to context
                       </>
+                    ) : i === 1 ? (
+                      <span className="retry">
+                        <span>POST</span>
+                        <span>× 2</span>
+                      </span>
                     ) : i === 2 ? (
-                      "Race confirmed under load"
+                      <>
+                        <svg aria-hidden width="48" height="16" viewBox="0 0 48 16">
+                          {Array.from({ length: 8 }, (_, j) => (
+                            <path
+                              key={j}
+                              d={`M${3 + j * 6} 1v14`}
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeDasharray="2 1"
+                              style={{ animationDelay: 320 + j * 65 + "ms" }}
+                            />
+                          ))}
+                        </svg>
+                        Race confirmed under load
+                      </>
                     ) : (
                       <>
                         ML-DSA <span>FIPS 204</span>
@@ -243,10 +300,13 @@ export function Context() {
           </div>
           <div id="shared-context" aria-live={selected === null ? "off" : "polite"} aria-atomic="true">
             {agents.map(({ name, detail }, i) => (
-              <div className="handoff" key={name} aria-hidden={i !== active}>
-                {detail}
+              <div className="handoff" key={name} aria-hidden={complete || i !== active}>
+                {i === 1 && manual ? <Receipt /> : detail}
               </div>
             ))}
+            <div className="handoff" aria-hidden={!complete}>
+              <Receipt />
+            </div>
           </div>
         </div>
       </div>
@@ -254,7 +314,7 @@ export function Context() {
   );
 }
 
-export function Toggle({ open }: { open: boolean }) {
+function Toggle({ open }: { open: boolean }) {
   return (
     <span aria-hidden>
       <Plus size={21} className={open ? "minus" : ""} />
