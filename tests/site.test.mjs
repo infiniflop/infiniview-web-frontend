@@ -959,6 +959,10 @@ for (const width of [1440, 390]) {
       const title = await page.locator(".sandbox h2").boundingBox();
       const event = await page.locator(".agent-track code").boundingBox();
       assert.ok(title.x + title.width < event.x, "webhook overlaps the headline");
+      const gap = await page.locator(".branch > span").evaluateAll(([branch, preview]) =>
+        preview.getBoundingClientRect().left - branch.getBoundingClientRect().right,
+      );
+      assert.ok(gap >= 16, "branch name runs into the preview address");
     }
     const rows = page.locator(".agent-flow button");
     for (const [index, row] of (await rows.all()).entries()) {

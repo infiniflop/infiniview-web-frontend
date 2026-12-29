@@ -334,6 +334,9 @@ main.skylight {
   }
   @media (min-width: 1149px) {
     #how-it-works .agents { width: 564px; }
+    .agents .branch { padding-inline: 18px; }
+    .branch > span:first-child { gap: 8px; }
+    .branch > span + span { margin-left: auto; }
   }
   .sandbox h2 {
     font-size: clamp(36px, 4vw, 48px);
@@ -392,12 +395,11 @@ main.skylight {
     gap: 11px;
   }
   .branch b {
-    margin-right: 2px;
     font-size: 16px;
     color: var(--ink);
   }
   .branch > span + span {
-    gap: 8px;
+    gap: 6px;
   }
   .branch strong {
     font-weight: 500;
@@ -1230,10 +1232,6 @@ main.skylight {
     .branch svg {
       width: 19px;
       height: 19px;
-    }
-    .branch b {
-      margin-right: 0;
-      font-size: 16px;
     }
     .branch > span + span {
       display: flex;
