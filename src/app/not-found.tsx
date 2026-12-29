@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata = pageMetadata(
   "/404",
-  "Page not found | Infiniview pull request review tools",
+  "Page not found | Infiniview",
   "This page is missing. Infiniview reviews GitHub pull requests and runs supported apps in isolated sandboxes to check for bugs before you merge.",
   "Infiniview: Page not found, above blue and green waves.",
 );

@@ -22,4 +22,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: node --test --test-name-pattern="all public routes|robots, sitemap|404s have|a missing pricing" tests/site.test.mjs tests/not-found.test.mjs
+      - run: node --test --test-name-pattern="all public routes|robots, sitemap|404s have|a missing pricing|social cards render" tests/site.test.mjs tests/not-found.test.mjs

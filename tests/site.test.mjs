@@ -252,7 +252,8 @@ test("social cards render through the TypeScript entry point", async (t) => {
     const file = `public/share/${name}.jpg`;
     const { width, height } = await sharp(join(cwd, file)).metadata();
     assert.deepEqual([width, height], [1200, 630]);
-    assert.deepEqual(await readFile(join(cwd, file)), await readFile(file));
+    const rendered = await readFile(join(cwd, file));
+    assert.ok(rendered.equals(await readFile(file)), `Stale ${file}. Run pnpm og to regenerate the cards.`);
   }
 });
 
@@ -1268,7 +1269,7 @@ test("all public routes have complete search and share metadata", async (t) => {
     }
     const title = await page.title();
     const description = await meta("description");
-    assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), title);
+    assert.ok((missing ? title === "Page not found | Infiniview" : title.length >= 50) && title.length <= 60 && !titles.has(title), title);
     assert.ok(description && description.length <= 160 && !descriptions.has(description), description);
     titles.add(title);
     descriptions.add(description);
