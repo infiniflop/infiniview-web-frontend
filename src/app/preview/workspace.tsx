@@ -8,7 +8,7 @@ import { Findings, History, Settings, cleanFilters } from "./screens";
 import { defaults, LiveRun, makeRun, NewReview, stages, type Scan } from "./simulation";
 import { FindingDetail } from "./finding-detail";
 import { ReviewDetail, Reviews } from "./review-views";
-import { reviewHref, repository, reviews, type Review } from "./reviews";
+import { findingsBySeverity, reviewHref, repository, reviews, type Review } from "./reviews";
 
 function Wordmark() {
   return (
@@ -39,9 +39,9 @@ function SearchReviews({ items }: { items: Review[] }) {
   const results = items.filter(item =>
     [item.name, item.branch, repository].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const matches = items.filter(review => review.status === "Completed").flatMap(review => review.findings.filter(item =>
-    [item.title, item.file, item.category, item.source, review.branch].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
-  ).map(item => ({ item, review })));
+  const matches = findingsBySeverity(items.filter(review => review.status === "Completed"))
+    .filter(({ item, review }) =>
+      [item.title, item.file, item.category, item.source, review.branch].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
       <input type="search" placeholder="Search reviews and findings" aria-label="Search reviews and findings"

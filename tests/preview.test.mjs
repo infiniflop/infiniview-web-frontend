@@ -5,6 +5,11 @@ import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { chromium, webkit } from "playwright";
 
+const availability = "Overlapping availability searches load the same week twice";
+const format = "Exported invitations omit the signature format version";
+const leadSeverities = ["High", "High", "Medium", "Low"];
+const leadStatuses = ["Verified exploit", "Verified exploit", "Not runtime-tested", "Not runtime-tested"];
+
 let baseURL, server;
 before(async () => {
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "0"],
@@ -83,7 +88,29 @@ for (const engine of [chromium, webkit]) {
         if (width === 390) await button("Open menu").press("Enter");
         await link(name).press("Enter");
       }
+      const severities = rows => rows.locator(".severity").allInnerTexts();
+      const reviewRows = page.locator("a.finding-row");
+      async function filterReviews(label) {
+        if (width === 390) await page.locator(".filters select").selectOption(label);
+        else await button(new RegExp("^" + label)).press("Enter");
+      }
+      async function assertCounts(done, running) {
+        const total = done + running + 1;
+        assert.equal(await page.locator(".overview p").innerText(), total + " reviews in examples/calendar.");
+        const counts = [done, running, 0, 1];
+        const labels = ["Done", "Running", "Queued", "Did not finish"];
+        if (width === 390) {
+          assert.deepEqual(await page.locator(".filters option").allTextContents(),
+            ["All", ...labels.map((label, i) => label + " (" + counts[i] + ")")]);
+        } else {
+          assert.deepEqual(await page.locator(".filters button").allTextContents(),
+            ["All", ...labels.map((label, i) => label + (counts[i] || ""))]);
+        }
+      }
+      const highCount = () => page.locator(".stats > div").last().innerText().then(text => text.replace(/\s+/g, " "));
       await check(".review-list");
+      await assertCounts(5, 0);
+      assert.equal(await highCount(), "4 critical or high findings");
       for (const colorScheme of ["dark", "light"]) {
         await page.emulateMedia({ colorScheme });
         assert.equal(await page.locator(".iv-demo").evaluate(el => getComputedStyle(el).colorScheme), colorScheme);
@@ -93,8 +120,17 @@ for (const engine of [chromium, webkit]) {
       await page.keyboard.press("Escape");
       await page.keyboard.press("Control+k");
       await page.getByLabel("Search reviews and findings").fill("move");
+      assert.deepEqual(await page.locator("dialog a[href*='finding=']").evaluateAll(links =>
+        links.map(a => new URL(a.href).searchParams.get("finding"))), ["organizer", "moves", "duplicate", "failed-move"]);
       await page.keyboard.press("Escape");
       await page.locator("dialog").waitFor({state: "hidden"});
+      await link(/Open review Let people drag/).press("Enter");
+      await check(".kinds");
+      assert.deepEqual(await severities(reviewRows), leadSeverities);
+      await link(/Open finding Moving/).press("Enter");
+      await check(".interaction");
+      assert.equal(await page.locator(".states span").nth(1).innerText(), "Not runtime-tested");
+      await link("Back to review").press("Enter");
       await button("New review").press("Enter");
       await page.getByLabel("Search repositories").fill("calendar");
       await button(/examples\/calendar/).press("Enter");
@@ -117,15 +153,23 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await results.count(), 0);
       await results.first().waitFor();
       assert.ok(await results.count() < 4);
+      assert.equal(await results.first().locator("small").innerText(), "Unverified");
       assert.deepEqual(await geometry(), initial);
+      await page.locator('.stages [aria-current="step"]').filter({ hasText: "Testing" }).waitFor();
+      assert.deepEqual(await severities(results), ["High", "High", "Low", "Medium"]);
+      assert.deepEqual(await results.locator("small").allInnerTexts(), leadStatuses);
       await page.getByText("Scan complete", { exact: true }).waitFor({ timeout: 10000 });
       assert.equal(await page.locator(".live-columns p:visible").count(), 8);
       assert.equal(await results.count(), 4);
+      assert.deepEqual(await severities(results), leadSeverities);
+      assert.deepEqual(await results.locator("small").allInnerTexts(), leadStatuses);
       assert.equal(await page.locator(".live-columns").getByText("Unverified", { exact: true }).count(), 0);
       assert.deepEqual(await geometry(), initial);
       await check(".live");
       await link("Open review").press("Enter");
       await check(".kinds");
+      assert.deepEqual(await severities(reviewRows), leadSeverities);
+      assert.deepEqual(await reviewRows.locator(".verification span:first-child").allInnerTexts(), leadStatuses);
       assert.ok(await page.locator(".kinds").evaluate(el => el.scrollWidth === el.clientWidth));
       assert.equal(await page.locator(".summary strong").innerText(), "4");
       assert.equal(await page.locator(".kinds button").evaluateAll(nodes => new Set(nodes.map(el => el.offsetTop)).size), 1);
@@ -134,6 +178,7 @@ for (const engine of [chromium, webkit]) {
       await check(".inventory-filters");
       assert.equal(await page.locator("a.finding-row").count(), 14);
       assert.equal(await page.locator("a.finding-row .severity").first().innerText(), "Critical");
+      assert.deepEqual(await severities(reviewRows), ["Critical", ...Array(5).fill("High"), ...Array(4).fill("Medium"), ...Array(4).fill("Low")]);
       await page.getByRole("combobox", { name: "Severity" }).selectOption("High");
       await page.getByRole("combobox", { name: "Category" }).selectOption("Security");
       await page.getByPlaceholder("Title, file or branch").fill("demo-calendar");
@@ -141,6 +186,8 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await rows.count(), 1);
       await rows.press("Enter");
       await check(".evidence-grid");
+      assert.equal(await page.locator(".states span").nth(1).innerText(), "Verified exploit");
+      assert.ok(await page.getByRole("tab", { name: "Proof" }).isVisible());
       const evidence = await download(page, "Download evidence bundle");
       assert.equal(evidence.id, "organizer");
       await button("Copy fix prompt").click();
@@ -167,6 +214,8 @@ for (const engine of [chromium, webkit]) {
       await page.getByLabel("Search reviews and findings").fill("Sign calendar invitations");
       await page.locator("dialog a").press("Enter");
       await page.locator(".crypto summary").click();
+      assert.deepEqual(await severities(reviewRows), ["Medium", "Low"]);
+      assert.equal(await reviewRows.last().locator("b").innerText(), format);
       await check(".crypto pre");
       assert.deepEqual(await download(page, "Download JSON"), JSON.parse(await page.locator(".crypto pre").innerText()));
       await navigate("Settings");
@@ -205,17 +254,51 @@ for (const engine of [chromium, webkit]) {
       await button("New review").click();
       await button(/examples\/calendar/).click();
       await button("Start scan").click();
+      await check(".live");
+      await navigate("Reviews");
+      await check(".review-list");
+      await assertCounts(5, 1);
+      await filterReviews("Running");
+      assert.equal(await page.locator(".review-row").count(), 1);
+      await link("Open review Calendar on main").press("Enter");
+      await check(".live");
       await page.getByText("Scan complete", { exact: true }).waitFor({ timeout: 12000 });
       assert.equal(await results.count(), 4);
+      assert.deepEqual(await severities(results), ["Medium", "Medium", "Low", "Low"]);
+      const mainTitles = [availability, "Invitation readers accept only one signature format", "A cancelled search keeps reading calendars", format];
+      assert.deepEqual(await results.evaluateAll(links => links.map(a => a.children[1].firstChild.textContent)), mainTitles);
       await link("Back to reviews").click();
       await check(".review-list");
+      await assertCounts(6, 0);
+      assert.equal(await page.locator(".review-row").count(), 0);
+      await filterReviews("All");
       assert.equal(await page.locator(".review-row").count(), 7);
       assert.equal(await page.locator(".review-row b").first().innerText(), "Calendar on main");
       await navigate("History");
       await check(".history-row");
       assert.equal(await page.locator(".history-row").count(), 7);
       assert.match(await page.locator(".history-row").first().innerText(), /4 findings/);
-
+      await link(/Calendar on main/).press("Enter");
+      await check(".summary");
+      assert.deepEqual(await reviewRows.locator("b").allInnerTexts(), mainTitles);
+      assert.equal(await page.locator(".summary p").innerText(), mainTitles.join(". ") + ".");
+      await page.keyboard.press("Control+k");
+      for (const title of [availability, format]) {
+        await page.getByLabel("Search reviews and findings").fill(title);
+        assert.deepEqual(await page.locator("dialog a code").allInnerTexts(), ["main", title === availability ? "perf/free-busy" : "chore/invite-signing"]);
+      }
+      await page.keyboard.press("Escape");
+      await navigate("Reviews");
+      await button(/Open actions for Let people drag/).click();
+      await button("Archive review").click();
+      for (const [title, expected] of [["Revoked links", "1 critical or high finding"], ["Shared events", "0 critical or high findings"]]) {
+        await link(/Open review Share a calendar/).press("Enter");
+        await link(new RegExp("Open finding " + title)).press("Enter");
+        await button("Suppress for this repo").press("Enter");
+        await navigate("Reviews");
+        await check(".review-list");
+        assert.equal(await highCount(), expected);
+      }
     });
   }
 }

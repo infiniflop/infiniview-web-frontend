@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, Check, GitBranch } from "lucide-react";
-import { openFindings, runtime, categories, repository, reviews, type Review } from "./reviews";
+import { bySeverity, openFindings, hasVerifiedProof, verificationLabel, categories, repository, reviews, type Review } from "./reviews";
 
 export const defaults = {
   automatic: false, own: true, debounce: true, notify: false, analytics: false, agents: false,
@@ -28,7 +28,7 @@ export function makeRun(id: string, config: Scan, settings: Preferences, source?
     date: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
     status: "Running",
     summary: findings.length
-      ? findings.map(f => f.title + ".").join(" ")
+      ? findings.toSorted(bySeverity).map(f => f.title + ".").join(" ")
       : "No findings matched the selected paths and checks.",
   };
 }
@@ -98,7 +98,8 @@ export function LiveRun({ run, stop, history, suppressed }: {
   const findings = openFindings(run, suppressed).sort((a, b) => Number(a.id === "duplicate") - Number(b.id === "duplicate"));
   const has = (id: string) => findings.some(f => f.id === id);
   const first = findings[0];
-  const verified = findings.filter(runtime);
+  const verified = findings.filter(hasVerifiedProof);
+  const rows = done ? findings.toSorted(bySeverity) : findings;
   const log = [
     "Prepared the calendar workspace",
     "Mapped " + (run.paths?.join(", ") || "calendar routes and event handlers"),
@@ -142,12 +143,12 @@ export function LiveRun({ run, stop, history, suppressed }: {
           ))}</div>
         </section>
         <section><h2>Findings <span>{findings.filter((_, i) => stage >= arrival(i)).length}</span></h2>
-          <div role="log">{findings.map((item, index) => {
-            const pending = runtime(item) && stage < 5;
+          <div role="log">{rows.map((item, index) => {
+            const pending = hasVerifiedProof(item) && stage < 5;
             return <a className="action" key={item.id} inert={pending || stage < arrival(index)} aria-hidden={stage < arrival(index)}
               href={`/preview?review=${run.id}&finding=${item.id}&live=1${history ? "&view=history" : ""}`}>
               <span className="severity" data-tone={item.severity}>{item.severity}</span>
-              <span>{item.title}<small>{pending ? "Unverified" : runtime(item) ? "Verified" : "Not runtime-tested"}</small></span>
+              <span>{item.title}<small>{verificationLabel(item, pending)}</small></span>
             </a>;
           })}
             {!findings.length && <p aria-hidden={!done}>No findings</p>}

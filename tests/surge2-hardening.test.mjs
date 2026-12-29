@@ -166,7 +166,7 @@ test("evidence tabs reserve the tallest panel and keep finding actions stationar
     const style = await page.addStyleTag({ content: "#panel-Fix { min-height: 370px }" });
     const initial = await geometry();
     assert.equal(initial.height, 370 + (width < 640 ? 32 : 48));
-    for (const name of ["Attack path", "Code", "Fix", "Proof"]) {
+    for (const name of ["Attack path", "Code", "Fix", "Evidence"]) {
       const tab = page.getByRole("tab", { name });
       await tab.click();
       await page.getByRole("tabpanel", { name }).waitFor();

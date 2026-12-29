@@ -1,7 +1,7 @@
 import { CryptoInventory } from "./crypto-inventory";
 import { ChevronRight, Ellipsis, GitBranch } from "lucide-react";
 import { useState } from "react";
-import { openFindings, runtime, categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
+import { bySeverity, openFindings, verificationLabel, categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
 
 export function Status({ review }: { review: Review }) {
   return <span className="status" data-state={review.status}>{review.status}</span>;
@@ -126,7 +126,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
   const [category, setCategory] = useState("All");
   const findings = openFindings(review, suppressed);
   const hidden = review.findings.length - findings.length;
-  const visible = review.findings.filter(item => category === "All" || item.category === category);
+  const visible = review.findings.filter(item => category === "All" || item.category === category).sort(bySeverity);
 
   return (
     <>
@@ -196,7 +196,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
                 <span className="severity" data-tone={item.severity}>{item.severity}</span>
                 <b>{item.title}</b>
                 <span className="verification">
-                  <span>{suppressed.includes(item.id) ? "Suppressed" : runtime(item) ? "Reproduced" : "Not runtime-tested"}</span>
+                  <span>{suppressed.includes(item.id) ? "Suppressed" : verificationLabel(item)}</span>
                   <span>{item.source}</span>
                 </span>
                 <code>{item.file}</code>

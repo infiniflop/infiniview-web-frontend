@@ -43,8 +43,23 @@ export function openFindings(review: Review, suppressed: string[]) {
   return review.findings.filter(f => !suppressed.includes(f.id));
 }
 
-export function runtime(finding: Finding) {
-  return finding.category !== "Code review";
+export function bySeverity(a: Finding, b: Finding) {
+  return severities.indexOf(a.severity) - severities.indexOf(b.severity);
+}
+
+export function findingsBySeverity(items: Review[]) {
+  return items.flatMap(review => review.findings.map(item => ({ item, review })))
+    .sort((a, b) => bySeverity(a.item, b.item));
+}
+
+// Browser interaction evidence doesn't establish exploitability.
+export function hasVerifiedProof(finding: Finding) {
+  return finding.category === "Security" || finding.source === "Stress testing";
+}
+
+export function verificationLabel(finding: Finding, pending = false) {
+  if (!hasVerifiedProof(finding)) return "Not runtime-tested";
+  return pending ? "Unverified" : "Verified exploit";
 }
 
 export const reviews: Review[] = [
@@ -158,7 +173,7 @@ export const reviews: Review[] = [
     summary: "Overlapping searches start separate reads, and a cancelled search keeps running.",
     findings: [{
       id: "reads", rule: "stress/latency", firstSeen: "Sep 14, 2026",
-      title: "Every availability search repeats the same calendar query",
+      title: "Overlapping availability searches load the same week twice",
       severity: "Medium",
       category: "Interaction testing",
       source: "Stress testing",
@@ -191,7 +206,7 @@ export const reviews: Review[] = [
     summary: "The post-quantum inventory found an unversioned signature and a verifier tied to one format.",
     findings: [{
       id: "format", rule: "invites/signature-format", firstSeen: "Sep 11, 2026",
-      title: "Exported invitations don’t say which signature they use",
+      title: "Exported invitations omit the signature format version",
       severity: "Low",
       category: "Code review",
       source: "Cryptography inventory",

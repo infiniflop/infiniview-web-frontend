@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { openFindings, categories, repository, reviewHref, severities, type Review } from "./reviews";
+import { findingsBySeverity, openFindings, categories, repository, reviewHref, severities, type Review } from "./reviews";
 import { Status } from "./review-views";
 import { Environment, Retention } from "./settings";
 import { Timezone, type Preferences } from "./simulation";
@@ -11,8 +11,7 @@ export function Findings({ items, suppressed, filters, change }: {
   items: Review[]; suppressed: string[]; filters: Filters; change: (filters: Filters) => void;
 }) {
   const { hidden, severity, category, query } = filters;
-  const all = items.flatMap(review => review.findings.map(item => ({ item, review })));
-  all.sort((a, b) => severities.indexOf(a.item.severity) - severities.indexOf(b.item.severity));
+  const all = findingsBySeverity(items);
   const rows = all.filter(({ item, review }) =>
     suppressed.includes(item.id) === hidden && (!severity || severity === item.severity) &&
     (!category || item.category === category) &&

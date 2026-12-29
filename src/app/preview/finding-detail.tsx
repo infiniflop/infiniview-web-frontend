@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, Copy, FileCode, Package, ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
-import { runtime as hasProof, type Finding, type Review } from "./reviews";
+import { hasVerifiedProof, verificationLabel, type Finding, type Review } from "./reviews";
 import { Evidence } from "./evidence";
 
 export function FindingDetail({ review, finding, initialView, live, suppressed, toggle }: {
@@ -11,8 +11,8 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
   suppressed: boolean;
   toggle: () => void;
 }) {
-  const runtime = hasProof(finding);
-  const tabs = [runtime ? "Proof" : "Evidence", "Attack path", "Code", "Fix"];
+  const verified = hasVerifiedProof(finding);
+  const tabs = [verified ? "Proof" : "Evidence", "Attack path", "Code", "Fix"];
   const [active, setActive] = useState(() => initialView === "remediation"
     ? "Fix"
     : tabs.find(tab => tab.toLowerCase().replace(" ", "-") === initialView) ?? tabs[0]);
@@ -37,8 +37,8 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
       <h1 tabIndex={-1}>{finding.title}</h1>
       <div className="states">
         <span className="severity" data-tone={finding.severity}>{finding.severity}</span>
-        <span className={runtime ? "verified" : ""}>
-          {runtime && <Check size={13} />}{runtime ? "Reproduced" : "Not runtime-tested"}
+        <span className={verified ? "verified" : ""}>
+          {verified && <Check size={13} />}{verificationLabel(finding)}
         </span>
         <span className="suppression-state" aria-hidden={!suppressed}><ShieldOff size={13} />Suppressed</span>
       </div>
@@ -102,7 +102,7 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
           <section>
             <h2>Details</h2>
             <dl>
-              <div><dt>Evidence</dt><dd>{runtime ? "Runtime" : "Static analysis"}</dd></div>
+              <div><dt>Evidence</dt><dd>{finding.category === "Code review" ? "Static analysis" : "Runtime"}</dd></div>
               <div><dt>Confidence</dt><dd>{finding.confidence ? finding.confidence + "%" : "Not reported"}</dd></div>
               <div><dt>First seen</dt><dd>{finding.firstSeen}</dd></div>
               <div><dt>Rule</dt><dd><code>{finding.rule}</code></dd></div>

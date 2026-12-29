@@ -452,7 +452,7 @@ test("keyboard navigation, suppression, history and reset stay local to the prev
   const finding = page.getByRole("link", { name: /Open finding Moving/ });
   await review.press("Enter");
   await finding.press("Enter");
-  await page.getByRole("tab", { name: "Proof" }).press("End");
+  await page.getByRole("tab", { name: "Evidence" }).press("End");
   await page.getByRole("heading", { name: "Suggested fix" }).waitFor();
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.locator(":focus").innerText(), "Code");
