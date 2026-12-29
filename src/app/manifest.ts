@@ -1,19 +1,19 @@
+import { description, logo, maskable, smallIcon, themeColor } from "@/lib/site/metadata";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Infiniview",
     short_name: "Infiniview",
-    description:
-      "Review pull requests with evidence from a running web app.",
+    description,
     start_url: "/",
     display: "browser",
-    background_color: "#F7F7F5",
-    theme_color: "#132B19",
+    background_color: themeColor,
+    theme_color: themeColor,
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: smallIcon, sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: logo, sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: maskable, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

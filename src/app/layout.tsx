@@ -1,3 +1,4 @@
+import { description, icons, logo, themeColor } from "@/lib/site/metadata";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
@@ -16,31 +17,8 @@ const GeistSans = localFont({
   adjustFontFallback: false,
 });
 
-const SITE_DESCRIPTION =
-  "Review pull requests with Infiniview. See what happened in a running web app, inspect the evidence and decide what to fix.";
-
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Infiniview | See the bug happen.",
-    template: "%s | Infiniview",
-  },
-  description: SITE_DESCRIPTION,
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    type: "website",
-    siteName: "Infiniview",
-    locale: "en_US",
-    url: SITE_URL,
-    description: SITE_DESCRIPTION,
-  },
-  twitter: {
-    card: "summary_large_image",
-    description: SITE_DESCRIPTION,
-  },
-};
+export const viewport = { themeColor };
+export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons };
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -50,6 +28,7 @@ const structuredData = {
       "@id": `${SITE_URL}/#organization`,
       name: "Infiniview",
       url: SITE_URL,
+      logo,
       email: "hello@infiniflop.com",
     },
     {
@@ -57,7 +36,7 @@ const structuredData = {
       "@id": `${SITE_URL}/#website`,
       name: "Infiniview",
       url: SITE_URL,
-      description: SITE_DESCRIPTION,
+      description,
       publisher: {
         "@id": `${SITE_URL}/#organization`,
       },
@@ -65,10 +44,12 @@ const structuredData = {
     {
       "@type": "SoftwareApplication",
       name: "Infiniview",
-      applicationCategory: "SecurityApplication",
+      applicationCategory: "DeveloperApplication",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      featureList: ["Pull request review", "Sandbox testing", "Post-quantum migration planning"],
       operatingSystem: "Web",
       url: SITE_URL,
-      description: SITE_DESCRIPTION,
+      description,
     },
   ],
 };

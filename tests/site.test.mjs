@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // Run pnpm build first. No live database or external services are used.
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -71,8 +72,8 @@ test("robots, sitemap and manifest describe the public launch site", async () =>
   ]);
 
   const manifest = await (await fetch(baseURL + "/manifest.webmanifest")).json();
-  assert.equal(manifest.background_color, "#F7F7F5");
-  assert.equal(manifest.theme_color, "#132B19");
+  assert.equal(manifest.background_color, "#fcfdfb");
+  assert.equal(manifest.theme_color, "#fcfdfb");
 });
 
 test("rendered copy, metadata and sample are present without JS", async (t) => {
@@ -242,22 +243,17 @@ test("native submissions require the site origin", async () => {
 test("social cards render through the TypeScript entry point", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "infiniview-og-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  await mkdir(join(cwd, "src/app/(site)/pricing"), { recursive: true });
   await promisify(execFile)(
     process.execPath,
     [resolve("scripts/render-og.mjs"), "--url", baseURL],
     { cwd },
   );
-  for (const dir of ["src/app", "src/app/(site)/pricing"]) {
-    for (const type of ["opengraph", "twitter"]) {
-      const file = join(dir, type + "-image");
-      assert.deepEqual(
-        await readFile(join(cwd, file + ".alt.txt")),
-        await readFile(file + ".alt.txt"),
-      );
-      const { width, height } = await sharp(join(cwd, file + ".jpg")).metadata();
-      assert.deepEqual([width, height], [1200, 630]);
-    }
+  for (const name of ["home", "pricing", "preview", "404"]) {
+    const file = `public/share/${name}.jpg`;
+    const { width, height } = await sharp(join(cwd, file)).metadata();
+    assert.deepEqual([width, height], [1200, 630]);
+    const rendered = await readFile(join(cwd, file));
+    assert.ok(rendered.equals(await readFile(file)), `Stale ${file}. Run pnpm og to regenerate the cards.`);
   }
 });
 
@@ -1212,6 +1208,110 @@ test("automatic playback opens on the drag and returns to normal speed at the du
       await page.locator(".duplicate").waitFor({ timeout: 3100 });
       assert.equal(await page.locator(".speed code").textContent(), "1×");
       assert.ok(await time() >= 8);
+    }
+  }
+});
+
+test("all public routes have complete search and share metadata", async (t) => {
+  const origin = "https://infiniview.dev";
+  const page = await browser.newPage({ javaScriptEnabled: false, userAgent: "Twitterbot/1.0" });
+  t.after(() => page.close());
+  const routes = JSON.parse(await readFile(".next/app-path-routes-manifest.json", "utf8"));
+  const paths = Object.entries(routes)
+    .filter(([key]) => key.endsWith("/page") && !["/_not-found/page", "/_global-error/page"].includes(key))
+    .map(([, path]) => path).sort();
+  assert.ok(paths.includes("/"));
+  const xml = await (await fetch(baseURL + "/sitemap.xml")).text();
+  const entries = [...xml.matchAll(/<url>(.*?)<\/url>/gs)].map((m) => m[1]);
+  assert.deepEqual(entries.map((entry) => {
+    assert.match(entry, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    return entry.match(/<loc>(.*?)<\/loc>/)[1];
+  }).sort(), paths.map((path) => origin + path));
+
+  const images = new Set();
+  const checked = new Map();
+  async function verifyAsset(href) {
+    const url = new URL(href);
+    assert.equal(url.origin, origin);
+    if (!checked.has(href)) {
+      const response = await fetch(baseURL + url.pathname + url.search);
+      assert.equal(response.status, 200, href);
+      const digest = createHash("sha256").update(Buffer.from(await response.arrayBuffer())).digest("hex");
+      assert.equal(url.search, "?v=" + digest.slice(0, 16));
+      checked.set(href, digest);
+    }
+    return checked.get(href);
+  }
+  const manifest = await (await fetch(baseURL + "/manifest.webmanifest")).json();
+  assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ["192x192", "512x512", "512x512"]);
+  assert.equal(manifest.icons[2].purpose, "maskable");
+  for (const icon of manifest.icons) await verifyAsset(icon.src);
+  const titles = new Set();
+  const descriptions = new Set();
+  const preview = process.env.VERCEL_ENV === "preview";
+  for (const path of [...paths, "/missing"]) {
+    const missing = path === "/missing";
+    const response = await page.goto(baseURL + path);
+    assert.equal(response.status(), missing ? 404 : 200, path);
+    assert.equal(/noindex/i.test(response.headers()["x-robots-tag"]), preview, path);
+    const meta = (field) => page.locator(`meta[name="${field}"], meta[property="${field}"]`).getAttribute("content");
+    const colors = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.content));
+    assert.deepEqual(colors, ["#fcfdfb"]);
+    const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+    assert.deepEqual(icons.map((href) => new URL(href).pathname), ["/favicon.ico", "/icon.svg", "/icon1.png", "/apple-icon.png"]);
+    for (const href of icons) await verifyAsset(href);
+    const robots = await page.locator('meta[name="robots"]').evaluateAll((els) => els.map((e) => e.content));
+    if (missing) {
+      assert.ok(robots.length && robots.every((value) => value.startsWith("noindex")));
+    } else {
+      assert.deepEqual(robots, [preview ? "noindex, follow" : "index, follow"]);
+    }
+    const title = await page.title();
+    const description = await meta("description");
+    assert.ok((missing ? title === "Page not found | Infiniview" : title.length >= 50) && title.length <= 60 && !titles.has(title), title);
+    assert.ok(description && description.length <= 160 && !descriptions.has(description), description);
+    titles.add(title);
+    descriptions.add(description);
+    const canonical = page.locator('link[rel="canonical"]');
+    if (missing) {
+      assert.equal(await canonical.count(), 0);
+      assert.match(description, /Infiniview reviews/);
+    } else {
+      assert.equal(new URL(await canonical.getAttribute("href")).href, origin + path);
+    }
+    assert.equal(new URL(await meta("og:url")).href, origin + (missing ? "/404" : path));
+    assert.equal(await meta("twitter:card"), "summary_large_image");
+    assert.equal(await meta("og:image:width"), "1200");
+    assert.equal(await meta("og:image:height"), "630");
+    for (const network of ["og", "twitter"]) {
+      assert.equal(await meta(network + ":title"), title);
+      assert.equal(await meta(network + ":description"), description);
+      assert.ok(await meta(network + ":image:alt"));
+      const image = new URL(await meta(network + ":image"));
+      assert.equal(image.origin, origin);
+      assert.match(image.search, /^\?v=[a-f0-9]{16}$/);
+      const dimensions = await page.evaluate(async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        return [img.naturalWidth, img.naturalHeight];
+      }, image.pathname + image.search);
+      assert.deepEqual(dimensions, [1200, 630]);
+    }
+    assert.equal(await meta("twitter:image"), await meta("og:image"));
+    const digest = await verifyAsset(await meta("og:image"));
+    assert.ok(!images.has(digest), "Duplicate share image for " + path);
+    images.add(digest);
+    const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    assert.equal(ld["@context"], "https://schema.org");
+    const graph = new Map(ld["@graph"].map((node) => [node["@type"], node]));
+    const org = graph.get("Organization");
+    assert.equal(org.logo, manifest.icons[1].src);
+    for (const type of ["SoftwareApplication", "WebSite", "Organization"]) {
+      const node = graph.get(type);
+      assert.ok(node.name && new URL(node.url).protocol === "https:");
+      if (node !== org) assert.equal(node.publisher["@id"], org["@id"]);
     }
   }
 });

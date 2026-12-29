@@ -1,3 +1,4 @@
+import { description, pageMetadata } from "@/lib/site/metadata";
 import { buildInventory } from "@/lib/site/inventory";
 import Link from "next/link";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
@@ -9,6 +10,13 @@ import { Replay } from "@/components/skylight/replay";
 import { Findings } from "@/components/skylight/findings";
 import { Inventory } from "@/components/skylight/inventory";
 import { Header, Footer, docs } from "@/components/skylight/site-links";
+
+export const metadata = pageMetadata(
+  "/",
+  "Infiniview | Pull request reviews and sandbox testing",
+  description,
+  "See the bug happen. Infiniview’s sample run shows Design sync on both Tuesday and Wednesday.",
+);
 
 export default function Home() {
   return (
