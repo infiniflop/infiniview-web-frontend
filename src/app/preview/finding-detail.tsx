@@ -4,10 +4,11 @@ import type { Finding, Review } from "./reviews";
 
 const tabs = ["Evidence", "Steps", "Code", "Fix"];
 
-export function FindingDetail({ review, finding, initialView, suppressed, toggle }: {
+export function FindingDetail({ review, finding, initialView, live, suppressed, toggle }: {
   review: Review;
   finding: Finding;
   initialView: string | null;
+  live: boolean;
   suppressed: boolean;
   toggle: () => void;
 }) {
@@ -15,7 +16,7 @@ export function FindingDetail({ review, finding, initialView, suppressed, toggle
     ? "Fix"
     : tabs.find(tab => tab.toLowerCase() === initialView) ?? "Evidence");
   const [copyStatus, setCopyStatus] = useState("Copy fix prompt");
-  const runtime = finding.category === "Interaction testing";
+  const runtime = finding.category === "Interaction testing" || finding.source === "Permissions test";
   const prompt = [finding.title, finding.file, finding.fix].join("\n\n");
   const bundle = encodeURIComponent(JSON.stringify(finding, null, 2));
   const base = `/preview?review=${review.id}`;
@@ -32,7 +33,7 @@ export function FindingDetail({ review, finding, initialView, suppressed, toggle
 
   return (
     <div className="finding">
-      <a className="back" data-back href={base}><ArrowLeft size={15} />Back to findings</a>
+      <a className="back" data-back href={initialView === "findings" ? "/preview?view=findings" : base + (live ? "&live=1" : "") + (initialView === "history" ? "&view=history" : "")}><ArrowLeft size={15} />{initialView === "findings" ? "Back to findings" : live ? "Back to scan" : "Back to review"}</a>
       <h1 tabIndex={-1}>{finding.title}</h1>
       <div className="states">
         <span className="severity" data-tone={finding.severity}>{finding.severity}</span>
@@ -105,7 +106,7 @@ export function FindingDetail({ review, finding, initialView, suppressed, toggle
             <a className="button" download={`${finding.id}.json`} href={`data:application/json;charset=utf-8,${bundle}`}>
               <Package size={16} />Download evidence bundle
             </a>
-            <button className="button" onClick={copy}><Copy size={16} /><span role="status">{copyStatus}</span></button>
+            <button className="button" aria-label={copyStatus} onClick={copy}><Copy size={16} /><span role="status">{copyStatus}</span></button>
           </section>
           <section>
             <h2>Details</h2>

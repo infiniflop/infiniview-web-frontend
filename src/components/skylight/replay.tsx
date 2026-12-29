@@ -138,7 +138,7 @@ function Calendar({ second, playing, ref }: { second: number; playing: boolean; 
   );
 }
 
-export function Replay({ sample = false }: { sample?: boolean }) {
+export function Replay() {
   const clock = useMotionValue(0);
   const progress = useTransform(clock, [0, 12], [0, 1]);
   const offset = useTransform(clock, [0, 12], ["0%", "100%"]);
@@ -390,7 +390,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
             </strong>
             <h3>{failed ? "Meeting appears twice" : "Reschedule a meeting"}</h3>
             <a href="#findings">
-              {sample ? "View finding" : "Sample findings"} <ArrowUpRight size={14} />
+              Sample findings <ArrowUpRight size={14} />
             </a>
             <p>
               {failed

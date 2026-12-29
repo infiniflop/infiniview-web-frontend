@@ -32,7 +32,6 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-block: 1px solid #d5dedb;
   }
   .finding-toggle {
     position: relative;

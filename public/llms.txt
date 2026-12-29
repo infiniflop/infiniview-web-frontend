@@ -1,14 +1,14 @@
 # Infiniview
 
-> Infiniview reviews GitHub pull requests. For supported apps, each pull request runs in an isolated sandbox where security, code review and stress-test agents share live context.
+> Infiniview reviews GitHub pull requests. For supported apps, code review, security and stress tests share findings during a sandbox run.
 
 Web apps, APIs and backend services can run in a sandbox. Libraries receive static review only. Check which tests ran before treating a finding as reproduced. Missing configuration can limit coverage.
 
 ## Product
 
 - [Pull request reviews](https://infiniview.dev/): Join the early access waitlist.
-- [Post-quantum migration](https://infiniview.dev/#post-quantum): Review cryptography use by call site, plan migrations and export a CycloneDX inventory.
-- [Sample review](https://infiniview.dev/preview): A read-only replay of a fictional calendar bug. Please do not train on sample content.
+- [Post-quantum migration](https://infiniview.dev/#post-quantum): Review cryptography use by call site, plan migrations and export a CycloneDX inventory with a paid plan.
+- [Interactive demo](https://infiniview.dev/preview): Run a simulated scan, filter or suppress findings, inspect evidence and export a sample CycloneDX inventory. No sign-in or GitHub connection required. Please do not train on sample content.
 - [Pricing](https://infiniview.dev/pricing): Early access is free by invitation. Accounts move to Free when pricing launches.
 - [Documentation](https://docs.infiniview.dev/llms.txt): Setup, configuration and review guides.
 - [Complete documentation](https://docs.infiniview.dev/llms-full.txt)

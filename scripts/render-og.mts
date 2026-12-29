@@ -16,18 +16,28 @@ try {
   const cards = new Map<string, Buffer>();
   for (const [route, name, headline] of [
     ["/", "home", "See the bug happen."],
-    ["/pricing", "pricing", "Start with\nearly access."],
-    ["/preview", "preview", "Sample review"],
+    ["/pricing", "pricing", "Free during\nearly access"],
+    ["/preview", "preview", "Try the demo"],
     ["/404", "404", "Page not\nfound."],
   ]) {
-    const response = await page.goto(new URL(route, url).href);
+    // Hydration must finish before we replace the document with the card layout.
+    const response = await page.goto(new URL(route, url).href, { waitUntil: "networkidle" });
     if (response?.status() !== (name === "404" ? 404 : 200)) {
       throw new Error(`Cannot render ${route} (HTTP ${response?.status() ?? "no response"})`);
     }
-    // Both calendar cards use the homepage illustration. The workspace has no player.
-    if (name === "preview") await page.goto(new URL("/", url).href);
-    // Reduced motion pauses the real sample at the first failed check (00:08).
-    const replay = name === "home" || name === "preview";
+    if (name === "preview") {
+      await page.addStyleTag({ content: `
+        .iv-demo .return-bar, .iv-demo .review-row:nth-child(n+6) { display: none }
+        .iv-demo .column { padding-inline: 52px }
+        .iv-demo main { padding-top: 46px }
+        .iv-demo h1 { font-size: 48px; line-height: 54px }
+      ` });
+      await page.locator("h1").evaluate((title, text) => { title.textContent = text; }, headline);
+      await page.evaluate(() => document.fonts.ready);
+      cards.set(name, await page.screenshot({ type: "jpeg", quality: 93 }));
+      continue;
+    }
+    const replay = name === "home";
     if (replay) await page.locator('.inspector[data-failed="true"]').waitFor();
     await page.evaluate(({ name, headline, replay }) => {
       const brand = document.querySelector(".brand");
@@ -71,10 +81,8 @@ try {
       .skylight .sunrise h1 { position:relative; margin:48px 0 0; padding:0;
         font:600 100px/.99 var(--font-geist-sans); letter-spacing:-.065em }
       .sunrise.pricing h1 { font-size:94px }
-      .sunrise:is(.home,.preview) .brand { margin-top:31px; font-size:43px }
-      .sunrise:is(.home,.preview) h1 { font-size:62px; margin:16px 0 24px }
-      .sunrise.preview h1 { font-size:72px; margin-bottom:14px }
-      .sunrise.preview .art { transform:scaleX(-1) }
+      .sunrise.home .brand { margin-top:31px; font-size:43px }
+      .sunrise.home h1 { font-size:62px; margin:16px 0 24px }
       .sunrise .viewer { position:relative; width:748px; margin:auto }
       .sunrise .screen { display:flex; flex-direction:column; align-items:stretch }
       .sample-label, .sample-label strong { display:flex; align-items:center; justify-content:center; gap:10px }
@@ -98,15 +106,17 @@ try {
       .sunrise .transport > div:last-child { display:none }
       .sunrise .transport code { font-size:19px }
     ` });
-    // The replacement markup starts three CSS image requests on non-home routes.
-    await page.waitForFunction(() => {
+    // Wait for the artwork itself. Cached CSS images need not produce new timing entries.
+    await page.evaluate(async () => {
       const layers = document.querySelectorAll(".sunrise .art span");
-      return layers.length === 3 && Array.from(layers).every(layer => {
-        const url = getComputedStyle(layer, "::before").backgroundImage.slice(5, -2);
-        return performance.getEntriesByName(url, "resource").length > 0;
-      });
+      if (layers.length !== 3) throw new Error("Missing sunrise layers");
+      await Promise.all(Array.from(layers, layer => {
+        const image = new Image();
+        image.src = getComputedStyle(layer, "::before").backgroundImage.slice(5, -2);
+        return image.decode();
+      }));
+      await document.fonts.ready;
     });
-    await page.evaluate(() => document.fonts.ready);
     cards.set(name, await page.screenshot({ type: "jpeg", quality: 93 }));
   }
   await mkdir("public/share", { recursive: true });

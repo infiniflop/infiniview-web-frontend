@@ -343,23 +343,9 @@ main.skylight {
     line-height: 1.05;
   }
   .sandbox p {
-    margin: 20px 0 32px;
+    max-width: 370px;
+    margin: 20px 0 0;
   }
-  .sandbox > div {
-    width: min(350px, 100%);
-    border-top: 1px solid #cddbd5;
-    padding-top: 20px;
-    color: var(--copy);
-    font-size: 16px;
-    line-height: 24px;
-    letter-spacing: -0.021em;
-  }
-  .sandbox code {
-    font: 500 16px/23px var(--mono);
-    color: var(--ink);
-    margin-bottom: 11px;
-  }
-  .sandbox svg,
   .branch svg {
     color: var(--good);
   }
@@ -958,7 +944,7 @@ main.skylight {
       padding-top: 0;
     }
     .sandbox p {
-      margin: 18px 0 24px;
+      margin: 18px 0 0;
     }
     .questions br {
       display: none;
@@ -1204,26 +1190,7 @@ main.skylight {
       display: inline;
     }
     .sandbox p {
-      margin: 17px 0 26px;
-    }
-    .sandbox > div {
-      width: auto;
-      border: 0;
-      padding: 0;
-      font-size: 15px;
-      line-height: 22px;
-      letter-spacing: -0.014em;
-    }
-    .sandbox code {
-      font-size: 14px;
-      line-height: 20px;
-      gap: 8px;
-      margin-bottom: 8px;
-      letter-spacing: 0;
-    }
-    .sandbox svg {
-      width: 17px;
-      height: 17px;
+      margin: 17px 0 0;
     }
     .rerun {
       position: absolute;

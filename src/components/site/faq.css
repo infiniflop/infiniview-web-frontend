@@ -1,6 +1,5 @@
 .faq {
   --accent: var(--good, var(--lime));
-  border-top: 1px solid var(--rule, var(--line));
 }
 .faq button {
   width: 100%;
@@ -54,9 +53,7 @@
 .faq .answer > div {
   overflow: hidden;
 }
-.faq > div {
-  border-bottom: 1px solid var(--rule, var(--line));
-}
+.faq > div + div { margin-top: 4px; }
 .faq > div p {
   margin: 0;
   padding: 0 24px 20px 0;

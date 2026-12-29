@@ -144,7 +144,7 @@ export function WaitlistForm({ id }: { id: string }) {
           aria-disabled={status === "loading"}
         >
           <span className="waitlist-label">
-            Get early access
+            Join the waitlist
             <Arrow />
           </span>
           {status === "loading" && <span className="waitlist-loading">Joining…</span>}
@@ -153,7 +153,7 @@ export function WaitlistForm({ id }: { id: string }) {
       <p id={`${id}-msg`} aria-live="polite" className="waitlist-msg">
         {status === "loading" && <span className="sr-only">Joining the waitlist…</span>}
         {status === "invalid" && "Enter a valid email address."}
-        {status === "error" && "Something went wrong. Try again."}
+        {status === "error" && "We couldn’t confirm your signup. Try again."}
         {status === "unavailable" && WAITLIST_UNAVAILABLE}
         {status === "limited" && "Too many attempts. Please try again in a few minutes."}
       </p>

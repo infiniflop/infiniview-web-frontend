@@ -8,7 +8,6 @@ import {
   CircleAlert,
   CodeXml,
   CornerDownRight,
-  GitBranch,
   GitPullRequest,
   KeyRound,
   RotateCcw,
@@ -114,7 +113,7 @@ const agents = [
     icon: Activity,
     description: (
       <>
-        Sent 40 concurrent retries to <code>POST /api/webhooks/billing</code>
+        Sent concurrent retries to <code>POST /api/webhooks/billing</code>
       </>
     ),
     detail: "Collecting ledger entries for the parallel requests.",
@@ -194,22 +193,11 @@ export function Context() {
         <div className="sandbox">
           <h2>
             A sandbox for <br />
-            eve<span style={{ letterSpacing: "-.014em" }}>r</span>y pull request.
+            eve<span style={{ letterSpacing: "-.014em" }}>r</span>y pull request
           </h2>
           <p>
-            Infiniview starts your branch in an isolated, <br />
-            ephemeral sandbox. Security agents test <br />
-            what code review flags. Load tests show <br />
-            what happens when requests overlap.
+            Infiniview starts your branch in a temporary sandbox. When code review flags an issue, security and load tests can check it on the running app.
           </p>
-          <div>
-            <code className="flex items-center gap-[9px]">
-              <GitBranch size={20} />
-              infiniflop/infiniview
-            </code>
-            Every agent sees the same running app, <br />
-            request history, and findings.
-          </div>
         </div>
         <div
           className="agents"
@@ -343,16 +331,16 @@ export function Context() {
 
 const questions = [
   [
-    "Where does my pull request run?",
-    "Each pull request runs in its own isolated, ephemeral sandbox. Infiniview checks out your branch, starts the app, runs security and behavior verification, and tears down the environment and all local files as soon as the run ends.",
+    "What stays after a review?",
+    "Infiniview cleans up the sandbox after the run. Review results and cryptography inventories stay until you delete your account. The retention schedule in Settings lists separate periods for logs and caches.",
   ],
   [
     "Which GitHub permissions does Infiniview need?",
-    "Select the repositories you want to review. Infiniview needs to read the code and pull request details to check out the branch. Review the full permission list on the GitHub installation screen.",
+    "You choose the repositories. Infiniview reads code, metadata and pull requests, checks collaborator permissions, posts checks and reviews, and responds to comments with replies and reactions. Draft fixes need write access to contents and pull requests. Check the full list when you install the GitHub App.",
   ],
   [
     "How are secrets handled during a run?",
-    "Use test credentials scoped to the sandbox. Keep production secrets out of the test environment. The sandbox and its local files are removed when the run ends.",
+    "Use limited staging credentials. Infiniview encrypts variables you save for a repository. The app can use them during scans, but Settings shows only their names. They stay until you remove them or delete your account.",
   ],
   [
     "What happens if my app can’t start?",

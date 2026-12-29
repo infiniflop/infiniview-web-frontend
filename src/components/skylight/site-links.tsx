@@ -62,7 +62,7 @@ export function Footer({ home = false }: { home?: boolean }) {
         <Brand home={home} /> by Infiniflop Labs
       </div>
       <nav aria-label="Footer">
-        <Link href="/preview">Sample review</Link>
+        <Link prefetch={false} href="/preview">Demo</Link>
         <Link href="/pricing">Pricing</Link>
         <Docs />
         <a href="mailto:hello@infiniflop.com">Contact <ArrowUpRight size={16} /></a>

@@ -13,9 +13,9 @@ import { Header, Footer, docs } from "@/components/skylight/site-links";
 
 export const metadata = pageMetadata(
   "/",
-  "Infiniview | Pull request reviews and sandbox testing",
+  "Infiniview · Sandbox testing for GitHub pull requests",
   description,
-  "See the bug happen. Infiniview’s sample run shows Design sync on both Tuesday and Wednesday.",
+  "See the bug happen. The calendar shows Design sync twice after a move.",
 );
 
 export default function Home() {
@@ -27,16 +27,16 @@ export default function Home() {
           <Header home />
           <h1 className="relative">See the bug happen.</h1>
           <p className="relative">
-            Infiniview runs every pull request in an isolated sandbox where security, <br />
-            code review, and stress-test agents share live context before you merge.
+            Infiniview runs supported apps in a sandbox for each pull request. <br />
+            Code review, security and stress-test agents share findings as they go.
           </p>
           <div className="actions relative flex items-center justify-center">
             <a className="primary" href="#waitlist">
               Get early access <Arrow />
             </a>
-            <Link href="/preview">
+            <Link prefetch={false} href="/preview">
               <CirclePlay size={21} />
-              View sample review
+              Try the demo
             </Link>
           </div>
           <Replay />
@@ -46,11 +46,11 @@ export default function Home() {
         <section id="post-quantum" className="relative text-center" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
           <h2 className="relative">
-            Plan your <span className="whitespace-nowrap">post-quantum</span> migration.
+            Plan your <span className="whitespace-nowrap">post-quantum</span> migration
           </h2>
           <p className="relative">
-            See where your code uses cryptography. Review migration targets <br />
-            for each call site and export a CycloneDX inventory.
+            Infiniview finds X25519 and ECDSA call sites and suggests <br />
+            migration options. Paid plans include CycloneDX export.
           </p>
           <Inventory cbom={buildInventory()} />
         </section>
@@ -58,7 +58,7 @@ export default function Home() {
           <div>
             <h2>
               Before you <br />
-              connect GitHub.
+              connect GitHub
             </h2>
             <a href={docs}>
               Read the docs <ArrowUpRight size={17} />
@@ -68,8 +68,8 @@ export default function Home() {
         </section>
         <section className="shore relative text-center" id="waitlist" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
-          <h2 className="relative">See your own code run.</h2>
-          <p className="relative">Join the early access list for Infiniview.</p>
+          <h2 className="relative">See your own code run</h2>
+          <p className="relative">Early access is free and by invitation.</p>
           <WaitlistForm id="join" />
           <Footer home />
         </section>

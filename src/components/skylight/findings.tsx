@@ -21,7 +21,7 @@ import { revealKeyboardTarget, useCompact } from "./interaction";
 const findings = [
   {
     type: "Security",
-    intro: "Infiniview sends the request again after your patch. This time, the guest should be blocked and the author should still see the draft.",
+    intro: "After you patch it, repeat the request. The guest should be blocked, and the author should still see the draft.",
     Icon: ShieldCheck,
     title: "Guests can open private drafts",
     commit: "7bc291e",
@@ -218,8 +218,7 @@ export function Findings() {
     <section className="bound" id="findings" tabIndex={-1}>
       <div className="flex items-end justify-between">
         <h2>
-          Reproduce the bug. <br />
-          Veri<span style={{ letterSpacing: "-.008em" }}>f</span>y the fix.
+          Run it again <br />after the fix
         </h2>
         <p className="finding-intro">
           {findings.map(({ intro }, i) => (
@@ -229,8 +228,8 @@ export function Findings() {
       </div>
       <div className="samples flex justify-between">
         Sample findings
-        <Link href="/preview">
-          View sample review <ArrowUpRight size={16} />
+        <Link prefetch={false} href="/preview">
+          Try the demo <ArrowUpRight size={16} />
         </Link>
       </div>
       <div

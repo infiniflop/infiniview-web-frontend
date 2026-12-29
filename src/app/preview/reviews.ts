@@ -21,10 +21,18 @@ export type Review = {
   name: string;
   branch: string;
   date: string;
-  status: "Completed" | "Stopped";
+  status: "Completed" | "Stopped" | "Running";
+  stage?: number;
+  archived?: boolean;
+  paths?: string[];
+  started?: number;
   summary: string;
   findings: Finding[];
 };
+
+export function reviewHref(review: Review, history = false) {
+  return `/preview?review=${review.id}${review.status === "Running" ? "&live=1" : ""}${history ? "&view=history" : ""}`;
+}
 
 export const reviews: Review[] = [
   {
@@ -86,10 +94,10 @@ export const reviews: Review[] = [
       title: "Shared events include private notes",
       severity: "High",
       category: "Security",
-      source: "Code review",
+      source: "Permissions test",
       file: "src/calendar/sharedEvent.ts:22",
       impact: "People with view access can receive notes meant for the organizer.",
-      evidence: ["Shared event fields: id, title, start, notes", "The shared view only needs id, title and start."],
+      evidence: ["GET /events/42", "Viewer · Response 200 OK", "Fields: id, title, start, notes", "Policy: notes visible to organizer only", "Organizer · Response 200 OK", "Private notes present as intended"],
       steps: ["Compare the shared event type with the fields used by the calendar."],
       code: "return { ...event, guests: undefined };",
       fix: "Build the shared event from an explicit list of public fields. Add a test that checks the serialized response excludes private notes.",
@@ -110,7 +118,7 @@ export const reviews: Review[] = [
       source: "Stress testing",
       file: "src/api/availability.ts:61",
       impact: "When several people look for a meeting time together, duplicate work can delay the availability results.",
-      evidence: ["Concurrent requests for the same calendar and week", "Each request starts a read before the first one finishes."],
+      evidence: ["GET /availability · same viewer and week", "Stage · parallel requests · p95", "Baseline · 1 · 80 ms", "Load · 20 · 2,400 ms", "Recovery · 1 · 85 ms", "Each search starts a read before the first one finishes."],
       steps: ["Open the same week in two tabs.", "Start both availability searches together and compare the read log."],
       code: "const slots = await loadWeek(calendar, week);",
       fix: "Share pending reads for the same viewer, calendar and week. Clear each pending entry when the read settles.",
@@ -131,7 +139,7 @@ export const reviews: Review[] = [
       source: "Cryptography inventory",
       file: "src/invites/export.ts:49",
       impact: "A future change to the signing format would leave older invitations without a reliable way to identify their format.",
-      evidence: ["Stored fields: eventId, signature", "No format version is stored with the signature."],
+      evidence: ["src/invites/sign.ts:18 · ECDSA P-256", "src/invites/verify.ts:29 · ECDSA P-256", "Stored fields: eventId, signature", "No format version is stored with the signature."],
       steps: ["Compare the invitation export format with the version fields used by the importer."],
       code: "return { eventId, signature };",
       fix: "Store a format version alongside each signature and cover existing invitations with compatibility tests.",

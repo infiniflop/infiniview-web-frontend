@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Menu, Plus, RotateCcw, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { Findings, History, Settings, cleanFilters } from "./screens";
+import { defaults, LiveRun, makeRun, NewReview, stages, type Scan } from "./simulation";
 import { FindingDetail } from "./finding-detail";
 import { ReviewDetail, Reviews } from "./review-views";
-import { repository, reviews, type Review } from "./reviews";
+import { reviewHref, repository, reviews, type Review } from "./reviews";
 
 function Wordmark() {
   return (
@@ -21,12 +23,12 @@ function Wordmark() {
   );
 }
 
-function Navigation() {
+function Navigation({ current }: { current: string }) {
   return (
     <nav aria-label="Workspace">
-      <a href="/preview" aria-current="page">Reviews</a>
-      {["Findings", "History", "Settings"].map(label => (
-        <span key={label} aria-disabled="true" title="Unavailable in this preview">{label}</span>
+      {["Reviews", "Findings", "History", "Settings"].map(label => (
+        <a key={label} href={label === "Reviews" ? "/preview" : `/preview?view=${label.toLowerCase()}`}
+          aria-current={current === label.toLowerCase() ? "page" : undefined}>{label}</a>
       ))}
     </nav>
   );
@@ -37,12 +39,18 @@ function SearchReviews({ items }: { items: Review[] }) {
   const results = items.filter(item =>
     [item.name, item.branch, repository].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const matches = items.filter(review => review.status === "Completed").flatMap(review => review.findings.filter(item =>
+    [item.title, item.file, item.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+  ).map(item => ({ item, review })));
   return (
     <>
-      <input type="search" placeholder="Search reviews" aria-label="Search reviews"
+      <input type="search" placeholder="Search reviews and findings" aria-label="Search reviews and findings"
         value={query} onChange={event => setQuery(event.target.value)} />
-      {results.map(item => <a key={item.id} href={`/preview?review=${item.id}`}>{item.name}</a>)}
-      {!results.length && <p role="status">No matching reviews</p>}
+      {results.map(item => <a key={item.id} href={reviewHref(item)}>{item.name}</a>)}
+      {matches.length > 0 && <h2>Findings</h2>}
+      {matches.map(({ item, review }) => <a key={review.id + item.id}
+        href={`/preview?view=findings&review=${review.id}&finding=${item.id}`}>{item.title}<code>{review.branch}</code></a>)}
+      {!results.length && !matches.length && <p role="status">No matches</p>}
     </>
   );
 }
@@ -52,22 +60,46 @@ export function Workspace() {
   const [items, setItems] = useState(reviews);
   const [filter, setFilter] = useState("All");
   const [suppressed, setSuppressed] = useState<string[]>([]);
-  const [overlay, setOverlay] = useState<"Search" | "Menu" | Review | null>(null);
+  const [overlay, setOverlay] = useState<"Search" | "Menu" | "New review" | Review | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [settings, setSettings] = useState(defaults);
+  const [filters, setFilters] = useState(cleanFilters);
+  const [archived, setArchived] = useState(false);
+  const sequence = useRef(0);
+  const active = items.filter(item => !item.archived);
+  const available = active.filter(item => item.status === "Completed");
+  const running = items.some(item => item.status === "Running");
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setItems(current => current.map(item => {
+        if (item.status !== "Running" || !item.started) return item;
+        const stage = Math.min(stages.length - 1, Math.floor((now - item.started) / 1200));
+        if (stage === item.stage) return item;
+        return { ...item, stage, status: stage === stages.length - 1 ? "Completed" : "Running" };
+      }));
+    }, 300);
+    return () => clearInterval(timer);
+  }, [running]);
   const dialog = useRef<HTMLDialogElement>(null);
   const main = useRef<HTMLElement>(null);
 
   // Keep the previous calendar links useful, including without JavaScript.
   const view = params.get("view");
   const legacy = view === "evidence" || view === "impact" || view === "remediation";
-  const review = items.find(item => item.id === params.get("review")) ?? (legacy ? items[0] : undefined);
+  const review = items.find(item => item.id === params.get("review")) ?? (legacy ? items.find(item => item.id === "reschedule") : undefined);
   const finding = review?.findings.find(item => item.id === params.get("finding")) ??
     (legacy ? review?.findings[0] : undefined);
-  const screen = finding?.id ?? review?.id ?? "reviews";
+  const section = view && ["findings", "history", "settings"].includes(view) ? view : "reviews";
+  const live = review && (review.status === "Running" || (params.has("live") && review.status === "Completed"));
+  const screen = finding && review ? `${review.id}-${finding.id}` : live ? `live-${review.id}` : review?.id ?? section;
   const previous = useRef(screen);
 
   useLayoutEffect(() => {
     if (previous.current === screen) return;
-    const row = document.getElementById(`row-${previous.current}`);
+    const row = document.getElementById(`row-${previous.current.replace(/^live-/, "")}`);
     previous.current = screen;
     window.scrollTo(0, 0);
     const target = row ?? main.current?.querySelector("h1");
@@ -79,7 +111,7 @@ export function Workspace() {
     if (!overlay) return;
     dialog.current?.showModal();
     dialog.current?.querySelector("input")?.focus();
-  }, [overlay]);
+  }, [overlay, editing]);
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -106,10 +138,33 @@ export function Workspace() {
     else window.scrollTo(0, 0);
   }
 
+  function start(config: Scan, source?: Review) {
+    const run = makeRun(`scan-${++sequence.current}`, config, settings, source);
+    setItems(current => [run, ...current]);
+    setSettings({ ...settings, timezone: config.timezone });
+    setFilter("All");
+    setFilters(cleanFilters);
+    setArchived(false);
+    dialog.current?.close();
+    history.pushState(null, "", `/preview?review=${run.id}&live=1`);
+  }
+
+  function update(item: Review, patch: Partial<Review>) {
+    setItems(current => current.map(entry => entry.id === item.id ? { ...entry, ...patch } : entry));
+  }
+
+  function actions(item: Review) {
+    setEditing(false);
+    setOverlay(item);
+  }
+
   function reset() {
     setItems(reviews);
     setFilter("All");
     setSuppressed([]);
+    setSettings(defaults);
+    setFilters(cleanFilters);
+    setArchived(false);
     if (location.search) history.pushState(null, "", "/preview");
     window.scrollTo(0, 0);
   }
@@ -120,38 +175,46 @@ export function Workspace() {
         <header>
           <div className="column topbar">
             <Wordmark />
-            <Navigation />
+            <Navigation current={section} />
             <div className="tools">
               <button className="search" aria-label="Search reviews" onClick={() => setOverlay("Search")}>
                 <Search size={15} /><span>Search</span><kbd>Ctrl K</kbd>
               </button>
-              <button className="button primary create" disabled aria-label="New review" title="Unavailable in this preview">
+              <button className={`button create ${section === "reviews" ? "primary" : ""}`} onClick={() => setOverlay("New review")} aria-label="New review">
                 <Plus size={16} /><span>New review</span>
               </button>
-              <span className="avatar" title="Guest">G</span>
+              <a className="avatar" href="/preview?view=settings" aria-label="Guest settings">G</a>
               <button className="mobile-menu" aria-label="Open menu" onClick={() => setOverlay("Menu")}><Menu size={18} /></button>
             </div>
           </div>
         </header>
         <div className="column return-bar">
-          <Link href="/" aria-label="Back to homepage"><ArrowLeft size={14} /><span>Home</span></Link>
+          <Link prefetch={false} href="/" aria-label="Back to homepage"><ArrowLeft size={14} /><span>Home</span></Link>
           <span>Sample data</span>
           <button onClick={reset} aria-label="Reset demo"><RotateCcw size={13} /><span>Reset demo</span></button>
-          <Link href="/#waitlist">Early Access <ArrowUpRight size={14} /></Link>
+          <Link prefetch={false} href="/#waitlist">Early Access <ArrowUpRight size={14} /></Link>
         </div>
       </div>
 
       <main id="main" className="column" tabIndex={-1} ref={main}>
         {review && finding ? (
-          <FindingDetail key={finding.id} review={review} finding={finding}
-            initialView={view}
+          <FindingDetail key={screen} review={review} finding={finding}
+            initialView={view} live={Boolean(live)}
             suppressed={suppressed.includes(finding.id)}
             toggle={() => setSuppressed(ids => ids.includes(finding.id)
               ? ids.filter(id => id !== finding.id) : [...ids, finding.id])} />
+        ) : review && live ? (
+          <LiveRun run={review} history={section === "history"} stop={() => update(review, { status: "Stopped", findings: [], summary: "You stopped this scan before it finished." })} />
         ) : review ? (
-          <ReviewDetail key={review.id} review={review} suppressed={suppressed} rename={setOverlay} />
+          <ReviewDetail key={review.id} review={review} suppressed={suppressed} actions={actions} history={section === "history"} />
+        ) : section === "findings" ? (
+          <Findings items={available} suppressed={suppressed} filters={filters} change={setFilters} />
+        ) : section === "history" ? (
+          <History items={items} archived={archived} setArchived={setArchived} restore={item => update(item, { archived: false })} />
+        ) : section === "settings" ? (
+          <Settings value={settings} change={setSettings} />
         ) : (
-          <Reviews items={items} filter={filter} setFilter={setFilter} rename={setOverlay} />
+          <Reviews items={active} suppressed={suppressed} filter={filter} setFilter={setFilter} actions={actions} />
         )}
       </main>
 
@@ -162,14 +225,29 @@ export function Workspace() {
         {overlay && (
           <>
             <div className="dialog-heading">
-              <h2 id="dialog-heading">{typeof overlay === "string" ? overlay : "Rename review"}</h2>
+              <h2 id="dialog-heading">{typeof overlay === "string" ? overlay : editing ? "Rename review" : overlay.name}</h2>
               <button onClick={() => dialog.current?.close()} aria-label="Close"><X size={16} /></button>
             </div>
-            {overlay === "Menu" ? <Navigation /> : overlay === "Search" ? <SearchReviews items={items} /> : (
+            {overlay === "Menu" ? <Navigation current={section} /> : overlay === "Search" ? <SearchReviews items={active} />
+              : overlay === "New review" ? <NewReview settings={settings} start={start} close={() => dialog.current?.close()} />
+              : !editing ? (
+                <div className="row-actions">
+                  <a href={reviewHref(overlay)}>Open review</a>
+                  <button onClick={() => setEditing(true)}>Rename review</button>
+                  {overlay.status !== "Running" && <button onClick={() => start({
+                    branch: overlay.branch, paths: overlay.paths ?? [], timezone: settings.timezone,
+                  }, overlay)}>Run again</button>}
+                  <button onClick={() => {
+                    update(overlay, { archived: !overlay.archived });
+                    dialog.current?.close();
+                    if (review) history.pushState(null, "", "/preview");
+                  }}>{overlay.archived ? "Restore review" : "Archive review"}</button>
+                </div>
+              ) : (
               <form onSubmit={event => {
                 event.preventDefault();
                 const name = String(new FormData(event.currentTarget).get("name")).trim();
-                if (name) setItems(items.map(item => item.id === overlay.id ? { ...item, name } : item));
+                if (name) update(overlay, { name });
                 dialog.current?.close();
               }}>
                 <input aria-label="Review name" name="name" defaultValue={overlay.name} maxLength={80} required />

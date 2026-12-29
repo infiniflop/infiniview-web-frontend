@@ -118,8 +118,8 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.locator("form").count(), 0);
     } else if (route === "/pricing") {
       assert.match(text, /early access/i);
-      assert.deepEqual(await page.locator(".plans h3").allTextContents(), ["Free", "Early Access"]);
-      assert.match(text, /Early Access becomes Free when pricing launches/);
+      assert.deepEqual(await page.locator(".plans h3").allTextContents(), ["Early Access", "Free"]);
+      assert.match(text, /account moves to the Free plan when pricing launches/);
       assert.ok(await page.locator('meta[property="og:image"]').count());
     }
     if (route === "/") {
@@ -357,7 +357,7 @@ test("desktop waitlist focus ring distinguishes invalid email from service error
   for (const [status, error, message] of [
     [400, "invalid_email", "Enter a valid email address."],
     [503, "waitlist_unavailable", "Your email was not saved. The waitlist is unavailable."],
-    [500, "server_error", "Something went wrong. Try again."],
+    [500, "server_error", "We couldn’t confirm your signup. Try again."],
     [429, "rate_limited", "Too many attempts."],
   ]) {
     await field.fill(`test${status}@example.com`);
@@ -476,8 +476,8 @@ test("keyboard navigation, suppression, history and reset stay local to the prev
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
-  { name: "desktop", width: 1440, height: 4060, sliceHeight: 1240, offsets: [0, 940, 1880, 2820] },
-  { name: "mobile", width: 390, height: 5768, sliceHeight: 1588, offsets: [0, 1393, 2787, 4180] },
+  { name: "desktop", width: 1440, height: 4065, sliceHeight: 1240, offsets: [0, 942, 1883, 2825] },
+  { name: "mobile", width: 390, height: 5651, sliceHeight: 1588, offsets: [0, 1354, 2709, 4063] },
 ]) {
   test(`Skylight artboard at ${width}px`, async (t) => {
     const page = await open(t, {
@@ -1163,7 +1163,7 @@ for (const width of [1440, 390]) {
     await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
     await field.fill("preview@example.com");
     const request = page.waitForRequest("**/api/waitlist");
-    await button("Get early access").click();
+    await button("Join the waitlist").click();
     assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com" });
     await page.getByText(/You’re on the list/).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

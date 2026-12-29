@@ -52,10 +52,10 @@ test("the sample exposes calendar evidence and remediation without JavaScript", 
   await assertInView(page.getByText(/Replace the original calendar entry/));
 });
 
-test("Back to findings restores focus on short screens", async (t) => {
+test("Back to review restores focus on short screens", async (t) => {
   const page = await open(t, "/preview?review=reschedule&finding=duplicate", { viewport: { width: 320, height: 480 } });
   await page.waitForLoadState("networkidle");
-  await page.getByRole("link", { name: "Back to findings" }).press("Enter");
+  await page.getByRole("link", { name: "Back to review" }).press("Enter");
   const row = page.getByRole("link", { name: /Open finding Moving/ });
   await assertInView(row);
   assert.ok(await row.evaluate(el => el === document.activeElement));
