@@ -335,12 +335,9 @@
     }
     .toolbar > div + div {
       order: 1;
-      flex-direction: row-reverse;
-      justify-content: space-between;
+      justify-content: flex-start;
       padding: 0 16px 14px;
       background: #f7faf9;
-      gap: 6px;
-      flex-wrap: wrap;
     }
     .toolbar button {
       height: 44px;
@@ -348,19 +345,7 @@
       font-size: 14px;
       letter-spacing: -0.014em;
     }
-    .switch {
-      padding: 0;
-      gap: 0;
-      box-shadow: inset 0 0 0 1px #d4dfdc;
-    }
-    .switch button {
-      height: 44px;
-      background: none;
-      padding-inline: 10px;
-    }
-    .switch button[aria-pressed="true"] {
-      color: var(--good);
-    }
+    .switch,
     .legend,
     .strands,
     .algorithm svg {
@@ -449,13 +434,6 @@
       inset: -10px 0 -11px;
     }
 
-    .pair .algorithm > a {
-      width: 100%;
-      height: 44px;
-    }
-    .map[data-list="true"] .pair {
-      display: block;
-    }
     .format {
       flex-direction: column;
       height: auto;
@@ -491,12 +469,6 @@
     }
     .algorithm code {
       font-size: 11px;
-    }
-    .switch button {
-      padding-inline: 6px;
-    }
-    .switch svg {
-      display: none;
     }
   }
 }

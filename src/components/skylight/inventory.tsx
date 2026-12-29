@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -139,6 +139,15 @@ export function Inventory({ cbom }: { cbom: string }) {
   const [hover, setHover] = useState("");
   const [pinned, setPinned] = useState("");
   const active = hover || pinned;
+
+  useEffect(() => {
+    if (!list) return;
+    const mobile = matchMedia("(max-width: 720px)");
+    const showMap = () => setList(false);
+    mobile.addEventListener("change", showMap);
+    return () => mobile.removeEventListener("change", showMap);
+  }, [list]);
+
   return (
     <div className="inventory relative text-left">
       <div className="toolbar">

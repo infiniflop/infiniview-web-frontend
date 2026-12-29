@@ -504,11 +504,13 @@ for (const width of [1440, 390]) {
       await page.locator(".delta").first().waitFor({ state: "detached" });
     }
     assert.equal(await page.locator(".strands:visible").count(), 2);
-    await button("List").click();
-    assert.equal(await page.locator(".strands:visible").count(), 0);
-    assert.equal(await page.locator(".algorithm a").count(), 4);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    await button("Map").click();
+    if (width === 1440) {
+      await button("List").click();
+      assert.equal(await page.locator(".strands:visible").count(), 0);
+      assert.equal(await page.locator(".algorithm a").count(), 4);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await button("Map").click();
+    }
     for (const row of await page.locator(".algorithm button").all()) {
       await row.hover();
       assert.equal(await page.locator(".target[data-active=true]").count(), 1);
