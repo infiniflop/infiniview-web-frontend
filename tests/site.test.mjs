@@ -1149,6 +1149,39 @@ for (const width of [1440, 390]) {
   });
 }
 
+test("autoplay continues inside the mobile fallback dialog and after it closes", async (t) => {
+  const page = await open(t, { hasTouch: true });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "fullscreenEnabled", { value: false });
+  });
+  const toggle = page.locator(".expand");
+  const dialog = page.getByRole("dialog", { name: "Browser QA replay" });
+  const time = async () => Number(await page.getByRole("slider").inputValue());
+  async function expectProgress() {
+    const start = await time();
+    await page.waitForFunction(
+      (at) => document.querySelector(".scrub input").valueAsNumber >= at + 0.5,
+      start,
+      { timeout: 2000 },
+    );
+    assert.equal(await page.locator(".play").getAttribute("aria-label"), "Pause");
+  }
+
+  for (const height of [664, 844]) {
+    await page.setViewportSize({ width: 390, height });
+    for (const path of ["/", "/preview"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expectProgress();
+      await toggle.tap();
+      await dialog.waitFor();
+      await expectProgress();
+      await toggle.tap();
+      await dialog.waitFor({ state: "detached" });
+      await expectProgress();
+    }
+  }
+});
+
 test("short phones reveal the duplicate without scrolling once the calendar is visible", async (t) => {
   const page = await open(t, { viewport: { width: 390, height: 500 } });
   await page.goto("/", { waitUntil: "networkidle" });

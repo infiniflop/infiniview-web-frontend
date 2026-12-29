@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import {
   ArrowLeftRight,
@@ -55,10 +55,10 @@ const filters = [
 ];
 const time = (t: number) => "00:" + String(Math.floor(t)).padStart(2, "0");
 
-function Calendar({ second, playing }: { second: number; playing: boolean }) {
+function Calendar({ second, playing, ref }: { second: number; playing: boolean; ref: Ref<HTMLDivElement> }) {
   const moved = second >= 3;
   return (
-    <div className="calendar">
+    <div className="calendar" ref={ref}>
       <div className="address">
         <span>
           <ChevronLeft size={15} />
@@ -151,6 +151,8 @@ export function Replay({ sample = false }: { sample?: boolean }) {
   const [tab, setTab] = useState(0);
   const compact = useCompact(820);
   const [muted, setMuted] = useState(true);
+  // The fallback dialog remounts the calendar on both entry and exit.
+  const [calendar, setCalendar] = useState<HTMLDivElement | null>(null);
   const range = useRef<HTMLInputElement>(null);
   const sound = useRef<AudioContext | null>(null);
   const automatic = useRef(true);
@@ -176,7 +178,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
     }
   });
   useEffect(() => {
-    const frame = range.current!.closest(".replay-frame")!;
+    if (!calendar) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let started = false;
     let firstObservation = true;
@@ -208,7 +210,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
     }
     // On phones the event log stacks below the calendar. It can be below
     // the fold even when the meeting itself is already in view.
-    const target = compact ? frame.querySelector(".calendar")! : frame;
+    const target = compact ? calendar : calendar.closest(".replay-frame")!;
     const threshold = 0.6;
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.intersectionRatio >= threshold;
@@ -223,7 +225,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
       reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [clock, compact]);
+  }, [calendar, clock, compact]);
 
   const ended = second === 12;
   useEffect(() => {
@@ -379,7 +381,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
           </span>
         </div>
         <div className="playback flex">
-          <Calendar second={second} playing={playing} />
+          <Calendar ref={setCalendar} second={second} playing={playing} />
           {compact && transport}
           <div className="inspector" data-failed={failed}>
             <strong className="flex items-center gap-[7px]">
