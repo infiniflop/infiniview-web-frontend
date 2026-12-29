@@ -1,160 +1,122 @@
+import { buildInventory } from "@/lib/site/inventory";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, GitPullRequest, Box, ScanLine } from "lucide-react";
-import { Finding } from "@/components/site/review";
-import { Plans, Faq, Closing } from "@/components/site/sections";
+import localFont from "next/font/local";
+import { GeistMono } from "geist/font/mono";
+import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { WaitlistForm } from "@/components/site/waitlist-form";
-import { review, dollars } from "@/lib/site/review";
+import { Mark, Arrow } from "@/components/skylight/brand";
+import { Motion, Menu, FAQ, Context } from "@/components/skylight/context";
+import { Replay } from "@/components/skylight/replay";
+import { Findings } from "@/components/skylight/findings";
+import { Inventory } from "@/components/skylight/inventory";
+import "./skylight.css";
 
-const stages = [
-  {
-    icon: GitPullRequest,
-    title: "Choose a change",
-    body: "Connect a GitHub repository. Open a pull request or start a review from the app.",
-  },
-  {
-    icon: Box,
-    title: "Run the app",
-    body: "Infiniview checks the code and starts a supported web app in an isolated sandbox for runtime testing.",
-  },
-  {
-    icon: ScanLine,
-    title: "Read the evidence",
-    body: "Compare the observed behavior with what you intended. Follow the file reference and verify the fix.",
-  },
-];
+// Use the package's variable face with the text and display metrics in skylight.css.
+const GeistSans = localFont({
+  src: "../../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+  adjustFontFallback: false,
+});
+
+const docs = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.infiniview.dev/";
+
+function Brand() {
+  return (
+    <a className="brand wordmark" href="#main">
+      <Mark />
+      Infiniview
+    </a>
+  );
+}
+const docsLink = (
+  <a href={docs}>
+    Docs <ArrowUpRight size={16} />
+  </a>
+);
+
 export default function Home() {
   return (
-    <main className="wrap" id="main">
-      <section className="hero grid">
-        <div className="intro">
-          <small>Infiniview / Pull request review</small>
-          <h1>Catch what the diff can&apos;t show.</h1>
-          <p>
-            Infiniview reviews your code and runs your web app in a sandbox. See what actually happened
-            before you merge.
+    <main id="main" className={`skylight ${GeistSans.variable} ${GeistMono.variable}`}>
+      <Motion>
+        <section className="sunrise relative text-center">
+          <div className="art" aria-hidden="true" />
+          <header className="wide relative flex items-center justify-between">
+            <Brand />
+            <Menu
+              access={
+                <a className="access" href="#waitlist">
+                  Get early access <Arrow small />
+                </a>
+              }
+            >
+              <a href="#how-it-works">How it works</a>
+              <a href="#post-quantum">Post-quantum</a>
+              <Link href="/pricing">Pricing</Link>
+              {docsLink}
+            </Menu>
+          </header>
+          <h1 className="relative">See the bug happen.</h1>
+          <p className="relative">
+            Infiniview runs every pull request in an isolated sandbox where security, <br />
+            code review, and stress-test agents share live context before you merge.
           </p>
-          <WaitlistForm id="hero" />
-          <Link className="textlink" href="/preview">
-            Explore the sample review <ArrowRight size={16} />
-          </Link>
-        </div>
-        <Finding />
-      </section>
-      <section className="section grid story">
-        <div>
-          <small>Sample / PR #{review.number}</small>
-          <h2>
-            One refund request. <br />
-            Five refunds.
-          </h2>
-          <p>
-            A customer asked for $42 back. The billing page showed one confirmation, but retries left
-            five credits in the ledger.
-          </p>
-        </div>
-        <div className="trace">
-          <strong>{dollars(review.amount)}</strong>
-          <div>
-            {review.entries.map((id) => (
-              <span key={id}>
-                {id} <b>+{dollars(review.amount)}</b>
-              </span>
-            ))}
+          <div className="actions relative flex items-center justify-center">
+            <a className="primary" href="#waitlist">
+              Get early access <Arrow />
+            </a>
+            <Link href="/preview">
+              <CirclePlay size={21} />
+              View sample review
+            </Link>
           </div>
-        </div>
-      </section>
-      <section className="section" id="how-it-works">
-        <small>How it works</small>
-        <h2>From pull request to evidence.</h2>
-        <div className="grid stages">
-          {stages.map(({ icon: Icon, title, body }, i) => (
-            <article key={title}>
-              <small>
-                0{i + 1}
-                <Icon />
-              </small>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-      <section className="grid section inspector" id="findings">
-        <div>
-          <small>Finding inspector</small>
-          <h2>Follow the money.</h2>
-          <p>
-            Start with the refund IDs. Check the impact on the customer’s balance, then see how to keep a
-            retry from creating another credit.
+          <Replay />
+        </section>
+        <Context />
+        <Findings />
+        <section id="post-quantum" className="relative text-center" tabIndex={-1}>
+          <div className="art" aria-hidden="true" />
+          <h2 className="relative">
+            Plan your <span className="whitespace-nowrap">post-quantum</span> migration.
+          </h2>
+          <p className="relative">
+            See where your code uses cryptography. Review migration targets <br />
+            for each call site and export a CycloneDX inventory.
           </p>
-        </div>
-        <Finding initial="Impact" />
-      </section>
-      <section className="grid section" id="arsenal">
-        <h2>What gets reviewed</h2>
-        <div className="answers">
-          <h3>Source and configuration</h3>
-          <p>
-            Code changes, dependencies, exposed secrets and infrastructure configuration, depending on
-            the scanners you enable.
-          </p>
-          <h3>Running application</h3>
-          <p>
-            Runtime checks observe the app’s responses. Interaction tests can follow browser flows and
-            collect evidence of what changed.
-          </p>
-        </div>
-      </section>
-      <section className="section" id="coverage">
-        <small>Coverage &amp; limitations</small>
-        <h2>Check what ran.</h2>
-        <dl>
-          {[
-            ["Confirmed", "A runtime or interaction check captured evidence for this finding."],
-            [
-              "Limited",
-              "Missing configuration, skipped checks or unreachable paths can leave gaps. Static findings alone don’t confirm runtime behavior.",
-            ],
-            [
-              "Blocked",
-              "A repository that can’t serve a supported browser-based web app may be blocked. A blocked review gives no assurance.",
-            ],
-          ].map(([term, text]) => (
-            <div key={term}>
-              <dt>{term}</dt>
-              <dd>{text}</dd>
+          <Inventory cbom={buildInventory()} />
+        </section>
+        <section className="questions bound flex justify-between">
+          <div>
+            <h2>
+              Before you <br />
+              connect GitHub.
+            </h2>
+            <a href={docs}>
+              Read the docs <ArrowUpRight size={17} />
+            </a>
+          </div>
+          <FAQ />
+        </section>
+        <section className="shore relative text-center" id="waitlist" tabIndex={-1}>
+          <div className="art" aria-hidden="true" />
+          <h2 className="relative">See your own code run.</h2>
+          <p className="relative">Join the early access list for Infiniview.</p>
+          <WaitlistForm id="join" skylight />
+          <footer className="wide flex justify-between items-center">
+            <div className="flex items-center gap-[13px]">
+              <Brand /> by Infiniflop Labs
             </div>
-          ))}
-        </dl>
-        <a className="textlink" href="https://docs.infiniview.dev/trust">
-          Read the coverage guide <ArrowUpRight size={16} />
-        </a>
-      </section>
-      <section className="section grid">
-        <div>
-          <small>GitHub + Infiniview</small>
-          <h2>Review where you work.</h2>
-        </div>
-        <div className="answers">
-          <h3>On GitHub</h3>
-          <p>
-            Choose which pull requests trigger a review. Drafts are skipped. Check the result alongside
-            the change.
-          </p>
-          <h3>In the app</h3>
-          <p>Open the review to inspect findings, see coverage gaps and read remediation guidance.</p>
-          <Link className="textlink" href="/preview">
-            Open sample workspace <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
-      <section className="section" id="pricing">
-        <small>Pricing</small>
-        <h2>Start with early access.</h2>
-        <Plans />
-      </section>
-      <Faq />
-      <Closing />
+            <nav aria-label="Footer">
+              <Link href="/preview">Sample review</Link>
+              <Link href="/pricing">Pricing</Link>
+              {docsLink}
+              <a href="mailto:hello@infiniflop.com">
+                Contact <ArrowUpRight size={16} />
+              </a>
+            </nav>
+          </footer>
+        </section>
+      </Motion>
     </main>
   );
 }

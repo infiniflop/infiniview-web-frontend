@@ -1,4 +1,6 @@
 allowBuilds:
+  sharp: true
+  msw: false
   unrs-resolver: false
 minimumReleaseAgeExclude:
   - '@next/env@16.5.2'

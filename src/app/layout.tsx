@@ -7,15 +7,15 @@ import { Navigation } from "@/components/site/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { jsonLd } from "@/lib/site/jsonld";
 import { bootScript } from "@/lib/site/theme";
+import { SITE_URL } from "@/lib/site/url";
 
-const SITE_URL = "https://infiniview.dev";
 const SITE_DESCRIPTION =
   "Review pull requests with Infiniview. See what happened in a running web app, inspect the evidence and decide what to fix.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Infiniview | Catch what the diff can't show.",
+    default: "Infiniview | See the bug happen.",
     template: "%s | Infiniview",
   },
   description: SITE_DESCRIPTION,

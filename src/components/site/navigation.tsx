@@ -6,7 +6,12 @@ import { useEffect, useRef } from "react";
 import { applyTheme, themeKey } from "@/lib/site/theme";
 
 export function Navigation() {
-  const preview = usePathname() === "/preview";
+  const pathname = usePathname();
+  if (pathname === "/") return null;
+  return <SiteNavigation preview={pathname === "/preview"} />;
+}
+
+function SiteNavigation({ preview }: { preview: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const select = useRef<HTMLSelectElement>(null);
   useEffect(() => {
@@ -35,7 +40,7 @@ export function Navigation() {
   const links = (
     <>
       <Link href="/#how-it-works">How it works</Link>
-      <Link href="/#coverage">Coverage</Link>
+      <Link href="/#post-quantum">Post-quantum</Link>
       <Link href="/pricing">Pricing</Link>
       <a href="https://docs.infiniview.dev/">Docs</a>
     </>

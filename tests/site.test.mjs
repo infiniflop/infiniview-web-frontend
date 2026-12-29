@@ -16,7 +16,7 @@ before(
       process.execPath,
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "0"],
       {
-        env: { ...process.env, DATABASE_URL: "", NEXT_TELEMETRY_DISABLED: "1" },
+        env: { ...process.env, DATABASE_URL: "", RESEND_API_KEY: "", NEXT_TELEMETRY_DISABLED: "1" },
         stdio: ["ignore", "pipe", "inherit"],
       },
     );
@@ -56,13 +56,34 @@ async function open(t, options = {}) {
 function copy(text) {
   assert.doesNotMatch(text, /\bready\b|quantum-safe|—|early-access|early bird|beta/i);
 }
+test("robots, sitemap and manifest describe the public launch site", async () => {
+  const robots = await (await fetch(baseURL + "/robots.txt")).text();
+  assert.match(robots, /^User-agent: \*$/im);
+  assert.match(robots, /^Allow: \/$/m);
+  assert.match(robots, /^Disallow: \/api\/$/m);
+  assert.match(robots, /^Sitemap: https:\/\/infiniview\.dev\/sitemap\.xml$/m);
+
+  const sitemap = await (await fetch(baseURL + "/sitemap.xml")).text();
+  assert.deepEqual(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]), [
+    "https://infiniview.dev/",
+    "https://infiniview.dev/pricing",
+    "https://infiniview.dev/preview",
+  ]);
+
+  const manifest = await (await fetch(baseURL + "/manifest.webmanifest")).json();
+  assert.equal(manifest.background_color, "#F7F7F5");
+  assert.equal(manifest.theme_color, "#132B19");
+});
+
 test("rendered copy, metadata and sample are present without JS", async (t) => {
   const page = await open(t, { javaScriptEnabled: false });
   for (const route of [
     "/",
     "/pricing",
     "/preview",
-    ...["evidence", "impact", "remediation"].map((v) => "/preview?finding=duplicate-refunds&view=" + v),
+    ...["evidence", "impact", "remediation"].map(
+      (v) => "/preview?finding=duplicate-refunds&view=" + v,
+    ),
   ]) {
     const response = await page.goto(route);
     assert.equal(response.status(), 200);
@@ -74,21 +95,26 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .all())
       copy(await meta.getAttribute("content"));
     if (route.startsWith("/preview")) {
-      assert.match(text, /acme\/payments-api/);
-      assert.match(await page.locator("meta[name=robots]").getAttribute("content"), /noindex/);
+      assert.match(text, /caliber-pay\/checkout-api/);
+      const robots = await page.locator("meta[name=robots]").getAttribute("content");
+      assert.match(robots, route === "/preview" ? /^index, follow$/ : /noindex/);
+      assert.equal(
+        await page.locator("link[rel=canonical]").getAttribute("href"),
+        "https://infiniview.dev/preview",
+      );
       assert.equal(await page.locator("form").count(), 0);
-    } else {
+    } else if (route === "/pricing") {
       assert.match(text, /early access/i);
       assert.deepEqual(await page.locator(".plans h3").allTextContents(), ["Free", "Early Access"]);
       assert.match(text, /Early Access becomes Free when pricing launches/);
       assert.ok(await page.locator('meta[property="og:image"]').count());
     }
     if (route === "/") {
-      assert.equal(await page.locator("main>section").count(), 10);
-      assert.equal(await page.locator("h1").innerText(), "Catch what the diff can't show.");
-      for (const selector of ["#hero input", ".hero .ledger", ".hero .btn"])
+      assert.equal(await page.locator("main>section").count(), 6);
+      assert.equal(await page.locator("h1").innerText(), "See the bug happen.");
+      assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
+      for (const selector of ["#join input", ".viewer", ".evidence", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
-      assert.match(text, /\$210\.00/);
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -109,13 +135,14 @@ function luminance(hex) {
     .reduce((sum, v, i) => {
       const c = parseInt(v, 16) / 255;
       return (
-        sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+        sum +
+        [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
       );
     }, 0);
 }
 test("pre-paint theme, persistence, system changes and five-surface contrast", async (t) => {
   const page = await open(t);
-  const first = await page.goto("/");
+  const first = await page.goto("/pricing");
   const nonce = first.headers()["content-security-policy"].match(/nonce-([^']+)/)[1];
   assert.equal(
     await page
@@ -149,38 +176,6 @@ test("pre-paint theme, persistence, system changes and five-surface contrast", a
   await page.emulateMedia({ colorScheme: "light" });
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
 });
-test("shared finding, read-only navigation, mobile menu and waitlist feedback", async (t) => {
-  const page = await open(t, { viewport: { width: 390, height: 844 } });
-  await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("header summary").click();
-  await page.keyboard.press("Escape");
-  assert.ok(!(await page.locator("header details").evaluate((el) => el.open)));
-  await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
-  await page.locator("#hero input").fill("participant@example.com");
-  await page.locator("#hero button").click();
-  await page.locator("#hero.done").waitFor();
-  const ledger = await page.locator(".hero .ledger").innerText();
-  await page.locator(".hero .tabs").getByText("Impact").click();
-  await page
-    .locator(".hero .panel")
-    .getByText(/excess credit/)
-    .waitFor();
-  assert.equal(page.url(), baseURL + "/");
-  const mutations = [];
-  page.on("request", (r) => {
-    if (r.method() !== "GET") mutations.push(r.method());
-  });
-  await page.locator(".hero .bottom").click();
-  await page.waitForURL("**/preview?finding=duplicate-refunds&view=impact");
-  await page.reload();
-  await page.getByText(/excess credit/).waitFor();
-  await page.locator(".tabs").getByText("Evidence").click();
-  assert.equal(await page.locator(".ledger").innerText(), ledger);
-  await page.getByText("Evidence timeline").waitFor();
-  await page.locator(".bottom").click();
-  await page.locator(".summary").waitFor();
-  assert.deepEqual(mutations, []);
-});
 test("native form validation reaches the API without a database call", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
@@ -189,6 +184,22 @@ test("native form validation reaches the API without a database call", async () 
   });
   assert.equal(response.status, 400);
   assert.match(await response.text(), /valid email/);
+});
+test("an unconfigured waitlist reports unsaved email for JSON and native forms", async () => {
+  const response = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", origin: baseURL },
+    body: JSON.stringify({ email: "preview@example.com" }),
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { success: false, error: "waitlist_unavailable" });
+  const native = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { origin: baseURL },
+    body: new URLSearchParams({ email: "preview@example.com" }),
+  });
+  assert.equal(native.status, 503);
+  assert.match(await native.text(), /Your email was not saved\. The waitlist is unavailable\./);
 });
 test("native submissions require the site origin", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
@@ -203,13 +214,18 @@ test("social cards render through the TypeScript entry point", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "infiniview-og-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   await mkdir(join(cwd, "src/app/(site)/pricing"), { recursive: true });
-  await promisify(execFile)(process.execPath, [
-    resolve("scripts/render-og.mjs"), "--url", baseURL,
-  ], { cwd });
+  await promisify(execFile)(
+    process.execPath,
+    [resolve("scripts/render-og.mjs"), "--url", baseURL],
+    { cwd },
+  );
   for (const dir of ["src/app", "src/app/(site)/pricing"]) {
     for (const type of ["opengraph", "twitter"]) {
       const file = join(dir, type + "-image");
-      assert.deepEqual(await readFile(join(cwd, file + ".alt.txt")), await readFile(file + ".alt.txt"));
+      assert.deepEqual(
+        await readFile(join(cwd, file + ".alt.txt")),
+        await readFile(file + ".alt.txt"),
+      );
       const { width, height } = await sharp(join(cwd, file + ".jpg")).metadata();
       assert.deepEqual([width, height], [1200, 630]);
     }
@@ -224,13 +240,13 @@ test("waitlist submits the displayed email after autofill without a change event
     emails.push(route.request().postDataJSON().email);
     return route.fulfill({ json: { success: true } });
   });
-  const input = page.locator("#hero input");
+  const input = page.locator("#join input");
   await input.fill("draft@example.com");
   await input.evaluate((el) => {
     el.value = "chosen@example.com";
   });
-  await page.locator("#hero button").click();
-  await page.locator("#hero.done").waitFor();
+  await page.locator("#join button").click();
+  await page.locator("#join.done").waitFor();
   assert.deepEqual(emails, ["chosen@example.com"]);
 });
 
@@ -238,45 +254,102 @@ async function submitPending(page) {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const fetch = window.fetch;
+    window.submissions = 0;
     window.fetch = (url, options) => {
       if (url !== "/api/waitlist") return fetch(url, options);
+      window.submissions++;
       window.waitlistSignal = options.signal;
       return new Promise((resolve, reject) => {
-        window.respond = (status) => resolve(Response.json({ success: status === 200 }, { status }));
+        window.respond = (status) =>
+          resolve(Response.json({ success: status === 200 }, { status }));
         options.signal.addEventListener("abort", () => reject(options.signal.reason));
       });
     };
   });
-  await page.locator("#hero input").fill("participant@example.com");
-  await page.locator("#hero button").click();
+  const input = page.locator("#join input");
+  const submit = page.locator("#join button");
+  await input.fill("participant.with.a.long.address@example.com");
+  const idle = await submit.boundingBox();
+  await submit.click();
+  assert.equal(await submit.innerText(), "Joining…");
+  const busy = await submit.boundingBox();
+  assert.equal(busy.width, idle.width);
+  const pendingWidth = (await input.boundingBox()).width;
+  // A physical second press still arrives on an aria-disabled button.
+  await page.mouse.click(busy.x + busy.width / 2, busy.y + busy.height / 2);
+  assert.equal(await page.evaluate(() => window.submissions), 1);
+  return pendingWidth;
 }
 
 for (const status of [200, 429]) {
   test(`waitlist response (${status}) only moves focus within the active form`, async (t) => {
     const page = await open(t);
     for (const moved of [false, true]) {
-      await submitPending(page);
-      if (moved) await page.locator("#join input").focus();
+      const pendingWidth = await submitPending(page);
+      if (moved)
+        await page.locator("#main").evaluate((el) => {
+          el.tabIndex = -1;
+          el.focus();
+        });
       await page.evaluate((status) => window.respond(status), status);
-      await page.locator(status === 200 ? "#hero.done" : "#hero-msg").filter({
-        hasText: status === 200 ? /on the list/ : /Too many attempts/,
-      }).waitFor();
+      await page
+        .locator(status === 200 ? "#join.done" : "#join-msg")
+        .filter({
+          hasText: status === 200 ? /on the list/ : /Too many attempts/,
+        })
+        .waitFor();
       // Allow the post-render focus work to run before checking the active element.
-      await page.evaluate(() =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
       );
       assert.equal(
         await page.evaluate(() => document.activeElement.id),
-        moved ? "join-email" : status === 200 ? "hero" : "hero-email",
+        moved ? "main" : status === 200 ? "join" : "join-email",
       );
+      if (status === 429)
+        assert.equal((await page.locator("#join input").boundingBox()).width, pendingWidth);
     }
   });
 }
 
+test("desktop waitlist focus ring distinguishes invalid email from service errors", async (t) => {
+  const page = await open(t, { viewport: { width: 1440, height: 900 } });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const field = page.locator("#join-email");
+  const ring = () => page.locator("#join .waitlist").evaluate((el) => getComputedStyle(el).outlineColor);
+  await field.fill("invalid");
+  await field.press("Enter");
+  await page.locator('#join-email[aria-invalid="true"]:focus').waitFor();
+  assert.equal(await ring(), "rgb(163, 61, 40)");
+
+  for (const [status, error, message] of [
+    [400, "invalid_email", "Enter a valid email address."],
+    [503, "waitlist_unavailable", "Your email was not saved. The waitlist is unavailable."],
+    [500, "server_error", "Something went wrong. Try again."],
+    [429, "rate_limited", "Too many attempts."],
+  ]) {
+    await field.fill(`test${status}@example.com`);
+    assert.equal(await ring(), "rgb(25, 126, 112)");
+    await page.evaluate(({ status, error }) => {
+      const fetch = window.fetch;
+      window.fetch = async (url, options) => {
+        if (url !== "/api/waitlist") return fetch(url, options);
+        window.fetch = fetch;
+        return Response.json({ success: false, error }, { status });
+      };
+    }, { status, error });
+    await page.locator("#join button").click();
+    await page.locator('#join-msg[aria-live="polite"]').filter({ hasText: message }).waitFor();
+    assert.equal(await field.getAttribute("aria-describedby"), "join-msg");
+    await page.locator("#join-email:focus").waitFor();
+    assert.equal(await ring(), status === 400 ? "rgb(163, 61, 40)" : "rgb(25, 126, 112)");
+  }
+});
+
 test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
   await submitPending(page);
-  await page.locator(".hero .textlink").click();
+  await page.locator(".actions a[href='/preview']").click();
   await page.locator(".workspace .summary").waitFor();
   await page.waitForFunction(() => window.waitlistSignal.aborted);
   assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
@@ -285,7 +358,10 @@ test("leaving the waitlist cancels the pending request", async (t) => {
 test("waitlist identifies the media type separately from parameters", async () => {
   const native = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
-    headers: { origin: baseURL, "Content-Type": "Application/X-WWW-Form-Urlencoded ; charset=UTF-8" },
+    headers: {
+      origin: baseURL,
+      "Content-Type": "Application/X-WWW-Form-Urlencoded ; charset=UTF-8",
+    },
     body: "email=invalid",
   });
   assert.equal(native.status, 400);
@@ -308,6 +384,34 @@ test("waitlist rejects JSON sequences instead of parsing them as a JSON document
   assert.equal(other.status, 415);
 });
 
+for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
+  test(`Back and Forward restore the landing page and sample review from ${anchor}`, async (t) => {
+    const page = await open(t, { viewport: { width, height: 844 } });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const sample = page.locator('.actions a[href="/preview"]');
+    if (width === 390) {
+      await page.getByRole("button", { name: "Navigation" }).click();
+      await page.getByRole("link", { name: "How it works" }).click();
+      await sample.click();
+    } else {
+      await page.locator(".actions .primary").press("Enter");
+      await sample.press("Enter");
+    }
+    const review = page.getByRole("heading", { name: "Add refunds to the billing page" });
+    await review.waitFor();
+    assert.equal(page.url(), baseURL + "/preview");
+
+    await page.goBack();
+    assert.equal(page.url(), baseURL + "/" + anchor);
+    await page.getByRole("heading", { name: "See the bug happen." }).waitFor();
+    assert.equal(await review.isVisible(), false);
+
+    await page.goForward();
+    assert.equal(page.url(), baseURL + "/preview");
+    await review.waitFor();
+  });
+}
+
 test("keyboard users can continue through preview views after activating a link", async (t) => {
   const page = await open(t);
   await page.goto("/preview?finding=duplicate-refunds&view=evidence", { waitUntil: "networkidle" });
@@ -319,30 +423,421 @@ test("keyboard users can continue through preview views after activating a link"
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
 });
 
-test("mobile navigation stays closed after returning from desktop width", async (t) => {
-  const page = await open(t, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+for (const { name, width, height, sliceHeight, offsets } of [
+  { name: "desktop", width: 1440, height: 4708, sliceHeight: 1240, offsets: [0, 1160, 2320, 3468] },
+  { name: "mobile", width: 390, height: 6112, sliceHeight: 1588, offsets: [0, 1508, 3016, 4524] },
+]) {
+  test(`Skylight artboard at ${width}px`, async (t) => {
+    const page = await open(t, {
+      viewport: { width, height: width === 390 ? 844 : 1000 },
+      reducedMotion: "reduce",
+    });
+    await page.addInitScript(() => {
+      window.shifts = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries())
+          if (!entry.hadRecentInput) window.shifts += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    // Give the fallback fonts a real first paint before allowing the swap.
+    await page.route(/\.woff2$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => window.shifts), 0);
+    assert.equal(await page.locator("main").evaluate((el) => el.offsetHeight), height);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.equal(
+      await page
+        .locator(".art")
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::before").animationName),
+      "none",
+    );
+    if (width === 390) {
+      assert.deepEqual(
+        await page
+          .locator(".days span:visible")
+          .allInnerTexts()
+          .then((days) => days.map((day) => day.replace(/\s+/g, " "))),
+        ["UTC", "Tue 15", "Wed 16"],
+      );
+      assert.deepEqual(
+        await page
+          .locator("#join input, #join button")
+          .evaluateAll((els) => els.map((el) => el.offsetWidth)),
+        [350, 350],
+      );
+    }
+    const output = process.env.SKYLIGHT_SCREENSHOTS;
+    if (!output) return;
+    await mkdir(output, { recursive: true });
+    const full = await page.screenshot({
+      path: join(output, `${name}-${width}-full.png`),
+      fullPage: true,
+    });
+
+    for (const [i, top] of offsets.entries()) {
+      await sharp(full)
+        .extract({ left: 0, top, width, height: sliceHeight })
+        .png()
+        .toFile(join(output, `${name}-slice-${i + 1}.png`));
+    }
+  });
+}
+
+test("mobile menu dismisses on outside tap, Escape, resize and navigation", async (t) => {
+  const page = await open(t, {
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+    hasTouch: true,
+  });
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("header summary").click();
-  const menu = page.locator("header details nav");
-  await menu.waitFor();
-  assert.equal(await menu.evaluate((el) => getComputedStyle(el).animationName), "none");
-  await page.setViewportSize({ width: 1024, height: 844 });
-  await page.locator(".bar > nav").waitFor();
-  await page.locator("header details[open]").waitFor({ state: "detached" });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("header summary").waitFor();
+  const menu = page.locator("header nav"),
+    toggle = page.getByRole("button", { name: "Navigation" });
+  const header = page.locator(".sunrise header");
+  const top = (await header.boundingBox()).y;
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".skip:focus").count(), 1);
+  assert.equal((await header.boundingBox()).y, top);
+  await page.locator(".access").focus();
+  await page.keyboard.press("Tab");
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
+  await toggle.tap();
+  await page.touchscreen.tap(18, 245);
   assert.equal(await menu.isVisible(), false);
+  await toggle.click();
+  await menu.waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await menu.isVisible(), false);
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
+  await toggle.click();
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await page.locator("header nav[data-open=false]").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await menu.isVisible(), false);
+  await toggle.click();
+  await menu.getByText("Post-quantum").click();
+  await page.waitForURL("**/#post-quantum");
+  assert.equal(await menu.isVisible(), false);
+  await page.goBack();
+  await page.locator(".menu button:focus").waitFor();
+  await page.locator(".access").press("Enter");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator("#join-email:focus").count(), 1);
+  await page.goBack();
+  await page.locator(".access:focus").waitFor();
+  await page.goForward();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator("#join-email:focus").count(), 1);
 });
 
-test("browser Back dismisses an open mobile menu on the destination page", async (t) => {
-  const page = await open(t, { viewport: { width: 390, height: 844 } });
+test("a blocked replay output can be retried and a late connection respects Mute", async (t) => {
+  const page = await open(t);
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("header .btn").click();
-  await page.locator(".workspace .summary").waitFor();
-  await page.locator("header summary").click();
-  const menu = page.locator("header details nav");
-  await menu.waitFor();
-  await page.goBack();
-  await page.locator("#hero input").waitFor();
-  assert.equal(await menu.isVisible(), false);
+  await page.evaluate(() => {
+    AudioContext.prototype.setSinkId = function () {
+      window.output = Promise.withResolvers();
+      return window.output.promise;
+    };
+  });
+  const unmute = page.getByRole("button", { name: "Unmute", exact: true });
+  const mute = page.getByRole("button", { name: "Mute", exact: true });
+  await unmute.click();
+  assert.ok(await mute.isVisible());
+  await page.evaluate(() => window.output.reject(new DOMException("Blocked", "NotAllowedError")));
+  await unmute.waitFor();
+  await unmute.click();
+  await mute.click();
+  await page.evaluate(() => window.output.resolve());
+  await page.getByRole("button", { name: "Network", exact: true }).click();
+  assert.ok(await unmute.isVisible());
 });
+
+async function switchRow(row) {
+  await row.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const before = await row.boundingBox();
+  await row.click();
+  const after = await row.boundingBox();
+  assert.ok(Math.abs(after.y - before.y) < 1, "the activated heading moved under the pointer");
+}
+
+for (const width of [1440, 390]) {
+  test(`Replay clock, trace filters and calendar agree at ${width}px`, async (t) => {
+    const page = await open(t, { viewport: { width, height: 844 }, hasTouch: width === 390 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const range = page.getByRole("slider");
+    const times = page.locator(".timeline code");
+    const meetings = page.getByText("Design sync", { exact: true });
+    const bracket = page.getByText("Duplicate ×2");
+    assert.equal(await meetings.count(), 2);
+    const box = await range.boundingBox();
+    await range.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    assert.equal(await range.inputValue(), "6");
+    assert.deepEqual(await times.allInnerTexts(), ["00:06", "00:12"]);
+    await range.press("Home");
+    assert.equal(await meetings.count(), 1);
+    assert.ok(!(await bracket.isVisible()));
+    if (width === 390) await button("Full screen").tap();
+    await button("Next event").click();
+    assert.equal(await range.inputValue(), "3");
+    assert.equal(await times.first().innerText(), "00:03");
+    assert.equal(await page.locator(".moving-slot").evaluate((el) => el.getAnimations().length), 0);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.querySelector(".sync").getBoundingClientRect().left >
+          document.querySelector(".lanes>div:nth-child(4)").getBoundingClientRect().left,
+      ),
+    );
+    await button("Network").click();
+    await page.getByText("PATCH /events/42").click();
+    assert.equal(await range.inputValue(), "5");
+    assert.equal(await meetings.count(), 2);
+    await button("Next event").click();
+    assert.deepEqual(await times.allInnerTexts(), ["00:07", "00:12"]);
+    assert.match(await page.locator('.events [aria-current="true"]').innerText(), /week=38/);
+    await button("Terminal").click();
+    assert.equal(await page.getByText("PATCH /events/42").count(), 0);
+    await page.getByText("Expected 1 meeting, found 2").click();
+    await bracket.waitFor();
+    await button("Previous event").click();
+    assert.equal(await range.inputValue(), "3");
+    await button("Next event").click();
+    assert.equal(await range.inputValue(), "8");
+    await button("All events").click();
+    await button("Unmute").click();
+    await button("Mute").click();
+    await button("Previous event").click();
+    assert.equal(await range.inputValue(), "5");
+    const rail = await range.boundingBox();
+    const speedButton = button("Playback speed");
+    for (const speed of ["1.5×", "2×", "1×"]) {
+      if (speed === "1.5×") await speedButton.press("Enter");
+      else await speedButton.click();
+      assert.equal(await speedButton.innerText(), speed);
+      assert.ok(
+        await speedButton.evaluate((button) => {
+          const label = document.createRange();
+          label.selectNodeContents(button.querySelector("code"));
+          const text = label.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          return text.left >= box.left && text.right <= box.right;
+        }),
+        "the speed label must fit inside the keyboard focus ring",
+      );
+      const next = await range.boundingBox();
+      assert.deepEqual([next.x, next.width], [rail.x, rail.width]);
+    }
+    if (width === 1440) await button("Full screen").first().click();
+    await button("Exit full screen").first().click();
+    await button("Play").click();
+    await page.waitForFunction(() => document.querySelector(".timeline b").textContent === "00:06");
+    await button("Pause").click();
+    await range.press("End");
+    assert.equal(await range.inputValue(), "12");
+    await button("Play").click();
+    assert.equal(await page.locator(".moving-slot").evaluate((el) => el.getAnimations().length), 0);
+    await button("Pause").click();
+    assert.ok(Number(await range.inputValue()) < 3);
+  });
+
+  test(`Expanded replay contains focus and follows the findings link at ${width}px`, async (t) => {
+    const page = await open(t, { viewport: { width, height: 844 } });
+    await page.goto("/", { waitUntil: "networkidle" });
+    // Exercise the modal fallback independently of the browser's Fullscreen API.
+    if (width === 390) {
+      await page.evaluate(() => {
+        Object.defineProperty(document, "fullscreenEnabled", { value: false });
+      });
+    }
+    const opener = page.locator(".transport .expand");
+    const expanded = page.locator('.viewer[data-expanded="true"]');
+    await opener.click();
+    await expanded.waitFor();
+    if (width === 390) await page.getByRole("dialog", { name: "Browser QA replay" }).waitFor();
+    const last = expanded.locator(":is(button, a, input):visible").last();
+    await last.focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await expanded.locator(":focus").count(), 1);
+    await page.keyboard.press("Shift+Tab");
+    assert.ok(await last.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press("Escape");
+    await expanded.waitFor({ state: "detached" });
+    assert.ok(await opener.evaluate((el) => el === document.activeElement));
+    const y = await page.evaluate(() => scrollY);
+    await opener.click();
+    await expanded.getByRole("link", { name: "Meeting appears twice" }).press("Enter");
+    await page.waitForURL("**/#findings");
+    await expanded.waitFor({ state: "detached" });
+    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator("#findings a:focus").count(), 1);
+    // A second visit should work even though the fragment hasn't changed.
+    await opener.click();
+    await expanded.getByRole("link", { name: "Meeting appears twice" }).click();
+    await expanded.waitFor({ state: "detached" });
+    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.goBack();
+    await page.waitForFunction((top) => scrollY === top, y);
+    assert.equal(await expanded.count(), 0);
+    await page.locator(".inspector a:focus").waitFor();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(".filters button:first-child:focus").count(), 1);
+  });
+
+  test(`Shared context, findings, inventory and signup at ${width}px`, async (t) => {
+    const page = await open(t, {
+      viewport: { width, height: 900 },
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const rows = page.locator(".agents button");
+    for (const row of await rows.all()) {
+      await switchRow(row);
+      assert.equal(await row.getAttribute("aria-pressed"), "true");
+      await row.locator(".handoff").waitFor();
+    }
+    const findings = page.locator(".finding-toggle");
+    for (const [i, request] of [
+      "GET /api/drafts/drf_94a2",
+      "POST /api/cart/coupon",
+      "GET /api/profile/cover",
+    ].entries()) {
+      const row = findings.nth(i);
+      if (i) await switchRow(row);
+      assert.equal(await row.getAttribute("aria-expanded"), "true");
+      assert.equal(await page.locator(".evidence").count(), 1);
+      const evidence = await page.locator(".evidence").boundingBox();
+      if (i < 2) {
+        const next = await findings.nth(i + 1).boundingBox();
+        assert.ok(evidence.y + evidence.height <= next.y, "evidence overlaps the next finding");
+      }
+      assert.equal(await page.locator(".delta").count(), 2);
+      const bodies = await page.locator(".delta div + div code:visible").allInnerTexts();
+      assert.equal(bodies.length, 2);
+      assert.notDeepEqual(JSON.parse(bodies[0]), JSON.parse(bodies[1]));
+      const copy = button("Copy request");
+      await copy.scrollIntoViewIfNeeded();
+      const bounds = await copy.boundingBox();
+      if (i === 1) await copy.press("Enter");
+      else await copy.click();
+      const confirmation = page.getByText("Copied", { exact: true });
+      await confirmation.waitFor();
+      const label = await confirmation.boundingBox();
+      assert.ok(label.x + label.width < bounds.x, "copy status crosses the focus ring");
+      assert.deepEqual(await copy.boundingBox(), bounds);
+      assert.ok(
+        (await page.evaluate(() => navigator.clipboard.readText())).startsWith(
+          request + " HTTP/1.1",
+        ),
+      );
+    }
+    const lastFinding = findings.last();
+    await lastFinding.click();
+    await page.locator(".delta").first().waitFor({ state: "detached" });
+    // Scrolling up can leave the focused disclosure below the viewport.
+    await page.evaluate(() => scrollBy({ top: -innerHeight, behavior: "instant" }));
+    await page.keyboard.press("Enter");
+    assert.equal(await lastFinding.getAttribute("aria-expanded"), "true");
+    assert.ok(
+      await lastFinding.evaluate((row) => {
+        const { top, bottom } = row.getBoundingClientRect();
+        return row === document.activeElement && top >= 0 && bottom <= innerHeight;
+      }),
+      "keyboard activation left the selected finding offscreen",
+    );
+    assert.equal(await page.locator(".strands:visible").count(), 2);
+    if (width === 1440) {
+      await button("List").click();
+      assert.equal(await page.locator(".strands:visible").count(), 0);
+      assert.equal(await page.locator(".algorithm a").count(), 4);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await button("Map").click();
+    }
+    for (const row of await page.locator(".algorithm button").all()) {
+      await row.hover();
+      assert.equal(await page.locator(".target[data-active=true]").count(), 1);
+    }
+    for (const [i, name] of ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"].entries()) {
+      // The four curves in a bundle share a wide pointer target near their source.
+      const svg = page.locator(".strands:visible").nth(Math.floor(i / 2));
+      await svg.hover({
+        position: width === 390 ? { x: 54, y: i % 2 ? 90 : 31 } : { x: 35, y: i % 2 ? 119 : 41 },
+      });
+      await page
+        .locator('.algorithm button[data-active="true"]')
+        .filter({ hasText: name })
+        .waitFor();
+    }
+    const exportButton = button("Export CBOM");
+    await exportButton.click();
+    const dialog = page.locator('dialog[aria-label="CBOM preview"]');
+    const content = dialog.locator("pre");
+    const preview = await content.textContent();
+    const scroll = await page.evaluate(() => scrollY);
+    await page.keyboard.press("Tab");
+    assert.ok(await content.evaluate((el) => el === document.activeElement));
+    await content.press("End");
+    await page.waitForFunction(() => document.querySelector("dialog pre").scrollTop > 0);
+    await page.mouse.move(4, 4);
+    await page.mouse.wheel(0, 640);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(await exportButton.evaluate((el) => el === document.activeElement));
+    await exportButton.click();
+    assert.equal(await content.evaluate((el) => el.scrollTop), 0);
+    const download = page.waitForEvent("download");
+    await dialog.getByText("Download cbom.json").click();
+    const file = await download;
+    assert.equal(file.suggestedFilename(), "cbom.json");
+    assert.equal(await readFile(await file.path(), "utf8"), preview);
+    const bom = JSON.parse(preview);
+    assert.equal(bom.specVersion, "1.7");
+    assert.deepEqual(
+      bom.components.map((x) => x.name),
+      ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"],
+    );
+    if (width === 390) {
+      await page.setViewportSize({ width: 768, height: 900 });
+      await page.locator(".toolbar .inventory-controls").waitFor();
+      assert.equal(await content.textContent(), preview);
+    }
+    await page.keyboard.press("Escape");
+    // The native close event returns focus to the replacement trigger after resize.
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(await exportButton.evaluate((el) => el === document.activeElement));
+    if (width === 390) await page.setViewportSize({ width, height: 900 });
+    for (const row of await page.locator(".faq button").all()) {
+      const wasOpen = (await row.getAttribute("aria-expanded")) === "true";
+      await switchRow(row);
+      assert.equal(await row.getAttribute("aria-expanded"), String(!wasOpen));
+      assert.equal(await page.locator(".faq p").count(), wasOpen ? 0 : 1);
+      if (!wasOpen) {
+        const question = await row.boundingBox();
+        const answer = await page.locator(".faq button[aria-expanded=true] + p").boundingBox();
+        assert.ok(question.y + question.height <= answer.y, "the focus ring crosses the answer");
+      }
+    }
+    const field = page.getByLabel("Work email");
+    await field.fill("invalid");
+    await field.press("Enter");
+    await page.getByText("Enter a valid email address.").waitFor();
+    assert.ok(await field.evaluate((el) => el === document.activeElement));
+    await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
+    await field.fill("preview@example.com");
+    const request = page.waitForRequest("**/api/waitlist");
+    await button("Get early access").click();
+    assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com" });
+    await page.getByText(/You’re on the list/).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  });
+}

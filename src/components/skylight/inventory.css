@@ -1,0 +1,494 @@
+@scope (.skylight) {
+  #post-quantum {
+    padding: 54px 0 62px;
+    background: linear-gradient(in oklab, #fcfdfb, #edf8fa 17%, #d4eff9 48%, #e1f6ed 79%, #fcfdfb);
+  }
+  #post-quantum .art {
+    inset: -80px -6px auto;
+    height: 949px;
+    background: radial-gradient(
+      ellipse 56% 36% at 50% 59% in oklab,
+      #f2ffcb,
+      #e5fbe6a6 58%,
+      #defaee00
+    );
+    filter: blur(0.85px);
+  }
+  #post-quantum .art:before {
+    height: 900px;
+    background-image: url(/skylight/ice.svg);
+    animation-duration: 14s;
+  }
+  #post-quantum h2 {
+    line-height: 1.0625;
+    margin-bottom: 23px;
+  }
+  .inventory {
+    background: white;
+    width: min(1064px, 92%);
+    margin: 40px auto 0;
+    border: 1px solid #cadeda;
+    border-radius: 16px;
+    overflow: clip;
+  }
+  .toolbar,
+  .toolbar > div,
+  .inventory-controls,
+  .inventory-controls button,
+  .switch,
+  .format,
+  .format code,
+  .algorithm button,
+  .pair,
+  .algorithm,
+  .legend {
+    display: flex;
+    align-items: center;
+  }
+  .toolbar,
+  .format {
+    padding-inline: 32px;
+    justify-content: space-between;
+  }
+  .toolbar {
+    height: 74px;
+    border-bottom: 1px solid var(--rule);
+    letter-spacing: -0.032em;
+    font-size: 19px;
+  }
+  .toolbar > div {
+    gap: 14px;
+  }
+  .toolbar .inventory-controls {
+    gap: 16px;
+  }
+  .toolbar > div > span {
+    font-size: 14px;
+    color: #455653;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    padding-left: 15px;
+    border-left: 1px solid #d9e3df;
+  }
+  .toolbar > div > svg,
+  .algorithm svg {
+    color: #226765;
+  }
+  .inventory-controls button {
+    height: 36px;
+    padding-inline: 13px;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    border: 1px solid #d4dfdc;
+    border-radius: 8px;
+  }
+  .switch {
+    padding: 3px;
+    background: #eef2f1;
+    border-radius: 10px;
+    gap: 3px;
+  }
+  .switch button {
+    position: relative;
+    isolation: isolate;
+    gap: 6px;
+    padding-inline: 11px;
+    border: none;
+    height: 29px;
+    color: var(--quiet);
+  }
+  .switch button[aria-pressed="true"] {
+    color: var(--ink);
+  }
+  .switch span {
+    position: absolute;
+    inset: 0;
+    background: white;
+    box-shadow: 0 1px 3px #1837331a;
+    border-radius: 7px;
+    z-index: -1;
+  }
+  .map {
+    padding: 24px 32px 18px;
+    font-size: 14px;
+    color: var(--copy);
+  }
+  .legend {
+    padding-bottom: 14px;
+    font-weight: 500;
+    color: var(--quiet);
+    line-height: 18px;
+    letter-spacing: -0.01em;
+  }
+  .legend span:first-child {
+    width: 246px;
+  }
+  .legend span:nth-child(2) {
+    width: 68px;
+    text-align: center;
+  }
+  .legend span:last-child,
+  .target {
+    width: 222px;
+    flex: none;
+    margin-left: auto;
+  }
+  .pair + .pair,
+  .map[data-list="true"] .algorithm + .algorithm {
+    border-top: 1px solid var(--rule);
+  }
+  .pair {
+    height: 160px;
+  }
+  .algorithm button {
+    width: 337px;
+    height: 80px;
+    gap: 12px;
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    border-radius: 10px;
+  }
+  .algorithm code {
+    display: block;
+    font: 400 13px/20px var(--mono);
+    margin-top: 3px;
+    color: #445459;
+  }
+  .algorithm strong {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--copy);
+    margin-left: auto;
+    width: 68px;
+    text-align: center;
+    margin-right: 23px;
+  }
+  .strands {
+    height: 160px;
+    min-width: 0;
+    flex: 1;
+  }
+  .strands g {
+    transition: opacity 120ms cubic-bezier(.23, 1, .32, 1);
+  }
+  .pair a {
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: -0.025em;
+    line-height: 25px;
+    color: var(--ink);
+    gap: 8px;
+  }
+  .pair a span {
+    color: #435955;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .target a {
+    display: flex;
+    margin-bottom: 4px;
+  }
+  .algorithm button[data-active="true"],
+  .target[data-active="true"] a {
+    color: var(--good);
+  }
+  .algorithm button[data-active="true"] {
+    background: #eef9f5;
+  }
+  .map[data-list="true"] .pair > div {
+    width: 100%;
+  }
+  .algorithm > a {
+    margin-left: auto;
+    width: 222px;
+  }
+  .format {
+    height: 56px;
+    background: #f7faf9;
+    border-top: 1px solid var(--rule);
+    color: #394146;
+  }
+  .format code {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .format code span,
+  .inventory dialog b span {
+    color: #58636a;
+    font-weight: 450;
+  }
+  .format code span {
+    margin-left: 3px;
+  }
+  .inventory dialog b {
+    display: flex;
+    gap: 10px;
+  }
+  .inventory dialog {
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    padding: 0;
+    color: var(--ink);
+    width: min(540px, 94%);
+    font-size: 19px;
+    letter-spacing: -0.02em;
+    overscroll-behavior: contain;
+  }
+  .inventory dialog::backdrop {
+    touch-action: none;
+    background: #0d272c70;
+  }
+  .inventory dialog > div {
+    padding: 20px;
+  }
+  .inventory dialog pre {
+    max-height: 50dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-size: 13px;
+    padding: 14px;
+    background: #f3f8f6;
+    border-radius: 8px;
+  }
+  .inventory dialog a {
+    font-size: 15px;
+  }
+  @media (max-width: 910px) {
+    .toolbar > div > span {
+      display: none;
+    }
+    .map,
+    .format,
+    .toolbar {
+      padding-inline: 18px;
+    }
+    .algorithm button {
+      width: 270px;
+    }
+    .algorithm strong {
+      margin-right: 0;
+      width: 30px;
+    }
+    .legend span:first-child {
+      width: 220px;
+    }
+    .legend span:last-child,
+    .target,
+    .algorithm > a {
+      width: 190px;
+    }
+  }
+  .strands.compact {
+    display: none;
+  }
+  @media (max-width: 720px) {
+    .inventory dialog {
+      font-size: 16px;
+    }
+    #post-quantum {
+      padding: 63px 0 72px;
+    }
+    #post-quantum h2 {
+      font-size: 42px;
+      line-height: 43px;
+      letter-spacing: -0.05em;
+      margin-bottom: 18px;
+    }
+    #post-quantum .art {
+      inset: 96px 0 auto;
+      height: 700px;
+      background: radial-gradient(
+        ellipse 72% 46% at 50% 59% in oklab,
+        #f2ffcb,
+        #e5fbe6a6 58%,
+        #defaee00
+      );
+    }
+    /* Align the two outer banks of the desktop artwork independently. */
+    #post-quantum .art:before {
+      height: 694px;
+      background-image: url(/skylight/ice.svg), url(/skylight/ice.svg);
+      background-position:
+        left -4px top,
+        right -4px top;
+      background-size: 1120px 694px;
+    }
+    .inventory {
+      width: calc(100% - 40px);
+      margin-top: 64px;
+      display: flex;
+      flex-direction: column;
+      border-color: #cadbd5;
+      letter-spacing: -0.014em;
+    }
+    .toolbar {
+      display: contents;
+    }
+    .toolbar > div:first-child {
+      flex-wrap: wrap;
+      gap: 5px 9px;
+      padding: 20px 16px 18px;
+      font-size: 19px;
+      line-height: 25px;
+      letter-spacing: -0.014em;
+    }
+    .toolbar > div > svg {
+      width: 20px;
+      height: 20px;
+    }
+    .toolbar > div > span {
+      display: block;
+      width: 100%;
+      border: 0;
+      padding-left: 29px;
+      line-height: 20px;
+      font-weight: 450;
+      letter-spacing: -0.014em;
+    }
+    .inventory-controls {
+      order: 1;
+      justify-content: flex-start;
+      padding: 0 16px 14px;
+      background: #f7faf9;
+    }
+    .inventory-controls button {
+      height: 44px;
+      background: white;
+      font-size: 14px;
+      letter-spacing: -0.014em;
+    }
+    .switch,
+    .legend,
+    .strands,
+    .algorithm svg {
+      display: none;
+    }
+    .map {
+      padding: 0;
+    }
+    .pair {
+      height: auto;
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr);
+      gap: 0 12px;
+      padding: 9px 16px;
+      border-top: 1px solid var(--rule);
+    }
+    .strands.compact {
+      display: block;
+      grid-area: 1/1/3/2;
+      align-self: start;
+      width: 60px;
+      height: 190px;
+    }
+    .pair > div:first-child {
+      padding-top: 2px;
+    }
+    .algorithm {
+      position: relative;
+      flex-wrap: wrap;
+    }
+    .algorithm button {
+      width: 100%;
+      height: 59px;
+      font-size: 16px;
+      font-weight: 550;
+      letter-spacing: -0.014em;
+    }
+    .algorithm strong {
+      position: absolute;
+      right: 0;
+      top: 10px;
+      width: auto;
+      font-size: 13px;
+      line-height: 20px;
+      font-weight: 450;
+      color: var(--quiet);
+    }
+    .algorithm strong:after {
+      content: " call sites";
+    }
+    .algorithm code {
+      font-size: 12px;
+      line-height: 18px;
+      letter-spacing: 0;
+      margin-top: 2px;
+    }
+    .target {
+      width: 100%;
+      height: 74px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 20px;
+      font-weight: 450;
+    }
+    .pair a {
+      margin: 0 0 2px;
+      gap: 8px;
+      color: var(--good);
+      position: relative;
+      font-size: 17px;
+      line-height: 23px;
+      letter-spacing: -0.014em;
+    }
+    .pair a span {
+      font-size: 14px;
+      color: #58636a;
+    }
+    .pair a svg {
+      width: 14px;
+      height: 14px;
+    }
+    .target a:after {
+      content: "";
+      position: absolute;
+      inset: -10px 0 -11px;
+    }
+
+    .format {
+      flex-direction: column;
+      height: auto;
+      padding: 14px 16px 12px;
+      align-items: start;
+      gap: 4px;
+    }
+    .format code {
+      font-size: 12px;
+      line-height: 18px;
+      font-weight: 550;
+      letter-spacing: 0;
+      gap: 8px;
+    }
+    .format code span {
+      margin-left: 2px;
+    }
+    .format svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+  @media (max-width: 375px) {
+    #post-quantum h2 {
+      font-size: 36px;
+    }
+    .toolbar > div:first-child {
+      font-size: 17px;
+    }
+    .pair {
+      padding-inline: 10px;
+      column-gap: 4px;
+    }
+    .algorithm strong:after {
+      content: " calls";
+    }
+    .algorithm code {
+      font-size: 11px;
+    }
+  }
+}

@@ -1,10 +1,21 @@
 import { neon } from "@neondatabase/serverless";
-import { EMAIL_RE } from "@/lib/site/email";
+import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 
 // Neon HTTP driver works on the default Node.js (Fluid Compute) runtime.
 // Prefer co-locating the Vercel project/function region with the Neon DB (e.g. iad1).
 
 const MAX_BODY_BYTES = 2048;
+
+function resolveResendFrom(raw?: string): string {
+  // Check before trimming so even leading or trailing control characters are rejected.
+  if (raw && !/\p{Cc}/u.test(raw)) {
+    const sender = raw.trim();
+    const email = sender.match(/^[^<>]+ <([^<>]+)>$/)?.[1] ?? sender;
+    if (!/[<>,;]/.test(email) && EMAIL_RE.test(email)) return sender;
+  }
+  console.warn("Missing or invalid RESEND_FROM_EMAIL. Using the default waitlist sender.");
+  return "Infiniview <updates@sys.infiniview.dev>";
+}
 
 // Best-effort abuse brake. State lives per warm function instance, so this blunts a single client
 // hammering the endpoint but is NOT a durable limit: sustained abuse needs edge rate limiting
@@ -81,7 +92,9 @@ export async function POST(request: Request) {
     ? "You’re on the early access list. We’ll be in touch."
     : result.status === 400
       ? "Enter a valid email address."
-      : "We couldn’t add you to the waitlist. Please try again later.";
+      : result.status === 503
+        ? WAITLIST_UNAVAILABLE
+        : "We couldn’t add you to the waitlist. Please try again later.";
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/#waitlist">Back to Infiniview</a></main></html>`,
     {
@@ -125,23 +138,43 @@ async function register(request: Request, format: "form" | "json" | null) {
       return fail("invalid_email", 400);
     }
 
-    const sql = neon(process.env.DATABASE_URL!);
+    if (!process.env.DATABASE_URL) {
+      return fail("waitlist_unavailable", 503);
+    }
+    const sql = neon(process.env.DATABASE_URL);
+    await sql`CREATE TABLE IF NOT EXISTS waitlist (
+      email text PRIMARY KEY,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`;
+    const inserted = await sql`
+      INSERT INTO waitlist (email) VALUES (${email})
+      ON CONFLICT DO NOTHING RETURNING email
+    `;
+    if (!inserted.length) {
+      return Response.json({ success: true, message: "already_registered" });
+    }
 
-    try {
-      await sql`INSERT INTO waitlist (email) VALUES (${email})`;
-    } catch (err: unknown) {
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        "code" in err &&
-        (err as { code: string }).code === "23505"
-      ) {
-        return Response.json({
-          success: true,
-          message: "already_registered",
+    // A confirmation failure must not undo a successful registration.
+    if (process.env.RESEND_API_KEY) {
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(4000),
+          body: JSON.stringify({
+            from: resolveResendFrom(process.env.RESEND_FROM_EMAIL),
+            to: [email],
+            subject: "You’re on the Infiniview early access list",
+            text: "Thanks for joining. We’ll email you when your invitation is ready.",
+          }),
         });
+        if (!response.ok) console.warn("Waitlist confirmation failed", response.status);
+      } catch {
+        console.warn("Waitlist confirmation unavailable");
       }
-      throw err;
     }
 
     return Response.json({ success: true });

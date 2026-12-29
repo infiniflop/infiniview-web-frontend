@@ -3,3 +3,5 @@
  * Dots inside a quoted mailbox name are literal. Delivery is the real validation.
  */
 export const EMAIL_RE = /^(?:"[^\s@]+"|[^\s@.]+(?:\.[^\s@.]+)*)@[^\s@.]+(?:\.[^\s@.]+)+$/;
+
+export const WAITLIST_UNAVAILABLE = "Your email was not saved. The waitlist is unavailable.";

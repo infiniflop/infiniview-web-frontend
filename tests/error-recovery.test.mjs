@@ -20,9 +20,9 @@ after(async () => {
   await app.close();
 });
 
-// Trigger a server error in the home page's refund formatting or the root layout's JSON-LD.
+// Trigger a server error in the home page's inventory export or the root layout's JSON-LD.
 for (const [boundary, target, method, shouldFail] of [
-  ["page", Number.prototype, "toFixed", (amount, digits) => amount === 42 && digits === 2],
+  ["page", JSON, "stringify", (_, data) => data?.bomFormat === "CycloneDX"],
   ["root layout", JSON, "stringify", (_, data) => data?.["@context"] === "https://schema.org"],
 ]) {
   test(`Try again recovers from a transient ${boundary} server error`, async (t) => {
@@ -38,6 +38,6 @@ for (const [boundary, target, method, shouldFail] of [
     const message = boundary === "page" ? /page hit an unexpected error/ : /Something went wrong/;
     const fallback = page.getByRole("main").filter({ hasText: message });
     await fallback.getByRole("button", { name: "Try again" }).click({ timeout: 5000 });
-    await page.getByRole("heading", { name: /Catch what the diff/ }).waitFor({ timeout: 5000 });
+    await page.getByRole("heading", { name: /See the bug happen/ }).waitFor({ timeout: 5000 });
   });
 }

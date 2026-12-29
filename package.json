@@ -3,6 +3,7 @@
   "name": "@infiniview/landing",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": "26.x"
   },
@@ -23,7 +24,9 @@
     "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "geist": "^1.10.0",
     "lucide-react": "^1.61.0",
+    "motion": "^15.0.3",
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -42,13 +45,5 @@
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
-  },
-  "pnpm": {
-    "ignoredBuiltDependencies": [
-      "msw"
-    ],
-    "onlyBuiltDependencies": [
-      "sharp"
-    ]
   }
 }
