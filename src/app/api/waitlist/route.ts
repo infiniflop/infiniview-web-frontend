@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { EMAIL_RE } from "@/lib/site/email";
+import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 
 // Neon HTTP driver works on the default Node.js (Fluid Compute) runtime.
 // Prefer co-locating the Vercel project/function region with the Neon DB (e.g. iad1).
@@ -92,7 +92,9 @@ export async function POST(request: Request) {
     ? "You’re on the early access list. We’ll be in touch."
     : result.status === 400
       ? "Enter a valid email address."
-      : "We couldn’t add you to the waitlist. Please try again later.";
+      : result.status === 503
+        ? WAITLIST_UNAVAILABLE
+        : "We couldn’t add you to the waitlist. Please try again later.";
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/#waitlist">Back to Infiniview</a></main></html>`,
     {
@@ -137,7 +139,7 @@ async function register(request: Request, format: "form" | "json" | null) {
     }
 
     if (!process.env.DATABASE_URL) {
-      return Response.json({ success: true, preview: true });
+      return fail("waitlist_unavailable", 503);
     }
     const sql = neon(process.env.DATABASE_URL);
     await sql`CREATE TABLE IF NOT EXISTS waitlist (

@@ -542,7 +542,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   .waitlist input:focus {
     outline: none;
   }
-  .waitlist:has([aria-invalid="true"]) {
+  .waitlist:has(input[aria-invalid="true"]) {
     outline-color: var(--bad);
   }
   .waitlist input {

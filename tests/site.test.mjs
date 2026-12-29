@@ -185,14 +185,21 @@ test("native form validation reaches the API without a database call", async () 
   assert.equal(response.status, 400);
   assert.match(await response.text(), /valid email/);
 });
-test("local waitlist API confirms preview mode without services", async () => {
+test("an unconfigured waitlist reports unsaved email for JSON and native forms", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
     headers: { "Content-Type": "application/json", origin: baseURL },
     body: JSON.stringify({ email: "preview@example.com" }),
   });
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { success: true, preview: true });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { success: false, error: "waitlist_unavailable" });
+  const native = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { origin: baseURL },
+    body: new URLSearchParams({ email: "preview@example.com" }),
+  });
+  assert.equal(native.status, 503);
+  assert.match(await native.text(), /Your email was not saved\. The waitlist is unavailable\./);
 });
 test("native submissions require the site origin", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
@@ -304,6 +311,40 @@ for (const status of [200, 429]) {
     }
   });
 }
+
+test("desktop waitlist focus ring distinguishes invalid email from service errors", async (t) => {
+  const page = await open(t, { viewport: { width: 1440, height: 900 } });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const field = page.locator("#join-email");
+  const ring = () => page.locator("#join .waitlist").evaluate((el) => getComputedStyle(el).outlineColor);
+  await field.fill("invalid");
+  await field.press("Enter");
+  await page.locator('#join-email[aria-invalid="true"]:focus').waitFor();
+  assert.equal(await ring(), "rgb(163, 61, 40)");
+
+  for (const [status, error, message] of [
+    [400, "invalid_email", "Enter a valid email address."],
+    [503, "waitlist_unavailable", "Your email was not saved. The waitlist is unavailable."],
+    [500, "server_error", "Something went wrong. Try again."],
+    [429, "rate_limited", "Too many attempts."],
+  ]) {
+    await field.fill(`test${status}@example.com`);
+    assert.equal(await ring(), "rgb(25, 126, 112)");
+    await page.evaluate(({ status, error }) => {
+      const fetch = window.fetch;
+      window.fetch = async (url, options) => {
+        if (url !== "/api/waitlist") return fetch(url, options);
+        window.fetch = fetch;
+        return Response.json({ success: false, error }, { status });
+      };
+    }, { status, error });
+    await page.locator("#join button").click();
+    await page.locator('#join-msg[aria-live="polite"]').filter({ hasText: message }).waitFor();
+    assert.equal(await field.getAttribute("aria-describedby"), "join-msg");
+    await page.locator("#join-email:focus").waitFor();
+    assert.equal(await ring(), status === 400 ? "rgb(163, 61, 40)" : "rgb(25, 126, 112)");
+  }
+});
 
 test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
