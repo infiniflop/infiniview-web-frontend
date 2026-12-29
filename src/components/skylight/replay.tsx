@@ -206,11 +206,14 @@ export function Replay({ sample = false }: { sample?: boolean }) {
       if (!enabled) setResetting(false);
       setPlaying(enabled);
     }
+    // On compact screens the event log sits below the calendar. A wrapped
+    // hero line can leave the whole calendar visible with 55% of the frame.
+    const compactLayout = matchMedia("(max-width: 820px)");
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= 0.6;
+      visible = entry.intersectionRatio >= (compactLayout.matches ? 0.55 : 0.6);
       sync();
       firstObservation = false;
-    }, { threshold: 0.6 });
+    }, { threshold: [0.55, 0.6] });
     observer.observe(frame);
     reduced.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);

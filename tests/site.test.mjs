@@ -1151,8 +1151,8 @@ for (const width of [1440, 390]) {
 
 test("automatic playback opens on the drag and returns to normal speed at the duplicate", async (t) => {
   const page = await open(t);
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  for (const width of [375, 390, 1440]) {
+    await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
     for (const path of ["/", "/preview"]) {
       await page.goto(path, { waitUntil: "networkidle" });
       const time = () => page.getByRole("slider").evaluate((el) => el.valueAsNumber);
