@@ -1,10 +1,8 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Page not found",
-  alternates: null,
-  openGraph: { images: [] },
-  twitter: { images: [] },
+  title: "Page not found | Infiniview",
+  description: "This page could not be found. Return to Infiniview.",
 };
 
 export default function NotFound() {

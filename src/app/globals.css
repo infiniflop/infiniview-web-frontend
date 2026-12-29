@@ -373,7 +373,7 @@ footer strong {
   text-transform: none;
   letter-spacing: -.01em;
 }
-.pricing small + h3 {
+.pricing small + h2 {
   margin-top: 12px;
 }
 .pricing > section:first-child { text-align: center; }
@@ -402,7 +402,7 @@ footer strong {
   gap: 10px;
   color: var(--lime);
 }
-.pricing .plans h3 { font-size: 32px; }
+.pricing .plans h2 { font-size: 32px; letter-spacing: -0.036em; line-height: 1.15; }
 .pricing .plans p { margin: 16px 0 10px; }
 .pricing .plans a { min-height: 44px; width: fit-content; }
 .pricing #faq {

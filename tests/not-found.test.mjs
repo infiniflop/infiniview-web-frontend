@@ -41,8 +41,8 @@ test("404s have a distinct title and do not advertise the homepage URL or cards"
 test("a missing pricing page fails social card generation before any writes", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "infiniview-og-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  const output = join(cwd, "src/app");
-  await mkdir(join(output, "(site)/pricing"), { recursive: true });
+  const output = join(cwd, "public");
+  await mkdir(join(output, "share"), { recursive: true });
   await assert.rejects(
     promisify(execFile)(process.execPath, [resolve("scripts/render-og.mjs"), "--url", origin], { cwd }),
     /\/pricing.*404/,

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site/metadata";
 import Link from "next/link";
 import { ArrowLeft, CircleCheck } from "lucide-react";
 import { Footer } from "@/components/skylight/site-links";
@@ -23,18 +24,18 @@ type PreviewProps = {
   searchParams: Promise<{ finding?: string; view?: string }>;
 };
 
+const sample = pageMetadata(
+  "/preview",
+  "Sample pull request review: Calendar bug | Infiniview",
+  "Watch a sample browser test reproduce a duplicate meeting after a calendar change. Explore the evidence, user impact and suggested fix without signing in.",
+  "Infiniview sample review showing Design sync in the test calendar.",
+);
+
 export async function generateMetadata({ searchParams }: PreviewProps) {
   const { finding, view } = await searchParams;
-  const description = "Watch a sample browser test reproduce a duplicate meeting after rescheduling.";
-  return {
-    title: "Sample review | Calendar",
-    description,
-    robots: finding || view
-      ? { index: false, follow: false, noarchive: true, nosnippet: true }
-      : { index: true, follow: true },
-    alternates: { canonical: "/preview" },
-    openGraph: { url: "/preview", title: "Infiniview sample review", description },
-  };
+  return finding || view
+    ? { ...sample, robots: { index: false, follow: false, noarchive: true, nosnippet: true } }
+    : sample;
 }
 
 export default async function Preview({ searchParams }: PreviewProps) {

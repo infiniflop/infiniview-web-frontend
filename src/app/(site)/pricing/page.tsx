@@ -1,12 +1,13 @@
 import { Plans, Faq, Closing } from "@/components/site/sections";
-const description = "Join early access at no cost. Early Access becomes Free when pricing launches.";
-export const metadata = {
-  title: "Pricing",
-  description,
-  alternates: { canonical: "/pricing" },
-  openGraph: { title: "Pricing | Infiniview", url: "/pricing", description },
-  twitter: { card: "summary_large_image", description },
-};
+import { pageMetadata } from "@/lib/site/metadata";
+
+export const metadata = pageMetadata(
+  "/pricing",
+  "Pricing and free early access for Infiniview reviews",
+  "Join the waitlist for free, invitation-only access to Infiniview. Your account moves to the Free plan when pricing launches, with no payment details required.",
+  "Infiniview: Start with early access.",
+);
+
 export default function Pricing() {
   return (
     <main className="wrap pricing" id="main">
