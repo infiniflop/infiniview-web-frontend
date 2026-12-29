@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import {
   ArrowLeftRight,
@@ -55,10 +55,10 @@ const filters = [
 ];
 const time = (t: number) => "00:" + String(Math.floor(t)).padStart(2, "0");
 
-function Calendar({ second, playing }: { second: number; playing: boolean }) {
+function Calendar({ second, playing, ref }: { second: number; playing: boolean; ref: Ref<HTMLDivElement> }) {
   const moved = second >= 3;
   return (
-    <div className="calendar">
+    <div className="calendar" ref={ref}>
       <div className="address">
         <span>
           <ChevronLeft size={15} />
@@ -138,21 +138,30 @@ function Calendar({ second, playing }: { second: number; playing: boolean }) {
   );
 }
 
-export function Replay() {
-  const clock = useMotionValue(8);
+export function Replay({ sample = false }: { sample?: boolean }) {
+  const clock = useMotionValue(0);
   const progress = useTransform(clock, [0, 12], [0, 1]);
   const offset = useTransform(clock, [0, 12], ["0%", "100%"]);
-  const [second, setSecond] = useState(8);
+  const [second, setSecond] = useState(0);
+  const [resetting, setResetting] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const [leadIn, setLeadIn] = useState(false);
+  const [chosenSpeed, setSpeed] = useState<number | null>(null);
+  const speed = chosenSpeed ?? (leadIn && second < 8 ? 2 : 1);
   const [tab, setTab] = useState(0);
   const compact = useCompact(820);
   const [muted, setMuted] = useState(true);
+  // The fallback dialog remounts the calendar on both entry and exit.
+  const [calendar, setCalendar] = useState<HTMLDivElement | null>(null);
   const range = useRef<HTMLInputElement>(null);
   const sound = useRef<AudioContext | null>(null);
+  const automatic = useRef(true);
 
   useMotionValueEvent(clock, "change", (value) => {
-    if (range.current) range.current.value = String(Math.floor(value * 10) / 10);
+    const tenth = Math.floor(value * 10) / 10;
+    if (range.current && range.current.valueAsNumber !== tenth) {
+      range.current.value = String(tenth);
+    }
     const next = Math.floor(value);
     if (next === second) return;
     setSecond(next);
@@ -169,25 +178,97 @@ export function Replay() {
     }
   });
   useEffect(() => {
+    if (!calendar) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let started = false;
+    let firstObservation = true;
+    let visible = false;
+    function sync() {
+      if (!automatic.current) return;
+      const enabled = visible && !document.hidden && !reduced.matches;
+      if (reduced.matches) {
+        started = true;
+        setLeadIn(false);
+        clock.jump(8);
+      } else if (enabled && !started) {
+        // Open just before the drag. Only the first automatic pass skips ahead.
+        started = true;
+        if (!clock.get()) {
+          // Count hydration time only on a direct load with the player already
+          // visible. A later scroll or client navigation gets the full drag.
+          const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+          const loaded = navigation?.loadEventEnd;
+          const elapsed = firstObservation && loaded && new URL(navigation.name).pathname === location.pathname
+            ? (performance.now() - loaded) / 1000
+            : 0;
+          clock.jump(Math.min(7.5, 2.6 + 2 * elapsed));
+          setLeadIn(true);
+        }
+      }
+      if (!enabled) setResetting(false);
+      setPlaying(enabled);
+    }
+    // On phones the event log stacks below the calendar. It can be below
+    // the fold even when the meeting itself is already in view.
+    const target = compact ? calendar : calendar.closest(".replay-frame")!;
+    const threshold = 0.6;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= threshold;
+      sync();
+      firstObservation = false;
+    }, { threshold });
+    observer.observe(target);
+    reduced.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      reduced.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [calendar, clock, compact]);
+
+  const ended = second === 12;
+  useEffect(() => {
     if (!playing) return;
+    if (ended) {
+      // Wind the playhead and the moved event back together after the hold.
+      const rewind = window.setTimeout(() => setResetting(true), 1400);
+      const restart = window.setTimeout(() => {
+        setLeadIn(false);
+        clock.jump(0);
+        setResetting(false);
+      }, 1760);
+      return () => {
+        clearTimeout(rewind);
+        clearTimeout(restart);
+      };
+    }
     const run = animate(clock, 12, {
       duration: (12 - clock.get()) / speed,
       ease: "linear",
-      onComplete: () => setPlaying(false),
+      onComplete: () => {
+        if (!automatic.current) setPlaying(false);
+      },
     });
     return () => run.stop();
-  }, [clock, playing, speed]);
+  }, [clock, ended, playing, speed]);
   useEffect(() => () => {
     const context = sound.current;
     sound.current = null;
     void context?.close();
   }, []);
   function seek(at: number) {
+    automatic.current = false;
+    setLeadIn(false);
+    setResetting(false);
     setPlaying(false);
     clock.jump(at);
   }
   function play() {
-    if (clock.get() >= 12) clock.jump(0);
+    automatic.current = false;
+    setLeadIn(false);
+    setResetting(false);
+    if (!playing && clock.get() >= 12) clock.jump(0);
     setPlaying(!playing);
   }
   async function audio() {
@@ -213,6 +294,7 @@ export function Replay() {
       setMuted(true);
     }
   }
+  const failed = second >= 8;
   const rows = filters[tab].rows;
   const selected = rows.findLast((row) => row.at <= second);
   const transport = (
@@ -238,7 +320,7 @@ export function Replay() {
           <SkipForward size={17} />
         </button>
       </div>
-      <div className="timeline">
+      <div className="timeline" data-failed={failed}>
         <code>
           <b>{time(second)}</b>
         </code>
@@ -258,6 +340,7 @@ export function Replay() {
             max={12}
             step={0.1}
             defaultValue={clock.get()}
+            onPointerDown={() => seek(clock.get())}
             onChange={(e) => seek(e.target.valueAsNumber)}
           />
         </div>
@@ -281,7 +364,7 @@ export function Replay() {
   );
   return (
     <ReplayViewer compact={compact}>
-      <div className="screen">
+      <div className="screen" data-resetting={playing && resetting}>
         <div className="run-title">
           <span>
             <Mark size={24} />
@@ -292,25 +375,28 @@ export function Replay() {
           <span>
             <span>
               <Lock size={14} />
-              Isolated sandbox · Live
+              Isolated sandbox
             </span>
             <span>Sample run</span>
-            <FullscreenButton />
           </span>
         </div>
         <div className="playback flex">
-          <Calendar second={second} playing={playing} />
+          <Calendar ref={setCalendar} second={second} playing={playing} />
           {compact && transport}
-          <div className="inspector">
+          <div className="inspector" data-failed={failed}>
             <strong className="flex items-center gap-[7px]">
-              <CircleAlert size={16} />
-              Bug reproduced
+              {failed ? <CircleAlert size={16} /> : <CalendarDays size={16} />}
+              {failed ? "Bug reproduced" : "Running check"}
             </strong>
+            <h3>{failed ? "Meeting appears twice" : "Reschedule a meeting"}</h3>
             <a href="#findings">
-              Meeting appears twice
-              <ArrowUpRight size={18} />
+              {sample ? "View finding" : "Sample findings"} <ArrowUpRight size={14} />
             </a>
-            <p>Moving Design sync to Wednesday leaves the original meeting on Tuesday.</p>
+            <p>
+              {failed
+                ? "Moving Design sync to Wednesday leaves the original meeting on Tuesday."
+                : "Move Design sync to Wednesday and check that only one meeting remains."}
+            </p>
             <div className="filters flex" role="group" aria-label="Event filters">
               {filters.map(({ name, Icon }, i) => (
                 <button
@@ -324,7 +410,7 @@ export function Replay() {
                 </button>
               ))}
             </div>
-            <div className="events">
+            <div className="events" key={tab}>
               {rows.map(({ at, label, Icon, status }) => (
                 <button
                   key={at}
@@ -337,10 +423,10 @@ export function Replay() {
                   {status ? (
                     <>
                       <code>{label}</code>
-                      <code>{status}</code>
+                      <code>{second >= at ? status : null}</code>
                     </>
                   ) : (
-                    label
+                    at === 8 && !failed ? "Check for duplicates" : label
                   )}
                 </button>
               ))}

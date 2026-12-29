@@ -1,0 +1,102 @@
+.faq {
+  --accent: var(--good, var(--lime));
+  border-top: 1px solid var(--rule, var(--line));
+}
+.faq button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 0;
+  text-align: left;
+  font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 24px;
+  letter-spacing: -.023em;
+  font-weight: 500;
+}
+.faq button:focus-visible {
+  outline-offset: 0;
+}
+.faq button:is([aria-expanded="true"], :focus-visible, :hover) {
+  color: var(--accent);
+}
+.faq button > span:last-child {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.faq .cross::before,
+.faq .cross::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.faq .cross::after {
+  width: 1.5px;
+  height: 14px;
+}
+.faq button[aria-expanded="true"] .cross::after {
+  transform: scaleY(0);
+}
+.faq .answer {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.faq .answer[aria-hidden="true"] {
+  grid-template-rows: 0fr;
+}
+.faq .answer > div {
+  overflow: hidden;
+}
+.faq > div {
+  border-bottom: 1px solid var(--rule, var(--line));
+}
+.faq > div p {
+  margin: 0;
+  padding: 0 24px 20px 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq button > span {
+    transition: transform 350ms var(--spring, cubic-bezier(.22, 1.45, .34, 1));
+  }
+  .faq button:is(:hover, :focus-visible) > span:first-child {
+    transform: translateX(4px);
+  }
+  .faq button:active > span:first-child {
+    transition-duration: 80ms;
+    transform: translateX(2px) scale(.985);
+  }
+  .faq .cross::after { transition: transform 200ms ease-out; }
+  .faq .answer {
+    transition: grid-template-rows 310ms cubic-bezier(.24,.82,.27,1);
+  }
+  .faq .answer p {
+    transition: transform 270ms ease-out, opacity 200ms ease-out;
+  }
+  .faq .answer[aria-hidden="true"] p {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes answer {
+  from { opacity: 0; transform: translateX(-8px); }
+}
+@media (scripting: none) {
+  .faq > div {
+    display: none;
+  }
+  .faq summary {
+    display: list-item;
+    list-style: revert;
+    cursor: pointer;
+    padding-block: 16px;
+  }
+}

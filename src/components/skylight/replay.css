@@ -1,16 +1,16 @@
 @scope (.skylight) {
   .viewer {
-    width: min(1098px, 94%);
+    width: 94%;
+    max-width: 1000px;
     margin: auto;
     padding: 4px;
     border-radius: 24px;
     background: #ffffff7a;
-    backdrop-filter: blur(18px);
     box-shadow:
       0 1px 3px #102d301c,
       0 24px 56px -22px #16435238;
     color: var(--copy);
-    font-size: 15px;
+    font-size: 14px;
   }
   .viewer[data-expanded="true"] {
     position: fixed;
@@ -57,7 +57,7 @@
     gap: 12px;
   }
   .run-title {
-    height: 64px;
+    height: 56px;
     border-bottom: 1px solid var(--rule);
     padding-inline: 23px;
   }
@@ -77,8 +77,8 @@
     gap: 7px;
   }
   .run-title > span + span span + span {
-    padding-inline: 14px;
-    border-inline: 1px solid var(--rule);
+    padding-left: 14px;
+    border-left: 1px solid var(--rule);
   }
   .calendar {
     flex: 1;
@@ -90,7 +90,7 @@
   .address {
     background: #fafbfb;
     padding-inline: 20px;
-    height: 46px;
+    height: 42px;
     border-bottom: 1px solid var(--rule);
     font-weight: 400;
   }
@@ -107,7 +107,7 @@
     margin-left: 48px;
   }
   .week {
-    height: 64px;
+    height: 56px;
     padding-inline: 18px;
   }
   .week > span:first-child {
@@ -195,7 +195,7 @@
     transform: translateX(calc(100% + 1px));
   }
   .moving-slot[data-playing="true"][data-moved="true"] {
-    transition: transform 120ms cubic-bezier(.23, 1, .32, 1);
+    transition: transform 480ms var(--spring);
   }
   .sync {
     top: 83px;
@@ -258,9 +258,24 @@
     padding: 0 6px;
     font: 600 13px/19px var(--font-geist-sans), "Skylight UI", sans-serif;
   }
+  .inspector > a {
+    position: absolute;
+    right: 20px;
+    top: 18px;
+    color: var(--good);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+  }
+  .inspector > a::before {
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+  }
   .inspector {
-    width: 424px;
-    padding: 25px 26px 21px;
+    position: relative;
+    width: 383px;
+    padding: 18px 20px 12px;
     letter-spacing: -0.015em;
   }
   .inspector strong {
@@ -268,26 +283,49 @@
     line-height: 18px;
     color: #a8411a;
   }
-  .inspector > a {
+  .inspector[data-failed="false"] strong {
+    color: var(--good);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .screen[data-resetting="true"] {
+      .moving-slot[data-playing="true"][data-moved="true"] {
+        transform: translateX(0);
+        transition: transform 340ms ease-in-out;
+      }
+      .duplicate {
+        opacity: 0;
+        transition: opacity 150ms ease-out;
+      }
+      .scrub span { animation: rewind-rail 340ms ease-in-out forwards; }
+      .scrub div { animation: rewind-head 340ms ease-in-out forwards; }
+    }
+    .inspector[data-failed="true"] :is(strong, p),
+    .inspector[data-failed="true"] > h3,
+    .duplicate {
+      animation: reveal-result 360ms var(--spring);
+    }
+  }
+  .inspector > h3 {
     display: flex;
-    justify-content: space-between;
+    margin: 0;
     color: var(--ink);
-    font-size: 28px;
-    line-height: 33px;
+    font-size: 24px;
+    line-height: 29px;
     font-weight: 600;
     letter-spacing: -0.043em;
     margin-block: 9px;
   }
   .inspector p {
+    min-height: 2lh;
     max-width: 19.5em;
-    font-size: 15px;
-    line-height: 22px;
+    font-size: 14px;
+    line-height: 21px;
     letter-spacing: -0.015em;
   }
   .filters {
     border-bottom: 1px solid var(--rule);
-    gap: 22px;
-    padding-top: 15px;
+    gap: 18px;
+    padding-top: 10px;
   }
   .filters button {
     position: relative;
@@ -301,7 +339,34 @@
   }
   .filters button[aria-pressed="true"] {
     color: var(--ink);
-    box-shadow: inset 0 -2px currentColor;
+  }
+  @media (hover: hover) {
+    .filters button:hover {
+      color: var(--good);
+      background: #e0f4ec;
+      border-radius: 7px;
+      box-shadow: 0 0 0 3px #e0f4ec;
+    }
+    .filters button:hover:not([aria-pressed="true"])::before {
+      transform: scaleX(.6);
+    }
+  }
+  .filters button::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 280ms var(--spring);
+  }
+  .filters button[aria-pressed="true"]::before {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .events {
+      animation: switch-events 220ms var(--settle);
+    }
   }
   /* Size each slot at its initial weight, independent of the selected tab. */
   .filters button::after {
@@ -327,7 +392,7 @@
     margin-bottom: 2px;
     border-radius: 6px;
     padding-inline: 10px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     gap: 0;
   }
@@ -354,7 +419,7 @@
     color: #a5362d;
   }
   .transport {
-    height: 68px;
+    height: 58px;
     background: #fcfdfc;
     border-top: 1px solid var(--rule);
     padding-inline: 22px;
@@ -372,16 +437,14 @@
   .timeline .scrub {
     margin-right: 3px;
   }
-  .transport button,
-  .run-title button {
+  .transport button {
     justify-content: center;
     gap: 3px;
     height: 34px;
     border-radius: 9px;
     position: relative;
   }
-  .transport button:after,
-  .run-title button:after {
+  .transport button:after {
     content: "";
     position: absolute;
     inset: -2px -6px;
@@ -392,8 +455,16 @@
     color: white;
     background: #133d36;
   }
+  .timeline {
+    --playhead: #536865;
+    --halo: #e1eae7;
+  }
+  .timeline[data-failed="true"] {
+    --playhead: #be4639;
+    --halo: #ffe1db;
+  }
   .transport b {
-    color: #be4639;
+    color: var(--playhead);
   }
   .transport > div:last-child {
     gap: 18px;
@@ -439,9 +510,9 @@
   .scrub div i {
     width: 12px;
     height: 12px;
-    background: radial-gradient(white 2px, #eb574b 2px);
+    background: radial-gradient(white 2px, var(--playhead) 2px);
     border-color: white;
-    box-shadow: 0 0 0 3px #ffe1db;
+    box-shadow: 0 0 0 3px var(--halo);
   }
   .scrub input {
     touch-action: pan-y;
@@ -456,6 +527,29 @@
   .scrub:has(input:focus-visible) {
     outline: 2px solid #197e70;
     outline-offset: 8px;
+  }
+  .filters button {
+    min-width: 80px;
+  }
+  .filters button:first-child {
+    min-width: 87px;
+  }
+  .scrub:active div i {
+    transform: translate(-50%, -50%) scale(.93);
+  }
+  .scrub i {
+    transition: transform 260ms var(--spring);
+  }
+  .scrub:is(:hover, :focus-within):not(:active) div i {
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  @media (min-width: 821px) {
+    .run-title > span + span > span:first-child {
+      min-width: 130px;
+    }
+    .run-title > span + span > span + span {
+      min-width: 88px;
+    }
   }
   @media (max-width: 1130px) {
     .days,
@@ -531,9 +625,7 @@
       line-height: 21px;
     }
     .run-title > span:first-child svg:nth-child(3),
-    .run-title > span + span span + span,
-    .run-title button,
-    .inspector > a svg {
+    .run-title > span + span span + span {
       display: none;
     }
     .calendar {
@@ -704,7 +796,7 @@
     }
     .transport b {
       font-weight: 550;
-      color: var(--bad);
+      color: var(--playhead);
     }
     .viewer[data-expanded="false"] .transport > div:first-child button:not(.play),
     .viewer[data-expanded="false"] .transport > div:last-child button:not(:last-child) {
@@ -718,7 +810,7 @@
     .scrub div i {
       background: white;
       box-shadow: none;
-      border-color: #dd5949;
+      border-color: var(--playhead);
     }
     .scrub input {
       height: 44px;
@@ -746,7 +838,7 @@
       letter-spacing: -0.014em;
     }
     .inspector > strong,
-    .inspector > a,
+    .inspector > h3,
     .inspector p,
     .filters {
       padding-inline: 16px;
@@ -760,15 +852,16 @@
       width: 15px;
       height: 15px;
     }
-    .inspector > a {
+    .inspector > h3 {
       font-size: 24px;
       line-height: 30px;
       margin: 2px 0;
       padding-block: 4px;
       letter-spacing: -0.035em;
     }
-    .inspector > a:focus-visible {
-      outline-offset: -2px;
+    .inspector > a {
+      right: 16px;
+      top: 21px;
     }
     .inspector p {
       max-width: none;
@@ -827,6 +920,10 @@
     .run-title > span:first-child > span {
       font-size: 11px;
     }
+    .filters button,
+    .filters button:first-child {
+      min-width: 0;
+    }
     .filters {
       gap: 10px;
     }
@@ -845,4 +942,16 @@
       font-size: 11px;
     }
   }
+}
+@keyframes switch-events {
+  from { opacity: .35; }
+}
+@keyframes reveal-result {
+  from { opacity: .2; transform: translateY(4px); }
+}
+@keyframes rewind-rail {
+  to { transform: scaleX(0); }
+}
+@keyframes rewind-head {
+  to { transform: translateX(0); }
 }

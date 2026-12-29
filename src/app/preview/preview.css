@@ -1,0 +1,94 @@
+.workspace {
+  padding: 48px 0 60px;
+}
+.workspace :is(.review-title, #findings, .back) {
+  width: min(var(--site-width), 1000px);
+  margin-inline: auto;
+}
+.workspace .review-title {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.workspace h1 {
+  margin-top: 10px;
+  font-size: clamp(36px, 4vw, 50px);
+  color: var(--text);
+}
+.tested, .workspace .back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lime);
+}
+.tested { padding-bottom: 5px; }
+.workspace section:focus { outline: none; }
+.workspace #findings {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: 7%;
+  padding: 62px 0 32px;
+}
+.workspace h2 {
+  font-size: clamp(28px, 3vw, 36px);
+  margin: 6px 0 16px;
+}
+.workspace #findings p { font-size: 16px; margin: 0; }
+.tabs {
+  display: flex;
+  gap: clamp(12px, 3vw, 26px);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 520;
+}
+.tabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.tabs a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  transform: scaleX(0);
+  background: currentColor;
+}
+.tabs a:is(:hover, :focus-visible)::after { transform: scaleX(.45); }
+.tabs a[aria-current] { color: var(--lime); }
+.tabs a[aria-current]::after { transform: scaleX(1); }
+/* All three answers contribute to the same track, including inactive ones.
+   Keep the Back link and footer stationary as the selected view changes. */
+.panels {
+  display: grid;
+  grid-template: max-content / minmax(0, 1fr);
+}
+.panel { grid-area: 1/1; align-self: start; }
+.panel[aria-hidden="true"] { visibility: hidden; }
+.workspace .back {
+  min-height: 48px;
+  font-weight: 540;
+  font-size: 15px;
+}
+.workspace .back:is(:hover, :focus-visible) svg { transform: translateX(-4px); }
+@media (prefers-reduced-motion: no-preference) {
+  .tabs a::after, .workspace .back svg { transition: transform 260ms ease-out; }
+  .panel[aria-hidden="false"] { animation: answer 240ms ease-out; }
+}
+@media (max-width: 900px) {
+  .workspace { padding-block: 26px 42px; }
+  .workspace .review-title { flex-direction: column; align-items: start; gap: 16px; margin-bottom: 20px; }
+  .workspace #findings { grid-template-columns: 1fr; gap: 20px; padding-block: 40px 18px; }
+  .workspace h1 { text-wrap: initial; }
+}
+@media (max-width: 640px) {
+  .workspace h1 { font-size: clamp(28px, 8vw, 36px); }
+  .tabs { font-size: 14px; }
+}

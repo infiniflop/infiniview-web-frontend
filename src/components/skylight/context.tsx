@@ -1,17 +1,17 @@
 "use client";
-import { useState, useEffect, useRef, type ReactNode } from "react";
-import { MotionConfig } from "motion/react";
-import { useAnchoredRow, useCompact, useFragmentFocus } from "./interaction";
+import { useId, useState, useEffect, useRef, type ReactNode } from "react";
+import { useViewportFloor } from "../site/use-viewport-floor";
+import { MotionConfig, useInView } from "motion/react";
+import { revealKeyboardTarget, useCompact, useFragmentFocus, useMedia } from "./interaction";
 import {
   Activity,
-  ArrowUpRight,
   CircleAlert,
   CodeXml,
   CornerDownRight,
   GitBranch,
   GitPullRequest,
   KeyRound,
-  Plus,
+  RotateCcw,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -75,7 +75,7 @@ export function Menu({ children, access }: { children: ReactNode; access: ReactN
           </svg>
         )}
       </button>
-      <nav data-open={open} onClick={() => setOpen(false)}>
+      <nav data-open={open} inert={compact && !open} onClick={() => setOpen(false)}>
         {children}
       </nav>
     </div>
@@ -92,6 +92,7 @@ export function Menu({ children, access }: { children: ReactNode; access: ReactN
 const agents = [
   {
     name: "Code review",
+    task: "Check the billing route for retry protection.",
     icon: CodeXml,
     description: (
       <>
@@ -102,41 +103,91 @@ const agents = [
   },
   {
     name: "Security simulation",
+    task: "Replay the signed request against the same account.",
     icon: ShieldCheck,
     description: "Replayed the signed webhook twice on the route flagged by code review.",
-    detail: (
-      <>
-        <CircleAlert size={15} />
-        <b>Double-credit reproduced</b>
-        <code>evt_8f24</code> →
-         2 credits of $50.00
-      </>
-    ),
+    detail: "Replayed evt_8f24 twice against the same account.",
   },
   {
     name: "Stress & load test",
+    task: "Send concurrent retries to the billing route.",
     icon: Activity,
     description: (
       <>
         Sent 40 concurrent retries to <code>POST /api/webhooks/billing</code>
       </>
     ),
-    detail: "The same event credited twice under load. The run traced the verifier.",
+    detail: "Collecting ledger entries for the parallel requests.",
   },
   {
     name: "Post-quantum",
+    task: "Locate the signature verifier and map its replacement.",
     icon: KeyRound,
     description: (
       <>
-        Mapped the ECDSA P-256 verifier in <code>src/billing/verify.ts</code>
+        Mapped the ECDSA P-256 verifier in <code>signing/artifact.go:91</code>
       </>
     ),
-    detail: "Added the webhook verifier to the signature migration map.",
+    detail: "Added the artifact verifier to the signature migration map.",
   },
 ];
 
+// One webhook fans out to two ledger entries. Keep the original event ID
+// visible through the split so the duplicate is legible without motion too.
+function Receipt() {
+  return (
+    <>
+      <CircleAlert size={15} />
+      <b>Load test <span>Double credit reproduced</span></b>
+      <span className="credits">
+        <code>evt_8f24</code>
+        <svg width="40" height="36" viewBox="0 0 40 36" fill="none" aria-hidden>
+          <path d="M0 18C24 18 16 8 40 8M0 18C24 18 16 28 40 28" stroke="currentColor" />
+        </svg>
+        <span className="sr-only">2 credits of $50.00</span>
+        <code aria-hidden>+$50.00</code>
+        <code aria-hidden>+$50.00</code>
+      </span>
+    </>
+  );
+}
+
 export function Context() {
-  const [active, select] = useAnchoredRow(1);
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const [manualStep, setManualStep] = useState<number | null>(null);
+  const [step, setStep] = useState(0);
+  const [replaying, setReplaying] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const current = reduced ? manualStep ?? agents.length : step;
+  const complete = current === agents.length;
+  const active = complete ? 2 : current;
+  function inspect(index: number) {
+    setReplaying(false);
+    if (reduced) setManualStep(index);
+    else setStep(index);
+  }
+  const panel = useRef<HTMLDivElement>(null);
+  const entered = useInView(panel, { amount: 0.45 });
+  const cycling = entered && !reduced && (replaying || (!hovered && !focused));
+  useEffect(() => {
+    if (!cycling) return;
+    let timer: number;
+    function sync() {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      timer = window.setTimeout(() => {
+        if (complete) setReplaying(false);
+        setStep(complete ? 0 : step + 1);
+      }, complete ? 3200 : 1500);
+    }
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [cycling, step, complete]);
   return (
     <section id="how-it-works" tabIndex={-1}>
       <div className="bound flex justify-between">
@@ -160,7 +211,18 @@ export function Context() {
             request history, and findings.
           </div>
         </div>
-        <div className="agents">
+        <div
+          className="agents"
+          ref={panel}
+          data-entered={entered}
+          data-complete={complete}
+          onPointerMove={(event) => {
+            // Scrolling a row under a stationary cursor isn't a takeover.
+            if (!replaying && !reduced && event.pointerType !== "touch") setHovered(true);
+          }}
+          onPointerLeave={() => setHovered(false)}
+          onBlur={() => setFocused(false)}
+        >
           <div className="branch flex items-center justify-between">
             <span>
               <GitPullRequest size={21} />
@@ -171,47 +233,111 @@ export function Context() {
               Preview <code>localhost:3000</code>
               <strong>●  Active</strong>
             </span>
-          </div>
-          {agents.map(({ name, icon: Icon, description, detail }, i) => (
             <button
-              key={name}
-              aria-pressed={active === i}
-              onClick={(e) => select(i, e.currentTarget)}
+              className="rerun"
+              aria-controls="shared-context"
+              onClick={() => {
+                setHovered(false);
+                setFocused(false);
+                if (reduced) setManualStep(complete ? 0 : agents.length);
+                else {
+                  setReplaying(true);
+                  setStep(0);
+                }
+              }}
             >
-              {active === i && <span className="agent-bar" />}
-              <span className="agent-title">
-                <Icon size={20} />
-                <b>{name}</b>
-                <span>
-                  {i < 2 ? (
-                    <>
-                      <CornerDownRight size={15} />
-                      Shared to context
-                    </>
-                  ) : i === 2 ? (
-                    "Race confirmed under load"
-                  ) : (
-                    <>
-                      ML-DSA <span>FIPS 204</span> <ArrowUpRight size={16} />
-                    </>
-                  )}
-                </span>
-              </span>
-              <span>{description}</span>
-              {active === i && <span className="handoff">{detail}</span>}
+              <RotateCcw size={16} />
+              <span>{reduced ? (complete ? "Reset pipeline" : "Show pipeline result") : "Replay pipeline"}</span>
             </button>
-          ))}
+          </div>
+          <div className="agent-flow">
+            <span className="agent-track" aria-hidden>
+              <span style={{ transform: `scaleY(${active / (agents.length - 1)})` }} />
+              <i style={{ transform: `translateY(${active * 100}%)` }}>
+                <code>evt_8f24</code>
+              </i>
+            </span>
+            {agents.map(({ name, icon: Icon, description, task }, i) => (
+              <button
+                key={name}
+                aria-pressed={!complete && active === i}
+                data-reached={complete || i <= active}
+                aria-controls="shared-context"
+                data-passed={complete || i < active}
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(":focus-visible")) {
+                    setFocused(true);
+                    inspect(i);
+                  }
+                }}
+                onPointerMove={(event) => {
+                  if (event.pointerType !== "touch" && !complete && !replaying && !reduced && !focused && step !== i) {
+                    inspect(i);
+                  }
+                }}
+                onClick={(event) => {
+                  revealKeyboardTarget(event.currentTarget);
+                  if (event.currentTarget.matches(":hover")) setHovered(true);
+                  inspect(i);
+                }}
+              >
+                <span className="agent-title">
+                  <Icon size={19} />
+                  <b>{name}</b>
+                  <span>
+                    {i === 0 ? (
+                      <>
+                        <CornerDownRight size={15} />
+                        Shared to context
+                      </>
+                    ) : i === 1 ? (
+                      <span className="retry">
+                        <span>POST</span>
+                        <span>× 2</span>
+                      </span>
+                    ) : i === 2 ? (
+                      <>
+                        <svg aria-hidden width="48" height="16" viewBox="0 0 48 16">
+                          {Array.from({ length: 8 }, (_, j) => (
+                            <path
+                              key={j}
+                              d={`M${3 + j * 6} 1v14`}
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeDasharray="2 1"
+                              style={{ animationDelay: 320 + j * 65 + "ms" }}
+                            />
+                          ))}
+                        </svg>
+                        40 retries
+                      </>
+                    ) : (
+                      <>
+                        ML-DSA <span>FIPS 204</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className="agent-output">
+                  <span>{task}</span>
+                  <span>{description}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div id="shared-context" aria-live={focused ? "polite" : "off"} aria-atomic="true">
+            {agents.map(({ name, detail }, i) => (
+              <div className="handoff" key={name} aria-hidden={complete || i !== active}>
+                {detail}
+              </div>
+            ))}
+            <div className="handoff" aria-hidden={!complete}>
+              <Receipt />
+            </div>
+          </div>
         </div>
       </div>
     </section>
-  );
-}
-
-export function Toggle({ open }: { open: boolean }) {
-  return (
-    <span aria-hidden>
-      <Plus size={21} className={open ? "minus" : ""} />
-    </span>
   );
 }
 
@@ -233,22 +359,39 @@ const questions = [
     "The run reports the startup failure. Check the install command, required environment variables, and listening port, then retry. Checks that need a running app stay incomplete.",
   ],
 ];
-export function FAQ() {
-  const [current, select] = useAnchoredRow(0);
+export function FAQ({ items = questions }: { items?: string[][] }) {
+  const [open, setOpen] = useState([0]);
+  const keepViewport = useViewportFloor();
+  const id = useId();
   return (
     <div className="faq">
-      {questions.map(([title, answer], i) => (
+      {items.map(([title, answer], i) => (
         <div key={title}>
           <button
-            aria-expanded={current === i}
-            onClick={(e) => select(i === current ? -1 : i, e.currentTarget)}
+            aria-expanded={open.includes(i)}
+            aria-controls={`${id}-${i}`}
+            onClick={(event) => {
+              revealKeyboardTarget(event.currentTarget);
+              keepViewport();
+              setOpen((rows) => rows.includes(i) ? rows.filter((n) => n !== i) : [...rows, i]);
+            }}
           >
-            {title}
-            <Toggle open={current === i} />
+            <span>{title}</span>
+            <span className="cross" aria-hidden />
           </button>
-          {current === i && <p>{answer}</p>}
+          <div className="answer" id={`${id}-${i}`} aria-hidden={!open.includes(i)}>
+            <div><p>{answer}</p></div>
+          </div>
         </div>
       ))}
+      <noscript>
+        {items.map(([title, answer]) => (
+          <details key={title}>
+            <summary>{title}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </noscript>
     </div>
   );
 }

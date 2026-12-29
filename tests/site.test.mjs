@@ -82,7 +82,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
     "/pricing",
     "/preview",
     ...["evidence", "impact", "remediation"].map(
-      (v) => "/preview?finding=duplicate-refunds&view=" + v,
+      (v) => "/preview?view=" + v,
     ),
   ]) {
     const response = await page.goto(route);
@@ -94,8 +94,13 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .locator('meta[name=description], meta[property^="og:"], meta[name^="twitter:"]')
       .all())
       copy(await meta.getAttribute("content"));
+    assert.equal(await page.locator("footer").count(), 1);
     if (route.startsWith("/preview")) {
-      assert.match(text, /caliber-pay\/checkout-api/);
+      assert.match(text, /Read-only sample review/);
+      assert.match(text, /Interaction testing completed/);
+      assert.match(text, /Reschedule Design sync/);
+      assert.doesNotMatch(text, /Skipped|refund|billing app/i);
+      assert.doesNotMatch(text, /Reviews \/|caliber-pay/);
       const robots = await page.locator("meta[name=robots]").getAttribute("content");
       assert.match(robots, route === "/preview" ? /^index, follow$/ : /noindex/);
       assert.equal(
@@ -113,7 +118,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.locator("main>section").count(), 6);
       assert.equal(await page.locator("h1").innerText(), "See the bug happen.");
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
-      for (const selector of ["#join input", ".viewer", ".evidence", ".inventory"])
+      for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -140,7 +145,7 @@ function luminance(hex) {
       );
     }, 0);
 }
-test("pre-paint theme, persistence, system changes and five-surface contrast", async (t) => {
+test("Skylight stays light across system preferences and preserves five-surface contrast", async (t) => {
   const page = await open(t);
   const first = await page.goto("/pricing");
   const nonce = first.headers()["content-security-policy"].match(/nonce-([^']+)/)[1];
@@ -151,31 +156,55 @@ test("pre-paint theme, persistence, system changes and five-surface contrast", a
       .evaluate((el) => el.nonce),
     nonce,
   );
-  const select = page.getByLabel("Theme");
+  await page.evaluate(() => localStorage.setItem("infiniview-theme", "dark"));
   for (const theme of ["light", "dark"]) {
-    await select.selectOption(theme);
-    await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
-    const next = await page.reload();
-    assert.ok(!next.headers()["content-security-policy"].includes(nonce));
-    assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
-    const colors = await page.evaluate(() =>
-      ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--" + name)
-          .trim(),
-      ),
-    );
-    for (const bg of colors.slice(0, 5))
-      for (const fg of colors.slice(5)) {
-        const [a, b] = [bg, fg].map(luminance).sort((a, b) => b - a);
-        const ratio = (a + 0.05) / (b + 0.05);
-        assert.ok(ratio >= 5.39, theme + " " + bg + " " + fg + " " + ratio);
-      }
+    await page.emulateMedia({ colorScheme: theme });
+    for (const path of ["/pricing", "/preview"]) {
+      const next = await page.goto(path);
+      assert.ok(!next.headers()["content-security-policy"].includes(nonce));
+      assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), "light");
+      assert.equal(await page.getByLabel("Theme").count(), 0);
+      const colors = await page.evaluate(() =>
+        ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>
+          getComputedStyle(document.documentElement)
+            .getPropertyValue("--" + name)
+            .trim(),
+        ),
+      );
+      for (const bg of colors.slice(0, 5))
+        for (const fg of colors.slice(5)) {
+          const [a, b] = [bg, fg].map(luminance).sort((a, b) => b - a);
+          const ratio = (a + 0.05) / (b + 0.05);
+          assert.ok(ratio >= 5.39, theme + " " + bg + " " + fg + " " + ratio);
+        }
+    }
   }
-  await select.selectOption("system");
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
 });
+
+test("pricing uses the landing page email icons and rounded focus ring", async (t) => {
+  const page = await open(t);
+  async function focusedForm(path) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.locator("#join input").click();
+    return page.locator("#join .waitlist").evaluate((form) => {
+      const style = getComputedStyle(form);
+      return {
+        outline: style.outline,
+        radius: style.borderRadius,
+        inner: getComputedStyle(form.querySelector("input")).outlineStyle,
+        icons: Array.from(form.querySelectorAll("svg"), (icon) => icon.innerHTML),
+      };
+    });
+  }
+  const landing = await focusedForm("/");
+  assert.equal(landing.outline, "2px solid rgb(25, 126, 112)");
+  assert.equal(landing.radius, "17px");
+  assert.equal(landing.inner, "none");
+  assert.equal(landing.icons.length, 2);
+  assert.deepEqual(await focusedForm("/pricing"), landing);
+});
+
 test("native form validation reaches the API without a database call", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
@@ -350,7 +379,7 @@ test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
   await submitPending(page);
   await page.locator(".actions a[href='/preview']").click();
-  await page.locator(".workspace .summary").waitFor();
+  await page.locator(".workspace #summary").waitFor();
   await page.waitForFunction(() => window.waitlistSignal.aborted);
   assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
 });
@@ -397,7 +426,7 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
       await page.locator(".actions .primary").press("Enter");
       await sample.press("Enter");
     }
-    const review = page.getByRole("heading", { name: "Add refunds to the billing page" });
+    const review = page.getByRole("heading", { name: "Reschedule Design sync" });
     await review.waitFor();
     assert.equal(page.url(), baseURL + "/preview");
 
@@ -414,18 +443,20 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
 
 test("keyboard users can continue through preview views after activating a link", async (t) => {
   const page = await open(t);
-  await page.goto("/preview?finding=duplicate-refunds&view=evidence", { waitUntil: "networkidle" });
+  await page.goto("/preview?view=evidence", { waitUntil: "networkidle" });
   const impact = page.locator(".tabs").getByText("Impact");
   await impact.focus();
   await page.keyboard.press("Enter");
-  await page.getByText(/excess credit/).waitFor();
+  await page.getByText(/old time still looks booked/i).waitFor();
+  assert.ok((await page.locator(".panel:visible").boundingBox()).height < 200);
+  assert.equal(await page.locator(".panel:visible").count(), 1);
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
-  { name: "desktop", width: 1440, height: 4708, sliceHeight: 1240, offsets: [0, 1160, 2320, 3468] },
-  { name: "mobile", width: 390, height: 6112, sliceHeight: 1588, offsets: [0, 1508, 3016, 4524] },
+  { name: "desktop", width: 1440, height: 4060, sliceHeight: 1240, offsets: [0, 940, 1880, 2820] },
+  { name: "mobile", width: 390, height: 5768, sliceHeight: 1588, offsets: [0, 1393, 2787, 4180] },
 ]) {
   test(`Skylight artboard at ${width}px`, async (t) => {
     const page = await open(t, {
@@ -456,6 +487,20 @@ for (const { name, width, height, sliceHeight, offsets } of [
         .evaluate((el) => getComputedStyle(el, "::before").animationName),
       "none",
     );
+    await page.mouse.move(width / 3, 200);
+    assert.deepEqual(
+      await page.locator(".sunrise .art span").evaluateAll((layers) =>
+        layers.map((layer) => [
+          getComputedStyle(layer).transform,
+          getComputedStyle(layer, "::before").animationName,
+        ]),
+      ),
+      Array.from({ length: 3 }, () => ["none", "none"]),
+    );
+    assert.equal(
+      await page.locator(".sunrise").evaluate((el) => el.getAnimations({ subtree: true }).length),
+      0,
+    );
     if (width === 390) {
       assert.deepEqual(
         await page
@@ -472,12 +517,26 @@ for (const { name, width, height, sliceHeight, offsets } of [
       );
     }
     const output = process.env.SKYLIGHT_SCREENSHOTS;
-    if (!output) return;
-    await mkdir(output, { recursive: true });
+    if (output) await mkdir(output, { recursive: true });
     const full = await page.screenshot({
-      path: join(output, `${name}-${width}-full.png`),
+      path: output ? join(output, `${name}-${width}-full.png`) : undefined,
       fullPage: true,
     });
+    // The mobile wave overlay and desktop glows should disappear into
+    // the page without a horizontal line at either margin.
+    const rgb = await sharp(full).removeAlpha().raw().toBuffer();
+    const bands = width === 390 ? [493, 618] : [3039, 3484, 3518];
+    for (const y of bands) {
+      for (const x of [8, width - 9]) {
+        for (let row = y - 12; row <= y + 12; row++) {
+          for (let channel = 0; channel < 3; channel++) {
+            const pixel = (row * width + x) * 3 + channel;
+            assert.ok(Math.abs(rgb[pixel] - rgb[pixel - width * 3]) <= 3, `seam at ${x},${row}`);
+          }
+        }
+      }
+    }
+    if (!output) return;
 
     for (const [i, top] of offsets.entries()) {
       await sharp(full)
@@ -530,6 +589,8 @@ test("mobile menu dismisses on outside tap, Escape, resize and navigation", asyn
   await page.goBack();
   await page.locator(".access:focus").waitFor();
   await page.goForward();
+  // Same-document navigation resolves before the hashchange focus handler.
+  await page.locator("#waitlist:focus").waitFor();
   await page.keyboard.press("Tab");
   assert.equal(await page.locator("#join-email:focus").count(), 1);
 });
@@ -564,6 +625,192 @@ async function switchRow(row) {
   assert.ok(Math.abs(after.y - before.y) < 1, "the activated heading moved under the pointer");
 }
 
+test("replay respects visibility, reduced motion and manual playback choices", async (t) => {
+  const page = await open(t, { reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const range = page.getByRole("slider");
+  const pause = page.getByRole("button", { name: "Pause", exact: true });
+  await page.waitForTimeout(1400);
+  assert.equal(await range.inputValue(), "8");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await pause.waitFor();
+  await page.waitForFunction(() => document.querySelector("input[type=range]").valueAsNumber > 0);
+  await page.locator("#waitlist").scrollIntoViewIfNeeded();
+  await pause.waitFor({ state: "hidden" });
+  const offscreen = await range.inputValue();
+  await page.waitForTimeout(300);
+  assert.equal(await range.inputValue(), offscreen);
+  await range.scrollIntoViewIfNeeded();
+  await pause.click();
+  const paused = await range.inputValue();
+  await page.locator("#waitlist").scrollIntoViewIfNeeded();
+  await range.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
+  assert.equal(await range.inputValue(), paused);
+  await page.reload({ waitUntil: "networkidle" });
+  await pause.waitFor();
+  await range.press("Home");
+  await page.waitForTimeout(350);
+  assert.equal(await range.inputValue(), "0");
+  assert.equal(await pause.count(), 0);
+});
+
+test("automatic replay waits for most of the frame, reveals the result and loops", async (t) => {
+  const page = await open(t, { viewport: { width: 1440, height: 590 } });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const slider = page.getByRole("slider");
+  assert.equal(await slider.inputValue(), "0");
+  await page.locator(".viewer").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
+  const speed = page.getByRole("button", { name: "Playback speed" });
+  await speed.dblclick();
+  await page.getByText("Bug reproduced").waitFor({ timeout: 7000 });
+  assert.ok(Number(await slider.inputValue()) >= 8);
+  await page.waitForFunction(() => document.querySelector(".timeline b").textContent === "00:12");
+  await page.getByText("Running check").waitFor();
+  assert.ok(Number(await slider.inputValue()) < 2);
+});
+
+test("one webhook reaches both credits at the end of the handoff", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  for (let step = 1; step <= 4; step++) {
+    await page.locator(`.agent-flow button:nth-of-type(${step})[aria-pressed="true"]`).waitFor();
+  }
+  const receipt = page.locator('.agents[data-complete="true"] .credits:visible');
+  await receipt.waitFor();
+  assert.deepEqual(await receipt.locator("code").allInnerTexts(), ["evt_8f24", "+$50.00", "+$50.00"]);
+  for (const row of await page.locator(".agent-flow button").all()) {
+    await row.hover();
+    assert.ok(await receipt.isVisible());
+  }
+  await page.locator(".agent-flow button").nth(1).click();
+  assert.equal(await page.locator(".credits:visible").count(), 0);
+  assert.match(await page.locator(".handoff:visible").innerText(), /Replayed evt_8f24/);
+  const verifier = page.locator(".agent-output").getByText("signing/artifact.go:91");
+  assert.equal(await verifier.isVisible(), false);
+  assert.equal(await page.locator(".inventory").getByText("signing/artifact.go:91").count(), 1);
+  await page.locator(".rerun").click();
+  assert.equal(await page.locator('.agent-flow [aria-pressed="true"] b').innerText(), "Code review");
+  await page.locator(".agent-flow button").first().focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".agent-flow button:focus").getAttribute("aria-pressed"), "true");
+});
+
+test("explicit pipeline replay completes despite pointer movement inside the panel", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  const replay = page.getByRole("button", { name: "Replay pipeline" });
+  await replay.click();
+  const { x, y, width, height } = await replay.boundingBox();
+  await page.mouse.move(x + width / 2 + 2, y + height / 2);
+  await page.locator(".agent-flow button").last().hover();
+  const active = page.locator('.agent-flow [aria-pressed="true"] b');
+  assert.equal(await active.innerText(), "Code review");
+  await active.filter({ hasText: "Security simulation" }).waitFor();
+  await page.locator(".agent-flow button").first().hover();
+  await page.locator('.agents[data-complete="true"] .credits:visible').waitFor({ timeout: 6000 });
+  assert.equal(await active.count(), 0);
+});
+
+test("agents cycle until hovered or selected and honor reduced motion", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  const active = page.locator('.agent-flow [aria-pressed="true"] b');
+  await page.locator('.agent-flow button:nth-of-type(2)[aria-pressed="true"]').waitFor();
+  await page.locator(".branch").hover();
+  await page.waitForTimeout(3000);
+  assert.equal(await active.innerText(), "Security simulation");
+  await page.locator(".agent-flow button").nth(2).hover();
+  assert.equal(await active.innerText(), "Stress & load test");
+  await page.locator(".agent-flow button").last().click();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(3000);
+  assert.equal(await active.innerText(), "Post-quantum");
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  await page.locator('.agents[data-complete="true"] .credits:visible').waitFor();
+  assert.equal(await active.count(), 0);
+  await page.locator('.agent-flow button:first-of-type[aria-pressed="true"]').waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(3000);
+  assert.equal(await active.count(), 0);
+  const credits = page.locator(".credits:visible code");
+  assert.deepEqual(await credits.allInnerTexts(), ["evt_8f24", "+$50.00", "+$50.00"]);
+  await page.getByRole("button", { name: "Reset pipeline" }).click();
+  assert.equal(await active.innerText(), "Code review");
+  await page.getByRole("button", { name: "Show pipeline result" }).click();
+  assert.equal(await credits.count(), 3);
+});
+
+test("inline answers keep every preceding question fixed, including at the page end", async (t) => {
+  const page = await open(t);
+  for (const path of ["/", "/pricing"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    for (const width of [390, 768, 1440, 1728]) {
+      await page.setViewportSize({ width, height: 844 });
+      const rows = page.locator(".faq button");
+      for (const [i, row] of (await rows.all()).entries()) {
+        await row.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        const geometry = () => rows.evaluateAll((els, index) => [
+          scrollY,
+          ...els.slice(0, index + 1).map((e) => e.getBoundingClientRect().top),
+        ], i);
+        const before = await geometry();
+        await row.click();
+        assert.deepEqual(await geometry(), before);
+        const open = (await row.getAttribute("aria-expanded")) === "true";
+        await row.evaluate((el) => Promise.all(el.nextElementSibling.getAnimations().map((a) => a.finished)));
+        assert.deepEqual(await geometry(), before);
+        assert.equal(await row.evaluate((el) => !!el.nextElementSibling.offsetHeight), open);
+        if (open) {
+          const answer = await row.evaluate((el) => el.nextElementSibling.getBoundingClientRect().top);
+          const box = await row.boundingBox();
+          assert.equal(answer, box.y + box.height);
+        }
+        await row.dblclick();
+        await row.evaluate((el) => Promise.all(el.nextElementSibling.getAnimations().map((a) => a.finished)));
+        assert.deepEqual(await geometry(), before);
+      }
+    }
+  }
+});
+
+test("filters, agents and findings keep the whole section stationary", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  for (const width of [390, 768, 1440, 1728]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const selector of [".filters", ".agent-flow", ".finding-list"]) {
+      const group = page.locator(selector);
+      await group.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const geometry = () => group.evaluate((el) => [
+        scrollX,
+        scrollY,
+        el.closest("section").getBoundingClientRect().bottom,
+        el.nextElementSibling.getBoundingClientRect().left,
+        el.nextElementSibling.getBoundingClientRect().top,
+        ...[...el.querySelectorAll("button")].flatMap((row) => {
+          const { left, top } = row.getBoundingClientRect();
+          return [left, top];
+        }),
+      ]);
+      const before = await geometry();
+      for (const row of await group.locator("button").all()) {
+        await row.click();
+        assert.deepEqual(await geometry(), before);
+        await row.dblclick();
+        assert.deepEqual(await geometry(), before);
+      }
+    }
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`Replay clock, trace filters and calendar agree at ${width}px`, async (t) => {
     const page = await open(t, { viewport: { width, height: 844 }, hasTouch: width === 390 });
@@ -573,7 +820,11 @@ for (const width of [1440, 390]) {
     const times = page.locator(".timeline code");
     const meetings = page.getByText("Design sync", { exact: true });
     const bracket = page.getByText("Duplicate ×2");
-    assert.equal(await meetings.count(), 2);
+    assert.equal(await meetings.count(), 1);
+    assert.equal(await button("Full screen").count(), 1);
+    assert.equal(await page.locator(".inspector strong").innerText(), "Running check");
+    assert.equal(await page.getByText("Meeting appears twice").count(), 0);
+    assert.equal(await page.getByText("Expected 1 meeting, found 2").count(), 0);
     const box = await range.boundingBox();
     await range.click({ position: { x: box.width / 2, y: box.height / 2 } });
     assert.equal(await range.inputValue(), "6");
@@ -594,7 +845,11 @@ for (const width of [1440, 390]) {
       ),
     );
     await button("Network").click();
-    await page.getByText("PATCH /events/42").click();
+    const patch = page.locator(".events button").filter({ hasText: "PATCH /events/42" });
+    assert.doesNotMatch(await patch.innerText(), /200/);
+    await patch.click();
+    assert.match(await patch.innerText(), /200/);
+    assert.equal(await page.locator(".timeline").getAttribute("data-failed"), "false");
     assert.equal(await range.inputValue(), "5");
     assert.equal(await meetings.count(), 2);
     await button("Next event").click();
@@ -602,8 +857,11 @@ for (const width of [1440, 390]) {
     assert.match(await page.locator('.events [aria-current="true"]').innerText(), /week=38/);
     await button("Terminal").click();
     assert.equal(await page.getByText("PATCH /events/42").count(), 0);
-    await page.getByText("Expected 1 meeting, found 2").click();
+    await page.getByText("Check for duplicates").click();
+    await page.getByText("Expected 1 meeting, found 2").waitFor();
+    await page.getByText("Meeting appears twice").waitFor();
     await bracket.waitFor();
+    assert.equal(await page.locator(".timeline").getAttribute("data-failed"), "true");
     await button("Previous event").click();
     assert.equal(await range.inputValue(), "3");
     await button("Next event").click();
@@ -654,6 +912,7 @@ for (const width of [1440, 390]) {
         Object.defineProperty(document, "fullscreenEnabled", { value: false });
       });
     }
+    await page.getByRole("slider").press("End");
     const opener = page.locator(".transport .expand");
     const expanded = page.locator('.viewer[data-expanded="true"]');
     await opener.click();
@@ -670,7 +929,7 @@ for (const width of [1440, 390]) {
     assert.ok(await opener.evaluate((el) => el === document.activeElement));
     const y = await page.evaluate(() => scrollY);
     await opener.click();
-    await expanded.getByRole("link", { name: "Meeting appears twice" }).press("Enter");
+    await expanded.getByRole("link", { name: "Sample findings" }).press("Enter");
     await page.waitForURL("**/#findings");
     await expanded.waitFor({ state: "detached" });
     assert.equal((await page.locator("#findings").boundingBox()).y, 0);
@@ -678,7 +937,7 @@ for (const width of [1440, 390]) {
     assert.equal(await page.locator("#findings a:focus").count(), 1);
     // A second visit should work even though the fragment hasn't changed.
     await opener.click();
-    await expanded.getByRole("link", { name: "Meeting appears twice" }).click();
+    await expanded.getByRole("link", { name: "Sample findings" }).click();
     await expanded.waitFor({ state: "detached" });
     assert.equal((await page.locator("#findings").boundingBox()).y, 0);
     await page.goBack();
@@ -696,11 +955,29 @@ for (const width of [1440, 390]) {
     });
     await page.goto("/", { waitUntil: "networkidle" });
     const button = (name) => page.getByRole("button", { name, exact: true });
-    const rows = page.locator(".agents button");
-    for (const row of await rows.all()) {
+    if (width === 1440) {
+      const title = await page.locator(".sandbox h2").boundingBox();
+      const event = await page.locator(".agent-track code").boundingBox();
+      assert.ok(title.x + title.width < event.x, "webhook overlaps the headline");
+      const gap = await page.locator(".branch > span").evaluateAll(([branch, preview]) =>
+        preview.getBoundingClientRect().left - branch.getBoundingClientRect().right,
+      );
+      assert.ok(gap >= 16, "branch name runs into the preview address");
+    }
+    const rows = page.locator(".agent-flow button");
+    for (const [index, row] of (await rows.all()).entries()) {
       await switchRow(row);
       assert.equal(await row.getAttribute("aria-pressed"), "true");
-      await row.locator(".handoff").waitFor();
+      const handoff = page.locator(".handoff:visible");
+      await handoff.waitFor();
+      assert.equal(
+        await handoff.evaluate((el) => el.parentElement.id),
+        await row.getAttribute("aria-controls"),
+      );
+      assert.equal(
+        await handoff.evaluate((el) => [...el.parentElement.children].indexOf(el)),
+        index,
+      );
     }
     const findings = page.locator(".finding-toggle");
     for (const [i, request] of [
@@ -710,17 +987,38 @@ for (const width of [1440, 390]) {
     ].entries()) {
       const row = findings.nth(i);
       if (i) await switchRow(row);
-      assert.equal(await row.getAttribute("aria-expanded"), "true");
-      assert.equal(await page.locator(".evidence").count(), 1);
-      const evidence = await page.locator(".evidence").boundingBox();
-      if (i < 2) {
-        const next = await findings.nth(i + 1).boundingBox();
-        assert.ok(evidence.y + evidence.height <= next.y, "evidence overlaps the next finding");
+      assert.equal(await row.getAttribute("aria-selected"), "true");
+      assert.equal(await page.getByRole("tab", { selected: true }).count(), 1);
+      assert.match(await page.locator(".finding-intro span:visible").innerText(), [/draft/, /SAVE10/, /cover/][i]);
+      if (i === 1) {
+        const color = (el) => getComputedStyle(el).color;
+        assert.equal(
+          await row.getByText("Reproduced").evaluate(color),
+          await page.locator(".response:visible").getByText("Reproduced").evaluate(color),
+        );
+        assert.deepEqual(await page.locator(".delta:visible").evaluateAll((rows) =>
+          rows.map((el) => [el.dataset.good, el.querySelector("svg").getAttribute("class").includes("plus")]),
+        ), [["false", false], ["true", true]]);
       }
-      assert.equal(await page.locator(".delta").count(), 2);
+      assert.equal(await page.locator(".evidence:visible").count(), 1);
+      const evidence = await page.locator(".evidence:visible").boundingBox();
+      const last = await findings.last().boundingBox();
+      assert.ok(last.y + last.height <= evidence.y, "evidence overlaps a finding");
+      assert.equal(
+        await page.locator(".evidence:visible").evaluate((el) => el.parentElement.id),
+        await row.getAttribute("aria-controls"),
+      );
+      assert.equal(await page.locator(".delta:visible").count(), 2);
       const bodies = await page.locator(".delta div + div code:visible").allInnerTexts();
       assert.equal(bodies.length, 2);
       assert.notDeepEqual(JSON.parse(bodies[0]), JSON.parse(bodies[1]));
+      if (i === 1) {
+        assert.deepEqual(bodies.map((body) => JSON.parse(body).credit), [0, 25]);
+        assert.deepEqual(
+          await page.locator(".delta:visible > div:first-child span").allInnerTexts(),
+          ["Actual", "Expected"],
+        );
+      }
       const copy = button("Copy request");
       await copy.scrollIntoViewIfNeeded();
       const bounds = await copy.boundingBox();
@@ -739,11 +1037,16 @@ for (const width of [1440, 390]) {
     }
     const lastFinding = findings.last();
     await lastFinding.click();
-    await page.locator(".delta").first().waitFor({ state: "detached" });
-    // Scrolling up can leave the focused disclosure below the viewport.
+    assert.equal(await page.locator(".delta:visible").count(), 2);
+    assert.equal(await button("Copy request").count(), 1);
+    await lastFinding.press(width === 390 ? "ArrowDown" : "ArrowRight");
+    assert.equal(await findings.first().getAttribute("aria-selected"), "true");
+    await page.keyboard.press("End");
+    assert.equal(await page.getByRole("tabpanel").count(), 1);
+    // Scrolling up can leave the focused tab below the viewport.
     await page.evaluate(() => scrollBy({ top: -innerHeight, behavior: "instant" }));
     await page.keyboard.press("Enter");
-    assert.equal(await lastFinding.getAttribute("aria-expanded"), "true");
+    assert.equal(await lastFinding.getAttribute("aria-selected"), "true");
     assert.ok(
       await lastFinding.evaluate((row) => {
         const { top, bottom } = row.getBoundingClientRect();
@@ -820,14 +1123,18 @@ for (const width of [1440, 390]) {
       const wasOpen = (await row.getAttribute("aria-expanded")) === "true";
       await switchRow(row);
       assert.equal(await row.getAttribute("aria-expanded"), String(!wasOpen));
-      assert.equal(await page.locator(".faq p").count(), wasOpen ? 0 : 1);
+      const response = page.locator(`[id="${await row.getAttribute("aria-controls")}"]`);
+      await response.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      assert.equal(await response.isVisible(), !wasOpen);
       if (!wasOpen) {
         const question = await row.boundingBox();
-        const answer = await page.locator(".faq button[aria-expanded=true] + p").boundingBox();
+        assert.equal(await response.getAttribute("id"), await row.getAttribute("aria-controls"));
+        const answer = await response.boundingBox();
         assert.ok(question.y + question.height <= answer.y, "the focus ring crosses the answer");
       }
     }
-    const field = page.getByLabel("Work email");
+    const field = page.getByLabel("Email", { exact: true });
+    assert.equal(await field.getAttribute("placeholder"), "Email");
     await field.fill("invalid");
     await field.press("Enter");
     await page.getByText("Enter a valid email address.").waitFor();
@@ -841,3 +1148,70 @@ for (const width of [1440, 390]) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   });
 }
+
+test("autoplay continues inside the mobile fallback dialog and after it closes", async (t) => {
+  const page = await open(t, { hasTouch: true });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "fullscreenEnabled", { value: false });
+  });
+  const toggle = page.locator(".expand");
+  const dialog = page.getByRole("dialog", { name: "Browser QA replay" });
+  const time = async () => Number(await page.getByRole("slider").inputValue());
+  async function expectProgress() {
+    const start = await time();
+    await page.waitForFunction(
+      (at) => document.querySelector(".scrub input").valueAsNumber >= at + 0.5,
+      start,
+      { timeout: 2000 },
+    );
+    assert.equal(await page.locator(".play").getAttribute("aria-label"), "Pause");
+  }
+
+  for (const height of [664, 844]) {
+    await page.setViewportSize({ width: 390, height });
+    for (const path of ["/", "/preview"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expectProgress();
+      await toggle.tap();
+      await dialog.waitFor();
+      await expectProgress();
+      await toggle.tap();
+      await dialog.waitFor({ state: "detached" });
+      await expectProgress();
+    }
+  }
+});
+
+test("short phones reveal the duplicate without scrolling once the calendar is visible", async (t) => {
+  const page = await open(t, { viewport: { width: 390, height: 500 } });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const slider = page.getByRole("slider");
+  assert.equal(await slider.inputValue(), "0", "a strip of the calendar must not start playback");
+
+  for (const [width, height] of [[412, 785], [390, 745], [393, 659], [390, 664]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.waitForFunction(() => {
+      const marker = document.querySelector(".duplicate");
+      return marker && marker.getBoundingClientRect().bottom <= innerHeight &&
+        Number(getComputedStyle(marker).opacity) >= 0.7;
+    }, null, { timeout: 3200 });
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    assert.equal(await page.locator(".timeline b").textContent(), "00:08");
+  }
+});
+
+test("automatic playback opens on the drag and returns to normal speed at the duplicate", async (t) => {
+  const page = await open(t);
+  for (const width of [375, 390, 1440]) {
+    await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+    for (const path of ["/", "/preview"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      const time = () => page.getByRole("slider").evaluate((el) => el.valueAsNumber);
+      assert.ok(await time() >= 2.6);
+      await page.locator(".duplicate").waitFor({ timeout: 3100 });
+      assert.equal(await page.locator(".speed code").textContent(), "1×");
+      assert.ok(await time() >= 8);
+    }
+  }
+});

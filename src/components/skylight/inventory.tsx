@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useInView } from "motion/react";
 import { useCompact } from "./interaction";
 import {
   ArrowUpRight,
@@ -78,6 +79,43 @@ function Strands({
   active: string;
   onHover: (name: string) => void;
 }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const visible = useInView(svg);
+  useEffect(() => {
+    if (!visible || !svg.current) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const dots = svg.current.querySelectorAll<SVGCircleElement>(".signal");
+    // Sample one strand per source on entry. The browser interpolates
+    // transforms in SVG coordinates, with no per-frame path or layout reads.
+    const paths = Array.from(dots, (dot) => {
+      const path = dot.previousElementSibling as SVGPathElement;
+      const length = path.getTotalLength();
+      return Array.from({ length: 49 }, (_, i) => {
+        const { x, y } = path.getPointAtLength(length * i / 48);
+        return {
+          transform: `translate(${x}px, ${y}px)`,
+          opacity: Math.min(1, i / 4, (48 - i) / 4),
+          offset: i / 72,
+        };
+      });
+    });
+    let animations: Animation[] = [];
+    function sync() {
+      animations.forEach((animation) => animation.cancel());
+      if (reduced.matches) return;
+      animations = paths.map((frames, i) => dots[i].animate(frames, {
+        duration: 4200,
+        delay: 850 + group * 650 + i * 1960,
+        iterations: Infinity,
+      }));
+    }
+    sync();
+    reduced.addEventListener("change", sync);
+    return () => {
+      reduced.removeEventListener("change", sync);
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [group, visible]);
   const colors = group
     ? ["#06947e", "#49b98d", "#9abc3b", "#178062"]
     : ["#207fcd", "#57b3ec", "#15bec0", "#008a89"];
@@ -88,6 +126,7 @@ function Strands({
   const end = compact ? [54, 149] : [404, 80];
   return (
     <svg
+      ref={svg}
       className={compact ? "strands compact" : "strands"}
       aria-hidden
       viewBox={compact ? "0 0 60 190" : "0 0 439 160"}
@@ -105,7 +144,7 @@ function Strands({
         return (
           <g
             key={name}
-            opacity={!active || active === name ? 1 : 0.18}
+            opacity={compact || !active || active === name ? 1 : 0.18}
             onPointerEnter={(e) => {
               if (e.pointerType !== "touch") onHover(name);
             }}
@@ -121,7 +160,18 @@ function Strands({
               return (
                 <g key={j} fill="none">
                   <path d={path} stroke="transparent" strokeWidth={9} />
-                  <path d={path} stroke={`url(#${gradient})`} strokeWidth={compact ? 1.45 : 1.8} />
+                  <path d={path} stroke={`url(#${gradient})`} strokeWidth={compact ? (active === name ? 2.2 : 1.45) : 1.8} />
+                  {j === 1 && (
+                    <circle
+                      className="signal"
+                      r={compact ? 2.6 : 3.6}
+                      opacity="0"
+                      fill={colors[3]}
+                      stroke="white"
+                      strokeWidth="1.1"
+                      pointerEvents="none"
+                    />
+                  )}
                 </g>
               );
             })}
@@ -146,12 +196,16 @@ function Strands({
         strokeWidth={compact ? 1.4 : 1.5}
       />
       <circle cx={end[0]} cy={end[1]} r={compact ? 2.1 : 3.85} fill={colors[3]} />
+      {/* Reveal the original paths without repainting their strokes each frame. */}
+      {!compact && <rect className="strand-cover" width="100%" height="100%" fill="white" pointerEvents="none" />}
     </svg>
   );
 }
 
 export function Inventory({ cbom }: { cbom: string }) {
   const compact = useCompact(720);
+  const map = useRef<HTMLDivElement>(null);
+  const entered = useInView(map, { once: true, amount: 0.15 });
   const trigger = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState(false);
   const [list, setList] = useState(false);
@@ -170,7 +224,7 @@ export function Inventory({ cbom }: { cbom: string }) {
 
   const controls = (
     <div className="inventory-controls">
-      <div className="switch">
+      <div className="switch" data-list={list}>
         {["Map", "List"].map((mode, i) => (
           <button
             key={mode}
@@ -180,7 +234,6 @@ export function Inventory({ cbom }: { cbom: string }) {
               setList(!!i);
             }}
           >
-            {list === !!i && <span />}
             {i ? <List size={15} /> : <Split size={15} />}
             {mode}
           </button>
@@ -206,11 +259,11 @@ export function Inventory({ cbom }: { cbom: string }) {
         <div>
           <Layers size={21} />
           <b>Cryptographic inventory</b>
-          <span>14 call sites  ·  6 packages</span>
+          <span>14 call sites <span>6 packages</span></span>
         </div>
         {!compact && controls}
       </div>
-      <div className="map" data-list={list}>
+      <div className="map" ref={map} data-list={list} data-entered={entered}>
         <div className="legend">
           <span>Current use</span>
           <span>Call sites</span>

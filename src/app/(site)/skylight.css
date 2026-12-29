@@ -2,33 +2,6 @@
 @import "../../components/skylight/findings.css";
 @import "../../components/skylight/inventory.css";
 
-/* Match Geist's line box and the advances of body text, UI labels and headings
-   while the preloaded variable face is in flight. */
-@font-face {
-  font-family: "Skylight Text";
-  src: local(Arial), local("Liberation Sans");
-  size-adjust: 103.1%;
-  ascent-override: 97.48%;
-  descent-override: 28.61%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Skylight UI";
-  src: local(Arial), local("Liberation Sans");
-  size-adjust: 107%;
-  ascent-override: 93.93%;
-  descent-override: 27.57%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Skylight Display";
-  src: local(Arial), local("Liberation Sans");
-  size-adjust: 105.2%;
-  ascent-override: 95.53%;
-  descent-override: 28.04%;
-  line-gap-override: 0%;
-}
-
 .skylight {
   --ink: #111315;
   --copy: #303a3e;
@@ -46,9 +19,22 @@
   letter-spacing: -0.018em;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
+  text-rendering: geometricPrecision;
+  --settle: cubic-bezier(.2, .85, .25, 1);
+  --spring: linear(0, .16 8%, .56 19%, .87 30%, 1.025 41%, 1.055 49%, 1.013 68%, .995 82%, 1);
 }
 html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   overflow: hidden;
+}
+/* At the bottom of the page the viewport floor belongs to the shore.
+   Keep the waves and footer against the bottom while an answer closes. */
+main.skylight {
+  display: flex;
+  flex-direction: column;
+  min-height: inherit;
+}
+.skylight:is(.site-header, .sample-replay) {
+  background: transparent;
 }
 @scope (.skylight) {
   *,
@@ -119,14 +105,14 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     font-weight: 600;
   }
   :where(h2) {
-    font-size: clamp(38px, 4.9vw, 64px);
+    font-size: clamp(36px, 4vw, 48px);
     line-height: 1.03125;
     letter-spacing: -0.046em;
   }
   :where(p) {
     color: var(--copy);
-    font-size: 19px;
-    line-height: 28px;
+    font-size: 17px;
+    line-height: 26px;
     letter-spacing: -0.022em;
   }
   :where(code, pre) {
@@ -135,11 +121,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   .bound,
   .wide {
-    width: min(1152px, 92%);
+    width: var(--site-width);
+    max-width: 1056px;
     margin-inline: auto;
   }
   .wide {
-    width: min(1248px, 92%);
+    max-width: 1152px;
   }
   .sunrise,
   #post-quantum,
@@ -161,11 +148,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     background-size: 100% 100%;
     background-repeat: no-repeat;
   }
-  .art:before {
+  :is(.shore, #post-quantum) .art:before {
     animation: drift 12s ease-in-out infinite alternate;
   }
   .sunrise {
-    padding-bottom: 62px;
+    /* The animated artwork and replay are never scroll anchors. */
+    overflow-anchor: none;
+    padding-bottom: 46px;
     background: radial-gradient(
       ellipse 78% 51% at 53% 41% in oklab,
       #ffdeac,
@@ -174,19 +163,75 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       #fcfdfb
     );
   }
-  .sunrise .art:before {
-    top: 84px;
-    height: 880px;
-    background-image: url(/skylight/sunrise.svg);
+  .sunrise .art {
+    top: 32px;
+    height: 760px;
   }
-  .sunrise .art:after {
-    top: 642px;
-    height: 340px;
-    background: linear-gradient(in oklab, #fcfdfb00, #fcfdfb21 28%, #fcfdfbbd 55%, #fcfdfb 85%);
+  .sunrise .art span,
+  .sunrise .art span::before {
+    position: absolute;
+    inset: 0;
+  }
+  .sunrise .art span {
+    transition: transform 500ms var(--settle);
+  }
+  .sunrise .art span::before {
+    content: "";
+    inset-inline: -5%;
+    background: center / 100% 100% no-repeat url(/skylight/sunrise.svg);
+    animation: swell 8s ease-in-out infinite alternate;
+  }
+  .sunrise .art span:nth-child(2)::before {
+    background-image: url(/skylight/sunrise-middle.svg);
+    /* Keep the two upper contours in phase and cover the back layer's
+       flat fill even at the left edge of a narrow viewport. */
+    top: -1.5%;
+  }
+  .sunrise .art span:last-child::before {
+    background-image: url(/skylight/sunrise-front.svg);
+    animation-duration: 5s;
+    animation-direction: alternate-reverse;
+  }
+  .sunrise .art[data-offscreen] span::before {
+    animation-play-state: paused;
+  }
+  .sunrise .art::after {
+    top: 63%;
+    bottom: -100px;
+    z-index: 1;
+    background: linear-gradient(in oklab, #fcfdfb00, #fcfdfb21 18%, #fcfdfbbd 45%, #fcfdfb 70%);
   }
   header {
-    height: 88px;
+    height: 72px;
     z-index: 2;
+  }
+  header .wordmark {
+    font-size: 22px;
+  }
+  header .wordmark svg {
+    width: 28px;
+    height: 28px;
+  }
+  header nav {
+    gap: 30px;
+    font-size: 14px;
+  }
+  header nav a {
+    position: relative;
+    min-height: 40px;
+  }
+  header nav a::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 5px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 240ms var(--settle);
+  }
+  header nav a:is(:hover, :focus-visible)::before {
+    transform: scaleX(1);
   }
   .wordmark {
     gap: 9px;
@@ -229,12 +274,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       0 4px 9px -3px #13392e30;
   }
   .access {
-    gap: 12px;
-    height: 42px;
+    gap: 8px;
+    height: 36px;
     padding: 0 13px 0 16px;
     font-size: 14px;
     letter-spacing: -0.014em;
-    border-radius: 13px;
+    border-radius: 10px;
     background: #e3f8b9;
     color: #183c30;
     border-color: #9eb57096;
@@ -244,48 +289,69 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       0 2px 3px #2642280d;
   }
   h1 {
-    padding-top: 54px;
-    font-size: clamp(60px, 8vw, 100px);
-    line-height: 1.1;
+    padding-top: 56px;
+    font-size: clamp(52px, 5vw, 64px);
+    line-height: 70px;
     letter-spacing: -0.054em;
   }
   .sunrise > p {
-    margin: 19px auto 0;
-    font-size: 20px;
-    line-height: 29px;
+    margin: 16px auto 0;
+    font-size: 17px;
+    line-height: 25px;
     color: #263235;
     letter-spacing: -0.024em;
   }
   .actions {
-    gap: 27px;
-    margin: 30px auto 88px;
+    gap: 24px;
+    margin: 24px auto 54px;
+    font-size: 14px;
+  }
+  .actions .primary {
+    height: 40px;
+    padding: 0 13px 0 16px;
+    border-radius: 11px;
+    gap: 9px;
+  }
+  .actions .primary svg,
+  .access svg {
+    width: 25px;
+  }
+  .actions a + a svg {
+    width: 18px;
   }
   .actions a + a {
-    gap: 9px;
+    gap: 7px;
+    min-height: 44px;
     font-weight: 500;
     letter-spacing: -0.027em;
   }
   #how-it-works {
     padding: 54px 0 62px;
-    background: radial-gradient(ellipse 45% 52% at 70% 51% in oklab, #dff8ec, #edf8f4 52%, #fcfdfb);
+    background: radial-gradient(ellipse 45% 49% at 70% 51% in oklab, #dff8ec, #edf8f4 52%, #fcfdfb);
   }
   .sandbox {
-    padding-top: 39px;
+    padding-top: 32px;
+  }
+  @media (min-width: 1149px) {
+    #how-it-works .agents { width: 564px; }
+    .agents .branch { padding-inline: 18px; }
+    .branch > span:first-child { gap: 8px; }
+    .branch > span + span { margin-left: auto; }
   }
   .sandbox h2 {
-    font-size: clamp(40px, 4.5vw, 60px);
+    font-size: clamp(36px, 4vw, 48px);
     line-height: 1.05;
   }
   .sandbox p {
-    margin: 24px 0 43px;
+    margin: 20px 0 32px;
   }
   .sandbox > div {
-    width: min(413px, 100%);
+    width: min(350px, 100%);
     border-top: 1px solid #cddbd5;
     padding-top: 20px;
     color: var(--copy);
-    font-size: 17px;
-    line-height: 26px;
+    font-size: 16px;
+    line-height: 24px;
     letter-spacing: -0.021em;
   }
   .sandbox code {
@@ -299,26 +365,25 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   .agents,
   .faq {
-    width: 632px;
+    width: 596px;
     max-width: 100%;
   }
   .agents {
     border-radius: 16px;
     background: white;
     border: 1px solid #cadbd5;
-    overflow: clip;
-    font-size: 15px;
+    font-size: 14px;
     letter-spacing: -0.015em;
     color: var(--copy);
   }
   .branch,
-  .agents button {
+  .agent-flow button {
     padding-inline: 22px;
     border-bottom: 1px solid var(--rule);
   }
   .branch {
-    height: 72px;
-    font-size: 13px;
+    height: 60px;
+    font-size: 12px;
     font-weight: 500;
   }
   .branch > span,
@@ -330,52 +395,284 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     gap: 11px;
   }
   .branch b {
-    margin-right: 4px;
-    font-size: 18px;
+    font-size: 16px;
     color: var(--ink);
   }
   .branch > span + span {
-    gap: 8px;
+    gap: 6px;
   }
   .branch strong {
     font-weight: 500;
     color: var(--good);
   }
-  .agents button {
+  .agent-flow {
     position: relative;
+    display: grid;
+    grid-auto-rows: 1fr;
+  }
+  /* The rail ends at the fourth node. The result branches off the load test. */
+  .agent-track {
+    position: absolute;
+    inset: 0 auto 0 31px;
+    z-index: 1;
+    width: 2px;
+    pointer-events: none;
+  }
+  .agent-track::before,
+  .agent-track > span {
+    content: "";
+    position: absolute;
+    inset: 12.5% 0;
+    background: #c5dfd6;
+  }
+  .agent-track > span {
+    background: #139d79;
+    transform-origin: top;
+    transition: transform 460ms cubic-bezier(.45, 0, .28, 1);
+  }
+  .agent-track i {
+    position: absolute;
+    inset: 0;
+    height: 25%;
+    transition: transform 460ms cubic-bezier(.45, 0, .28, 1);
+  }
+  .agent-track i::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #138369;
+    box-shadow: 0 0 0 4px #b1f6d9;
+    transition: transform 400ms var(--spring);
+  }
+  .branch { position: relative; }
+  .rerun {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-right: -10px;
+  }
+  .rerun svg { transition: transform 340ms var(--spring); }
+  .rerun:is(:hover, :focus-visible) svg { transform: rotate(-50deg); }
+  .rerun:active svg { transform: scale(.85); }
+  .rerun span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .agent-output { display: grid; text-align: left; }
+  .agent-output > span { grid-area: 1 / 1; }
+  [data-reached="false"] .agent-title > span,
+  [data-reached="false"] .agent-output > span:last-child,
+  [data-reached="true"] .agent-output > span:first-child {
+    visibility: hidden;
+  }
+  [data-reached="false"] .agent-output { color: var(--quiet); }
+  .agents[data-entered="true"] [data-reached="true"] :is(.agent-output > span:last-child, .agent-title > span) {
+    animation: update-detail 260ms var(--settle);
+  }
+  @media (scripting: none) {
+    [data-reached="false"] .agent-output > span:first-child, .rerun { display: none; }
+    [data-reached="false"] .agent-output > span:last-child,
+    [data-reached="false"] .agent-title > span { visibility: visible; }
+  }
+  .agents .agent-track i code {
+    position: absolute;
+    right: 24px;
+    font-size: 12px;
+    top: calc(50% - 13px);
+    color: var(--good);
+    background: #e5f7ed;
+    border: 1px solid #bce4d4;
+    border-radius: 7px;
+    padding: 3px 5px;
+    line-height: 18px;
+    transition: opacity 240ms ease-out;
+  }
+  .agent-track i code::after {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: 10px;
+    height: 1px;
+    background: #86c9b4;
+  }
+  [data-complete="true"] .agent-track i code {
+    opacity: 0;
+  }
+  @media (max-width: 1148px) {
+    .agent-track i code {
+      display: none;
+    }
+  }
+  .retry {
+    display: flex;
+    gap: 6px;
+    font-family: var(--mono);
+  }
+  .retry span:last-child {
+    color: var(--good);
+  }
+  [aria-pressed="true"] .retry span {
+    animation: update-detail 260ms var(--settle);
+  }
+  [aria-pressed="true"] .agent-title path[stroke-dasharray] {
+    transform-origin: bottom;
+    animation: retries 500ms var(--spring) backwards;
+  }
+  @media (min-width: 1001px) and (max-width: 1148px), (max-width: 360px) {
+    .agent-title span svg:has(path[stroke-dasharray]) {
+      display: none;
+    }
+  }
+  .agent-flow button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, #dcf8ec, #f8fcfa);
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .agent-flow button[aria-pressed="true"]::before {
+    opacity: 1;
+  }
+  .agent-flow button > span:last-child,
+  .agent-title > :not(svg) {
+    position: relative;
+  }
+  .agent-title > svg {
+    z-index: 2;
+    box-shadow: 0 0 0 1px #c8e3db;
+  }
+  [data-passed="true"] .agent-title > svg {
+    color: #106951;
+    background: #e8f8f2;
+    box-shadow: 0 0 0 1px #65bd9f;
+  }
+  .agents[data-complete="true"] #shared-context {
+    background: #fff3ed;
+  }
+  .handoff:last-child {
+    position: relative;
+  }
+  /* Continue the rail across the result, then fork the same event into two entries. */
+  .handoff:last-child b {
+    display: grid;
+    color: var(--copy);
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .handoff:last-child b span {
+    font-size: 14px;
+    color: var(--bad);
+  }
+  .agents[data-complete="true"] .agent-flow button:nth-of-type(3) :is(.agent-title, .agent-title > span) {
+    color: var(--bad);
+  }
+  .agents[data-complete="true"] .agent-flow button:nth-of-type(3) .agent-title > svg {
+    color: var(--bad);
+    background: #fff3ed;
+    box-shadow: 0 0 0 1px #df977e;
+  }
+  .agents[data-complete="true"] .agent-track::after {
+    content: "";
+    position: absolute;
+    inset: 62.5% 0 -31px -21px;
+    border: solid #cf705a;
+    border-width: 1px 0 1px 1px;
+    border-radius: 10px 0 0 10px;
+    transform-origin: top;
+    animation: route-credit 320ms var(--settle);
+  }
+  .handoff:last-child::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #cf705a;
+    transform-origin: left;
+  }
+  .handoff:last-child[aria-hidden="false"]::after {
+    animation: fork 300ms 100ms var(--settle) backwards;
+  }
+  .handoff:last-child > svg { margin-left: 2px; }
+  .agents[data-complete="true"] .handoff:last-child[aria-hidden="false"] {
+    animation: none;
+  }
+  .handoff:last-child[aria-hidden="false"] > :is(b, svg) {
+    animation: receive 280ms var(--settle) backwards;
+  }
+  .handoff:last-child[aria-hidden="false"] .credits code:first-child {
+    animation: receive 260ms 190ms var(--settle) backwards;
+  }
+  .credits {
+    order: 1;
+    margin-left: auto;
+    display: grid;
+    grid-template-columns: auto 40px auto;
+    align-items: center;
+    gap: 0 6px;
+    color: var(--bad);
+  }
+  .credits > :is(code:first-child, svg) {
+    grid-row: span 2;
+  }
+  .credits code:first-child {
+    color: var(--ink);
+  }
+  .handoff[aria-hidden="false"] .credits svg {
+    transform-origin: left;
+    animation: fork 300ms 260ms var(--settle) backwards;
+  }
+  .handoff[aria-hidden="false"] .credits code[aria-hidden] {
+    animation: receive 320ms 370ms var(--spring) backwards;
+  }
+  .handoff[aria-hidden="false"] .credits code:last-child {
+    animation-delay: 480ms;
+  }
+  .agent-flow button {
+    position: relative;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 7px;
-    width: 100%;
-    min-height: 90px;
-    line-height: 21px;
-  }
-  .agents button:last-child {
-    border: 0;
-  }
-  .agents button[aria-pressed="true"] {
-    min-height: 132px;
-    background: linear-gradient(95deg, #edfaf4, #f7fcfa);
-  }
-  .agent-bar {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: #159174;
-    width: 3px;
+    gap: 5px;
+    min-height: 80px;
+    line-height: 20px;
+    padding-left: 55px;
   }
   .agent-title {
     width: 100%;
-    gap: 12px;
+    gap: 9px;
     color: var(--ink);
-    font-size: 16px;
-    letter-spacing: -0.028em;
-    line-height: 22px;
+    font-size: 15px;
+    letter-spacing: -0.022em;
+    line-height: 21px;
+  }
+  .agent-title > svg {
+    position: absolute;
+    left: 17px;
+    top: calc(50% - 15px);
+    background: white;
+    box-sizing: content-box;
+    padding: 5px;
+    border-radius: 50%;
+    transition: transform 320ms var(--spring), opacity 160ms ease-out;
   }
   [aria-pressed="true"] .agent-title {
     color: var(--good);
-    font-size: 18px;
-    line-height: 24px;
+  }
+  [aria-pressed="true"] .agent-title > svg {
+    transform: scale(1.12);
+    background: #cdf4e4;
+    transition-delay: 180ms;
   }
   .agent-title > span {
     margin-left: auto;
@@ -385,32 +682,57 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     font-weight: 500;
     letter-spacing: -0.015em;
   }
-  .agents button:last-child .agent-title > span {
+  .agent-flow button:last-child .agent-title > span {
     font-size: 14px;
   }
   .agent-title > span > span {
     margin-left: 2px;
     color: #435955;
   }
-  .agents button:nth-child(4) .agent-title > span,
   .handoff :is(b, svg) {
     color: var(--bad);
   }
-  .agent-title + span,
-  .handoff {
-    padding-left: 32px;
+  #shared-context {
+    border-radius: 0 0 16px 16px;
+    display: grid;
+    background: #f6fbf9;
+    padding: 11px 22px;
+    min-height: 62px;
   }
   .handoff {
-    margin-top: 4px;
+    grid-area: 1 / 1;
     font-size: 14px;
-    gap: 10px;
+    gap: 9px;
     line-height: 20px;
+  }
+  .handoff[aria-hidden="true"] {
+    visibility: hidden;
+  }
+  .agent-title b {
+    transition: transform 280ms var(--spring);
+  }
+  .agent-flow button:is(:hover, :focus-visible) b {
+    transform: translateX(3px);
+  }
+  .agent-flow button:active b {
+    transform: scale(.97);
+  }
+  .agent-flow button:active .agent-title > svg {
+    transform: scale(.92);
+    transition-duration: 90ms;
+    transition-delay: 0s;
+  }
+  .agents[data-entered="true"] .handoff[aria-hidden="false"] {
+    animation: update-detail 260ms var(--settle);
+  }
+  .agents[data-entered="true"] button[aria-pressed="true"] .agent-title > svg {
+    animation: connect 500ms 220ms var(--settle);
   }
   .handoff b {
     margin-right: 2px;
   }
   .agents code {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
   }
   .agents :is(.handoff, .branch > span + span) code {
@@ -420,7 +742,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     padding: 70px 0 46px;
   }
   .questions h2 {
-    font-size: clamp(38px, 4.3vw, 55px);
+    font-size: clamp(38px, 4.3vw, 46px);
     line-height: 1.03636;
   }
   .questions a {
@@ -429,46 +751,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     color: var(--good);
     font-weight: 500;
   }
-  .faq {
-    border-top: 1px solid #d5dedb;
-  }
-  .faq > div {
-    border-bottom: 1px solid #d5dedb;
-  }
-  .faq button {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 24px 0;
-    font-size: 21px;
-    line-height: 27px;
-    letter-spacing: -0.026em;
-    font-weight: 500;
-  }
-  .faq button[aria-expanded="true"] {
-    padding-bottom: 13px;
-  }
-  :is(.faq button, .finding-toggle):focus-visible {
+  .finding-toggle:focus-visible {
     outline-offset: 0;
   }
-  .faq p {
-    max-width: 480px;
-    font-size: 17px;
-    line-height: 26px;
-    letter-spacing: -0.016em;
-    padding-bottom: 24px;
-  }
-  :is(.faq button, .finding-toggle)[aria-expanded="true"] > span:last-child {
-    transform: rotate(180deg);
-  }
-  .minus path:last-child {
-    display: none;
-  }
   .shore {
-    height: 686px;
-    padding-top: 67px;
+    flex-grow: 1;
+    height: 576px;
+    padding-top: 58px;
     background: linear-gradient(
       in oklab,
       #fcfdfb,
@@ -482,7 +771,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   .shore .art {
     top: -116px;
     background:
-      linear-gradient(transparent 651px, #f3fbf6 651px),
+      linear-gradient(transparent 520px, #f3fbf6 575px),
       radial-gradient(ellipse 78% 50% at 50% 55% in oklab, #ffe0ac, #ffe6bc66 50%, #fff5dc00);
   }
   .shore .art:before {
@@ -502,28 +791,28 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
           #fcfdfb00
         )
         0 116px/100% 130px no-repeat,
-      linear-gradient(transparent 670px, #f3fbf6 689px);
+      linear-gradient(transparent 540px, #f3fbf6 588px);
   }
   .shore h2 {
-    font-size: clamp(46px, 6vw, 78px);
+    font-size: clamp(42px, 5vw, 56px);
     line-height: 1.05128;
     letter-spacing: -0.054em;
   }
   .shore > p {
-    margin: 18px auto 32px;
+    margin: 16px auto 26px;
     color: #263235;
     line-height: 27px;
   }
   form,
   .done {
     position: relative;
-    width: min(550px, 92%);
+    width: min(490px, 92%);
     margin: auto;
   }
   .waitlist,
   .done {
-    height: 68px;
-    border-radius: 22px;
+    height: 56px;
+    border-radius: 17px;
     background: white;
     box-shadow:
       0 0 0 1px #79461d26,
@@ -531,9 +820,32 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 7px 0 20px;
+    padding: 0 6px 0 16px;
     gap: 10px;
     color: var(--quiet);
+  }
+  .waitlist .primary,
+  .inventory dialog .primary {
+    height: 44px;
+    font-size: 14px;
+    gap: 10px;
+    padding-inline: 16px;
+    border-radius: 12px;
+  }
+  footer nav {
+    font-size: 14px;
+  }
+  footer a {
+    min-height: 44px;
+  }
+  @media (hover: hover) {
+    .waitlist:has(input:hover:not(:focus, [aria-invalid="true"])) {
+      outline: 2px solid #409884;
+      outline-offset: 3px;
+    }
+    .waitlist:has(input:hover) > svg {
+      color: var(--good);
+    }
   }
   .waitlist:has(input:focus) {
     outline: 2px solid #197e70;
@@ -556,6 +868,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     color: var(--quiet);
   }
   .waitlist-msg {
+    position: absolute;
+    inset: 100% 0 auto;
     font-size: 14px;
     color: var(--bad);
     margin-top: 8px;
@@ -566,15 +880,18 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   footer {
     position: absolute;
-    inset: auto 0 34px;
+    inset: auto 0 18px;
+    font-size: 14px;
     height: 90px;
     color: var(--copy);
     letter-spacing: -0.022em;
   }
   @media (hover: hover) {
-    :is(.primary, .access, .play, .wordmark):hover:not(:active, [aria-disabled="true"]) {
-      opacity: 0.9;
+    :is(.primary, .play):hover:not(:active, [aria-disabled="true"]) {
+      background: #0b5046;
+      box-shadow: inset 0 -2px #072c2680, 0 5px 12px -4px #13392e66;
     }
+    .access:hover { background: #d9f6a4; }
     a:not(.primary, .access, .wordmark):hover,
     :is(.faq button, .finding-toggle):hover {
       color: var(--good);
@@ -583,7 +900,26 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       background-color: #1677600a;
     }
   }
-  @media (max-width: 1220px) {
+  @media (min-width: 901px) and (max-height: 860px) {
+    header {
+      height: 64px;
+    }
+    h1 {
+      padding-top: 38px;
+    }
+    .actions {
+      margin-bottom: 38px;
+    }
+  }
+  @media (min-width: 1200px) and (min-height: 1000px) {
+    h1 {
+      padding-top: 78px;
+    }
+    .actions {
+      margin-bottom: 72px;
+    }
+  }
+  @media (max-width: 1148px) {
     .sandbox,
     .questions > div:first-child {
       width: 42%;
@@ -598,7 +934,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .branch > span + span {
       display: none;
     }
-    .agents button {
+    .agent-flow button {
       padding-block: 14px;
     }
     .handoff {
@@ -629,6 +965,14 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     }
   }
   @media (max-width: 900px) {
+    .menu button,
+    .menu a,
+    .access,
+    .actions .primary {
+      min-height: 44px;
+      min-width: 44px;
+      justify-content: center;
+    }
     .menu {
       order: 1;
     }
@@ -649,7 +993,19 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       gap: 20px;
     }
     .menu nav[data-open="false"] {
-      display: none;
+      visibility: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-6px) scale(.97);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .menu nav {
+        transform-origin: top right;
+        transition: transform 260ms var(--spring), opacity 160ms ease-out;
+      }
+      .menu nav[data-open="false"] {
+        transition: transform 170ms ease-in, opacity 170ms ease-in, visibility 0s 170ms;
+      }
     }
     .access {
       margin-left: auto;
@@ -679,15 +1035,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       --rule: #d5dedb;
       letter-spacing: -0.014em;
     }
-    .bound,
-    .wide,
     .actions,
     form,
     .done {
       width: calc(100% - 40px);
     }
     header {
-      height: 76px;
+      height: 68px;
     }
     .wordmark {
       font-size: 21px;
@@ -729,14 +1083,25 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       width: 22px;
       height: 16px;
     }
-    .sunrise {
+    .sunrise, :scope.site-header::before {
       background: radial-gradient(
-        ellipse 109% 36% at 53% 39% in oklab,
+        ellipse 109% 290px at 53% 285px in oklab,
         #ffdeac,
         #fff1d7 41%,
         #fffaf0 68%,
         #fcfdfb
       );
+    }
+    :scope.site-header::before {
+      z-index: -1;
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 160px;
+      mask-image: linear-gradient(black 72px, transparent);
+      pointer-events: none;
+    }
+    .sunrise {
       padding-bottom: 42px;
     }
     .sunrise h1,
@@ -748,12 +1113,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       padding-inline: 20px;
     }
     .sunrise h1 {
-      padding-top: 40px;
-      font-size: clamp(45px, 14.87vw, 58px);
-      line-height: 57px;
+      padding-top: 36px;
+      font-size: clamp(34px, 9.6vw, 40px);
+      line-height: 40px;
       letter-spacing: -0.05em;
-      text-wrap: wrap;
-      max-width: 460px;
+      text-wrap: balance;
+      max-width: 400px;
       margin: auto;
     }
     .sunrise > p,
@@ -768,21 +1133,20 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       text-wrap: wrap;
     }
     .sunrise > p {
-      font-size: 17px;
-      margin-top: 18px;
+      margin-top: 15px;
       max-width: 480px;
     }
     .actions {
-      margin: 26px auto 112px;
+      margin: 21px auto 78px;
       gap: 8px;
       max-width: 380px;
       justify-content: space-between;
     }
     .actions .primary,
     .waitlist .primary {
-      width: 176px;
-      height: 52px;
-      font-size: 15px;
+      width: 165px;
+      height: 46px;
+      font-size: 14px;
       letter-spacing: -0.014em;
       padding: 0;
       gap: 10px;
@@ -805,22 +1169,21 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       width: 18px;
       height: 18px;
     }
-    .sunrise .art:before {
-      top: 372px;
-      height: 264px;
-      background-size: max(432px, 110%) 264px;
-      background-position: center top;
+    .sunrise .art {
+      top: 248px;
+      height: 270px;
     }
-    .sunrise .art:after {
-      top: 563px;
-      bottom: 0;
-      height: auto;
-      background: linear-gradient(in oklab, #fcfdfb00, #fcfdfb 70px);
+    .sunrise .art span::before {
+      inset-inline: -15%;
+    }
+    .sunrise .art::after {
+      top: 59%;
+      background: linear-gradient(#fcfdfb00, #fcfdfb88 42px, #fcfdfb 73px);
     }
     #how-it-works {
       padding: 42px 0 58px;
       background: radial-gradient(
-        ellipse 84% 44% at 70% 60% in oklab,
+        ellipse 84% 40% at 70% 60% in oklab,
         #dff8ec,
         #edf8f4 52%,
         #fcfdfb
@@ -862,6 +1225,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       width: 17px;
       height: 17px;
     }
+    .rerun {
+      position: absolute;
+      top: 7px;
+      right: 15px;
+    }
+    .branch > span:first-child { padding-right: 28px; }
     .branch {
       flex-direction: column;
       align-items: stretch;
@@ -879,10 +1248,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .branch svg {
       width: 19px;
       height: 19px;
-    }
-    .branch b {
-      margin-right: 0;
-      font-size: 16px;
     }
     .branch > span + span {
       display: flex;
@@ -909,73 +1274,57 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .agents .branch > span + span code {
       font-size: 12px;
     }
-    .agents button,
-    .agents button:last-child {
+    .agent-flow button {
       border: 0;
       border-top: 1px solid var(--rule);
-      padding: 19px 15px 20px 45px;
-      gap: 6px;
-      line-height: 22px;
+      padding: 12px 12px 12px 48px;
+      gap: 4px;
+      line-height: 20px;
       align-items: stretch;
     }
-    .agents button:last-child {
-      padding-bottom: 11px;
+    .agent-track {
+      left: 24px;
     }
-    .agents button[aria-pressed="true"] {
-      background: linear-gradient(100deg, #ebf9f4, #f7fcfa);
+    .handoff:last-child {
+      flex-wrap: nowrap;
     }
-    .agent-title,
-    [aria-pressed="true"] .agent-title {
+    .handoff:last-child b {
+      flex: 0 1 140px;
+    }
+    .handoff:last-child > svg { margin-left: 2px; }
+    .credits {
+      grid-template-columns: auto 28px auto;
+      gap: 0 3px;
+    }
+    .credits svg { width: 28px; }
+    .agents .handoff .credits code { font-size: 12px; white-space: nowrap; }
+    .agent-title {
       display: contents;
-      font-size: 17px;
-      line-height: 23px;
-      letter-spacing: -0.014em;
-    }
-    [aria-pressed="true"] .agent-title {
-      font-size: 18px;
+      font-size: 16px;
+      line-height: 22px;
     }
     .agent-title > svg {
-      position: absolute;
-      top: 21px;
-      left: 16px;
-      width: 19px;
-      height: 19px;
+      left: 10px;
     }
     .agent-title > span {
       order: 1;
       line-height: 19px;
       margin-left: 0;
-      letter-spacing: -0.014em;
     }
-    .agents button:nth-child(n + 4) .agent-title > span {
-      font-size: 14px;
-      line-height: 20px;
-    }
-    .agents button:last-child .agent-title > span {
-      height: 44px;
-    }
-    .agent-title + span,
-    .handoff {
-      padding: 0;
-    }
-    .agent-title + span {
-      text-wrap: pretty;
-      max-width: 285px;
-    }
-    .agent-title + span code {
+    .agent-output { text-wrap: pretty; }
+    .agent-output code {
       display: block;
-      line-height: 19px;
-      margin-top: 2px;
+    }
+    #shared-context {
+      padding: 15px;
     }
     .handoff {
-      margin-top: 3px;
       gap: 3px 6px;
       font-weight: 450;
     }
-    .handoff b {
-      margin-right: 0;
-      flex: 1 0 calc(100% - 21px);
-    }
+    .handoff:last-child b span { font-size: 13px; line-height: 16px; }
+    #shared-context { padding-block: 12px 11px; }
+    .agents[data-complete="true"] .agent-track::after { left: -19px; bottom: -37px; }
     .questions {
       gap: 19px;
       padding: 27px 0 44px;
@@ -990,28 +1339,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       width: 15px;
       height: 15px;
     }
-    .faq button {
-      font-size: 17px;
-      line-height: 23px;
-      letter-spacing: -0.023em;
-      padding: 11px 0;
-      gap: 12px;
-    }
-    .faq button > span,
-    .finding-toggle > span:last-child {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 28px;
-      height: 44px;
-    }
-    .faq p {
-      max-width: calc(100% - 12px);
-      padding: 0 0 24px;
-    }
-    .faq button[aria-expanded="true"] {
-      padding-bottom: 3px;
-    }
     #post-quantum h2 span {
       display: block;
     }
@@ -1020,6 +1347,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       margin-inline: auto;
     }
     .shore {
+      display: flex;
+      flex-direction: column;
       height: auto;
       padding-top: 48px;
       background: linear-gradient(
@@ -1033,15 +1362,17 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       );
     }
     .shore h2 {
-      font-size: 50px;
-      line-height: 51px;
+      font-size: 42px;
+      line-height: 45px;
       letter-spacing: -0.05em;
       max-width: 460px;
-      margin: auto;
+      margin-inline: auto;
     }
     .shore > p {
       margin: 16px auto 26px;
     }
+    .shore :is(form, .done) { margin-block: 0; }
+    .shore footer { margin-top: auto; }
     .waitlist,
     .done {
       height: 116px;
@@ -1068,6 +1399,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       border: 1px solid #deccb5;
       border-radius: 13px;
     }
+    .waitlist:has(input:hover:not(:focus, [aria-invalid="true"])) {
+      outline: none;
+    }
+    .waitlist input:hover:not(:focus, [aria-invalid="true"]) {
+      outline: 2px solid #409884;
+      outline-offset: 2px;
+    }
     .waitlist:has(input:focus) {
       outline: none;
     }
@@ -1080,10 +1418,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     }
     .waitlist .primary {
       width: 100%;
-    }
-    .waitlist-msg {
-      position: absolute;
-      inset: 100% 0 auto;
     }
     .shore .art {
       inset: auto 0 76px;
@@ -1102,7 +1436,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       position: relative;
       inset: auto;
       gap: 12px;
-      padding: 204px 0 26px;
+      padding: 187px 0 26px;
       height: auto;
       font-size: 14px;
       letter-spacing: -0.014em;
@@ -1141,6 +1475,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .branch > span {
       gap: 4px;
     }
+    .credits > code:first-child { display: none; }
+    .credits { grid-template-columns: 28px auto; }
     .branch code {
       font-size: 11px;
     }
@@ -1151,6 +1487,123 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .questions h2,
     #findings h2 {
       font-size: 33px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      #post-quantum .art {
+        animation: coastline linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 70%;
+      }
+    }
+    :is(.questions a, footer a, .waitlist button, .waitlist svg) {
+      transition: transform 340ms var(--spring), opacity 140ms ease-out;
+    }
+    :is(.questions a, footer a) svg {
+      transition: transform 340ms var(--spring);
+    }
+    .waitlist:has(input:hover) > svg {
+      transform: translateX(2px);
+    }
+    .waitlist:has(input:active) > svg {
+      transform: scale(.91);
+    }
+    .waitlist:focus-within > svg {
+      transform: translateX(2px) rotate(-9deg);
+      color: var(--good);
+    }
+    .waitlist button:is(:hover, :focus-visible) svg {
+      transform: translateX(3px);
+    }
+    .questions a:is(:hover, :focus-visible) svg {
+      transform: translate(2px, -2px);
+    }
+    :is(.questions a, footer a):active,
+    .waitlist button:active:not([aria-disabled="true"]) svg {
+      transform: scale(.96);
+      transition-duration: 85ms;
+    }
+    .done svg {
+      animation: connect 460ms var(--spring);
+    }
+    nav a {
+      position: relative;
+    }
+    footer nav a::after {
+      content: "";
+      position: absolute;
+      inset: calc(50% + 12px) 0 auto;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 220ms var(--settle);
+    }
+    footer nav a:is(:hover, :focus-visible)::after {
+      transform: scaleX(1);
+    }
+    .sunrise h1 {
+      animation: focus-title 760ms var(--settle);
+    }
+    .sunrise .art {
+      animation: tide 1300ms var(--settle);
+    }
+    .sunrise .replay-frame {
+      animation: settle-replay 480ms var(--spring);
+    }
+    :is(header, .actions) :is(a, button),
+    .trace-title button {
+      transition: transform 300ms var(--spring), opacity 140ms ease-out;
+    }
+    :is(.sunrise, .site-header, .sample-replay) :is(a, button) svg,
+    footer .wordmark svg,
+    .trace-title button svg,
+    .samples a svg {
+      transition: transform 350ms var(--spring);
+    }
+    :is(header, .actions) a:active,
+    .menu button:active svg,
+    .samples a:active svg,
+    .viewer :is(a, button):active svg,
+    .trace-title button:active svg {
+      transform: scale(.96);
+      transition-duration: 85ms;
+    }
+    :is(.access, .actions .primary):is(:hover, :focus-visible) svg {
+      transform: translateX(3px);
+    }
+    :is(.access, .actions .primary):is(:hover, :focus-visible) svg path:first-child {
+      transform: translateY(-1.5px);
+    }
+    :is(.access, .actions .primary):is(:hover, :focus-visible) svg path:nth-child(2) {
+      transform: translateY(1.5px);
+    }
+    :is(.actions .primary, .access) path {
+      transition: transform 350ms var(--spring);
+    }
+    .events button > code:first-child {
+      transition: transform 300ms var(--spring);
+    }
+    .events button:is(:hover, :focus-visible) > code:first-child {
+      transform: translateX(3px);
+    }
+    .events button:active > code:first-child {
+      transform: translateX(1px);
+    }
+    @media (hover: hover) {
+      :is(.access, .actions a):hover:not(:active) {
+        transform: translateY(-2px);
+      }
+      :is(.wordmark, .actions a + a, .viewer button, .menu button, .trace-title button):is(:hover, :focus-visible):not(:active) svg {
+        transform: scale(1.14);
+      }
+      :is(.inspector a, nav a, .samples a):is(:hover, :focus-visible):not(:active) svg {
+        transform: translate(2px, -2px);
+      }
+      .agent-flow button[aria-pressed="false"]:hover:not(:active) .agent-title > svg {
+        transform: translateY(-2px) scale(1.08);
+      }
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1164,7 +1617,45 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
 }
 @keyframes drift {
   to {
-    transform: translate3d(0, 5px, 0) scale(1.012);
+    transform: translate3d(0, 14px, 0) scale(1.028);
     opacity: 0.95;
   }
+}
+
+@keyframes focus-title {
+  from { transform: scale(.97); opacity: .78; }
+}
+@keyframes tide {
+  from { transform: translateY(70px); opacity: .5; }
+}
+@keyframes swell {
+  from { transform: translate3d(-1%, .56%, 0) rotate(-.3deg); }
+  to { transform: translate3d(1%, -.56%, 0) rotate(.3deg); }
+}
+@keyframes settle-replay {
+  from { transform: translateY(26px) scale(.98); }
+}
+@keyframes retries {
+  from { transform: scaleY(.1); opacity: .2; }
+}
+@keyframes fork {
+  from { transform: scaleX(0); }
+}
+@keyframes update-detail {
+  from { transform: translateX(-4px); opacity: .76; }
+}
+@keyframes receive {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+@keyframes connect {
+  0%, 18% { transform: scale(.74); opacity: .2; }
+  60% { transform: scale(1.22); }
+}
+@keyframes coastline {
+  from { transform: translateY(34px); }
+  to { transform: translateY(-8px); }
+}
+
+@keyframes route-credit {
+  from { transform: scaleY(0); }
 }

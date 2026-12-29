@@ -1,7 +1,23 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck } from "lucide-react";
-import { Finding, Repository } from "@/components/site/review";
-import { review, views, detailUrl } from "@/lib/site/review";
+import { ArrowLeft, CircleCheck } from "lucide-react";
+import { Footer } from "@/components/skylight/site-links";
+import { Replay } from "@/components/skylight/replay";
+import "./preview.css";
+
+const details = [
+  {
+    name: "Evidence",
+    text: "At 00:05, PATCH /events/42 returns 200. At 00:08, the calendar check finds two meetings instead of one.",
+  },
+  {
+    name: "Impact",
+    text: "The old time still looks booked on Tuesday 15 September, even after Design sync moves to Wednesday.",
+  },
+  {
+    name: "Remediation",
+    text: "Replace the original calendar entry when the move succeeds. Repeat the drag and check that Design sync appears only on Wednesday.",
+  },
+];
 
 type PreviewProps = {
   searchParams: Promise<{ finding?: string; view?: string }>;
@@ -9,79 +25,65 @@ type PreviewProps = {
 
 export async function generateMetadata({ searchParams }: PreviewProps) {
   const { finding, view } = await searchParams;
+  const description = "Watch a sample browser test reproduce a duplicate meeting after rescheduling.";
   return {
-    title: `Sample review | ${review.repo}`,
-    description: "Explore a fictional, read-only refund review.",
+    title: "Sample review | Calendar",
+    description,
     robots: finding || view
       ? { index: false, follow: false, noarchive: true, nosnippet: true }
       : { index: true, follow: true },
     alternates: { canonical: "/preview" },
-    openGraph: {
-      url: "/preview",
-      title: "Infiniview sample review",
-      description: "A fictional refund review.",
-    },
+    openGraph: { url: "/preview", title: "Infiniview sample review", description },
   };
 }
 
 export default async function Preview({ searchParams }: PreviewProps) {
-  const query = await searchParams;
-  const detail = query.finding === review.findingId;
-  const view = views.find((v) => v.toLowerCase() === query.view);
-  const findingUrl = detailUrl("Evidence") + "#finding";
+  const { view } = await searchParams;
+  const selected = details.find((item) => item.name.toLowerCase() === view) ?? details[0];
+
   return (
-    <main className="wrap workspace" id="main">
-      <div className="strip">
-        <Link href="/preview#summary">Reviews / #{review.number}</Link>
-        <small>Read-only sample</small>
-      </div>
-      <div className="grid">
-        <aside>
-          <Repository />
-          <h1>{review.title}</h1>
-          <code>{review.branch}</code>
-          <h2>Findings (1)</h2>
-          <Link className="item" aria-current={detail ? "page" : undefined} href={findingUrl}>
-            {review.finding}
-            <ArrowRight size={17} />
-          </Link>
-        </aside>
-        <div className="work" id={detail ? "finding" : "summary"}>
-          {detail ? (
-            <Finding view={view} />
-          ) : (
-            <article className="summary">
-              <small>Review summary</small>
-              <h2>One confirmed finding</h2>
-              <p>
-                The billing page shows a single refund. The sample ledger records five credits for the
-                same charge.
-              </p>
-              <div className="strip">
-                <span>Code review</span>
-                <span>Completed</span>
-              </div>
-              <div className="strip">
-                <span>Runtime evidence</span>
-                <span className="confirmed">
-                  <CircleCheck size={15} />
-                  Confirmed
-                </span>
-              </div>
-              <div className="strip">
-                <span>Interaction testing</span>
-                <span>Skipped</span>
-              </div>
-              <p>
-                Coverage is limited to the sampled flow. Browser interactions were outside this review.
-              </p>
-              <Link className="btn" href={findingUrl}>
-                Inspect finding <ArrowRight size={16} />
-              </Link>
-            </article>
-          )}
-        </div>
-      </div>
-    </main>
+    <>
+      <main className="workspace" id="main">
+        <section id="summary" tabIndex={-1}>
+          <div className="review-title">
+            <div>
+              <span>Read-only sample review</span>
+              <h1>Reschedule Design sync</h1>
+            </div>
+            <span className="tested"><CircleCheck size={17} />Interaction testing completed</span>
+          </div>
+          <div className="skylight sample-replay">
+            <Replay sample />
+          </div>
+        </section>
+        <section id="findings" tabIndex={-1} aria-labelledby="finding-title">
+          <div>
+            <h2 id="finding-title">Expected result</h2>
+            <p>Design sync should appear once, on Wednesday 16 September from 10 to 11 AM UTC.</p>
+          </div>
+          <div>
+            <div className="tabs" aria-label="Finding details" role="group">
+              {details.map((item) => (
+                <Link
+                  key={item.name}
+                  scroll={false}
+                  aria-current={selected === item ? "page" : undefined}
+                  href={"/preview?view=" + item.name.toLowerCase() + "#findings"}
+                >
+                  {item.name}
+                </Link>
+              ))}
+            </div>
+            <div className="panels">
+              {details.map((item) => (
+                <p className="panel" key={item.name} aria-hidden={selected !== item}>{item.text}</p>
+              ))}
+            </div>
+          </div>
+        </section>
+        <a className="back" href="#summary"><ArrowLeft size={17} />Back to sample review</a>
+      </main>
+      <Footer />
+    </>
   );
 }
