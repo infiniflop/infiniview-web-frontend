@@ -22,6 +22,7 @@ import { revealKeyboardTarget } from "./interaction";
 const findings = [
   {
     type: "Security",
+    intro: "Infiniview sends the request again after your patch. This time, the guest should be blocked and the author should still see the draft.",
     Icon: ShieldCheck,
     title: "Guests can open private drafts",
     commit: "7bc291e",
@@ -38,6 +39,7 @@ const findings = [
   },
   {
     type: "Runtime logic",
+    intro: "Infiniview applies SAVE10 to a cart with $25 in store credit. The discount should leave that credit intact.",
     Icon: Split,
     title: "Applying a coupon clears store credit",
     commit: "",
@@ -55,6 +57,7 @@ const findings = [
   },
   {
     type: "Fix verification",
+    intro: "Infiniview saves a new profile cover and reloads the page. The selected image should still be there.",
     Icon: CircleCheck,
     title: "A saved cover resets on reload",
     commit: "24aec61",
@@ -151,14 +154,13 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
         <code className="handler">
           <FileText size={17} />
           {item.file}
-          <ArrowUpRight size={17} />
         </code>
       </div>
       <div className="response">
         <div className="trace-title">
           <Split size={18} />
           Response diff
-          <span>
+          <span data-failed={!commit}>
             {commit ? (
               <>
                 <span className="verification">
@@ -178,7 +180,7 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
         {[item.before, item.after].map((json, i) => {
           const Sign = i ? Plus : Minus;
           return (
-            <div key={json} className="delta" data-good={commit ? i === 1 : i === 0}>
+            <div key={json} className="delta" data-good={i === 1}>
               <div>
                 <Sign size={15} />
                 <code>
@@ -219,10 +221,13 @@ export function Findings() {
           Reproduce the bug. <br />
           Veri<span style={{ letterSpacing: "-.008em" }}>f</span>y the fix.
         </h2>
-        <p>
-          Infiniview sends the request again after your <br />
-          patch. This time, the guest should be blocked <br />
-          and the author should still see the draft.
+        <p className="finding-intro">
+          {findings.map(({ intro }, i) => (
+            <span key={intro} aria-hidden={current !== i}>{intro}</span>
+          ))}
+          <span aria-hidden={current !== -1}>
+            Compare the request, the response and the result for each sample finding.
+          </span>
         </p>
       </div>
       <div className="samples flex justify-between">

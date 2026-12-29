@@ -16,7 +16,8 @@
   #post-quantum .art:before {
     height: 900px;
     background-image: url(/skylight/ice.svg);
-    animation-duration: 14s;
+    mask-image: linear-gradient(to right, black 2%, transparent 11% 89%, black 98%);
+    animation-duration: 10s;
   }
   #post-quantum h2 {
     line-height: 1.0625;

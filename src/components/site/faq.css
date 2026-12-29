@@ -1,29 +1,27 @@
-/* Both pages reserve the tallest answer, including when the list is closed. */
 .faq {
   --accent: var(--good, var(--lime));
   border-top: 1px solid var(--rule, var(--line));
 }
-.faq > button {
+.faq button {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 15px 0;
-  border-bottom: 1px solid var(--rule, var(--line));
   text-align: left;
   font-size: clamp(16px, 1.35vw, 18px);
   line-height: 24px;
   letter-spacing: -.023em;
   font-weight: 500;
 }
-.faq > button:focus-visible {
+.faq button:focus-visible {
   outline-offset: 0;
 }
-.faq > button:is([aria-expanded="true"], :focus-visible, :hover) {
+.faq button:is([aria-expanded="true"], :focus-visible, :hover) {
   color: var(--accent);
 }
-.faq > button > span:last-child {
+.faq button > span:last-child {
   display: grid;
   place-items: center;
   width: 28px;
@@ -36,24 +34,17 @@
 .faq .minus path:last-child {
   display: none;
 }
-.faq .responses {
-  display: grid;
-  margin-top: 22px;
+.faq > div {
+  border-bottom: 1px solid var(--rule, var(--line));
 }
-.faq .responses p {
-  grid-area: 1/1;
-  align-self: start;
-  padding-left: 16px;
+.faq > div p {
   margin: 0;
+  padding: 0 24px 20px 0;
   font-size: 16px;
   line-height: 24px;
-  border-left: 2px solid var(--accent);
-}
-.faq [data-open="false"] {
-  visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .faq > button > span {
+  .faq button > span {
     transition: transform 350ms var(--spring, cubic-bezier(.22, 1.45, .34, 1));
   }
   .faq button:is(:hover, :focus-visible) > span:first-child {
@@ -63,7 +54,7 @@
     transition-duration: 80ms;
     transform: translateX(2px) scale(.985);
   }
-  .faq [data-open="true"] {
+  .faq p:not([hidden]) {
     animation: answer 320ms var(--spring, ease-out);
   }
 }
@@ -71,8 +62,7 @@
   from { opacity: 0; transform: translateX(-8px); }
 }
 @media (scripting: none) {
-  .faq > button,
-  .faq > .responses {
+  .faq > div {
     display: none;
   }
   .faq summary {

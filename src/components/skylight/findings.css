@@ -8,6 +8,16 @@
     letter-spacing: -0.02em;
     padding-bottom: 4px;
   }
+  .finding-intro {
+    display: grid;
+    width: 360px;
+  }
+  .finding-intro span {
+    grid-area: 1/1;
+  }
+  .finding-intro [aria-hidden="true"] {
+    visibility: hidden;
+  }
   .samples {
     padding: 42px 0 14px;
     font-size: 15px;
@@ -89,7 +99,7 @@
   }
   .finding-toggle:nth-child(2) > span:nth-child(3),
   .outcomes .lucide-circle-alert {
-    color: #aa471d;
+    color: var(--bad);
   }
   .traces {
     margin-top: 18px;
@@ -222,7 +232,6 @@
     font-size: 14px;
     gap: 8px;
   }
-  .handler svg:last-child,
   .trace-title > span,
   .delta div > span {
     margin-left: auto;
@@ -312,9 +321,6 @@
     .request,
     .response > * {
       padding-inline: 16px;
-    }
-    #findings p br {
-      display: none;
     }
     #findings p {
       width: 39%;

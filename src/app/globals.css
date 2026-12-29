@@ -443,7 +443,6 @@ code {
   color: var(--text);
 }
 .panel {
-  min-height: 232px;
   background: var(--base);
   border: 1px solid var(--line);
   border-radius: var(--r3);
@@ -816,16 +815,6 @@ footer strong {
 .pricing input[aria-invalid="true"] {
   outline: 2px solid #d05844;
 }
-.panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.panels > .panel {
-  grid-area: 1/1;
-}
-.panel[inert] {
-  visibility: hidden;
-}
 .tabs a {
   position: relative;
   min-height: 44px;
@@ -869,7 +858,7 @@ footer strong {
   .btn:active svg {
     transform: scale(.97);
   }
-  .panel:not([inert]) {
+  .panel {
     animation: answer 240ms ease-out;
   }
 }

@@ -26,7 +26,7 @@ export function ReplayViewer({ compact, children }: { compact: boolean; children
   const frame = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef("");
+  const opened = useRef(false);
   const followLink = useRef(false);
   const pending = useRef(false);
   const expanded = mode !== "inline";
@@ -58,7 +58,7 @@ export function ReplayViewer({ compact, children }: { compact: boolean; children
 
   useLayoutEffect(() => {
     const container = frame.current;
-    if (!container || !opener.current) return;
+    if (!container || !opened.current) return;
     // The transport moves in the DOM at the mobile breakpoint. When a focused
     // control disappears, restore focus to a visible exit inside the viewer.
     if (expanded && (dialog.current?.open || mode === "fullscreen")) {
@@ -67,8 +67,7 @@ export function ReplayViewer({ compact, children }: { compact: boolean; children
     }
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
     if (!expanded) container.style.height = "";
-    const button = container.querySelector<HTMLButtonElement>(opener.current);
-    if (!expanded) opener.current = "";
+    if (!expanded) opened.current = false;
 
     if (!expanded && followLink.current) {
       // WebKit restores the original scroll position on fullscreen exit. Follow
@@ -83,18 +82,13 @@ export function ReplayViewer({ compact, children }: { compact: boolean; children
       }
       return;
     }
-    const target = button?.offsetWidth
-      ? button
-      : container.querySelector<HTMLButtonElement>(".transport .expand");
-    target?.focus();
+    container.querySelector<HTMLButtonElement>(".transport .expand")?.focus();
   }, [compact, expanded, mode]);
 
-  async function toggle(event: MouseEvent<HTMLButtonElement>) {
+  async function toggle() {
     if (expanded) return close();
     if (!frame.current || !viewer.current || pending.current) return;
-    opener.current = event.currentTarget.closest(".transport")
-      ? ".transport .expand"
-      : ".run-title .expand";
+    opened.current = true;
     frame.current.style.height = frame.current.getBoundingClientRect().height + "px";
     if (document.fullscreenEnabled) {
       pending.current = true;

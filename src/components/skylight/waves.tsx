@@ -15,9 +15,9 @@ export function Waves() {
       if (reduced.matches) return;
       const scroll = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
       layers.forEach((layer, i) => {
-        const depth = i + 1;
-        const lift = (2 - i) * scroll * 46;
-        layer.style.transform = `translate3d(${x * depth * 7}px, ${y * depth * 6 + lift}px, 0)`;
+        const depth = i === 2 ? 3 : 1;
+        const lift = i === 2 ? 0 : scroll * 30;
+        layer.style.transform = `translate3d(${x * depth * 7}px, ${y * depth * 3 + lift}px, 0)`;
       });
     }
     function queue() {

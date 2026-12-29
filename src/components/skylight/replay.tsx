@@ -139,10 +139,11 @@ function Calendar({ second, playing }: { second: number; playing: boolean }) {
 }
 
 export function Replay() {
-  const clock = useMotionValue(8);
+  const clock = useMotionValue(0);
   const progress = useTransform(clock, [0, 12], [0, 1]);
   const offset = useTransform(clock, [0, 12], ["0%", "100%"]);
-  const [second, setSecond] = useState(8);
+  const [second, setSecond] = useState(0);
+  const [resetting, setResetting] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [tab, setTab] = useState(0);
@@ -151,45 +152,6 @@ export function Replay() {
   const range = useRef<HTMLInputElement>(null);
   const sound = useRef<AudioContext | null>(null);
   const automatic = useRef(true);
-
-  // Keep the reproduced bug as the static poster. Only start the first run
-  // after the replay has been visible long enough to see the original state.
-  useEffect(() => {
-    const frame = range.current!.closest(".replay-frame")!;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let visible = false;
-    let started = false;
-    let timer: number;
-    function sync() {
-      clearTimeout(timer);
-      if (!automatic.current) return;
-      if (!visible || document.hidden || reduced.matches) {
-        setPlaying(false);
-      } else if (started) {
-        setPlaying(true);
-      } else {
-        timer = window.setTimeout(() => {
-          if (!automatic.current) return;
-          started = true;
-          clock.jump(0);
-          setPlaying(true);
-        }, 1200);
-      }
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= 0.2;
-      sync();
-    }, { threshold: 0.2 });
-    observer.observe(frame);
-    reduced.addEventListener("change", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
-      reduced.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, [clock]);
 
   useMotionValueEvent(clock, "change", (value) => {
     if (range.current) range.current.value = String(Math.floor(value * 10) / 10);
@@ -209,17 +171,56 @@ export function Replay() {
     }
   });
   useEffect(() => {
+    const frame = range.current!.closest(".replay-frame")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    // With autoplay disabled, leave the useful end state on screen.
+    if (reduced.matches) clock.jump(8);
+    let visible = false;
+    function sync() {
+      if (!automatic.current) return;
+      const enabled = visible && !document.hidden && !reduced.matches;
+      if (!enabled) setResetting(false);
+      setPlaying(enabled);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.6;
+      sync();
+    }, { threshold: 0.6 });
+    observer.observe(frame);
+    reduced.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      reduced.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [clock]);
+
+  const ended = second === 12;
+  useEffect(() => {
     if (!playing) return;
+    if (ended) {
+      // The transport stays usable through the hold and crossfade. Pausing,
+      // seeking or leaving the viewport cancels both timers.
+      const fade = window.setTimeout(() => setResetting(true), 1400);
+      const restart = window.setTimeout(() => {
+        clock.jump(0);
+        setResetting(false);
+      }, 1640);
+      return () => {
+        clearTimeout(fade);
+        clearTimeout(restart);
+      };
+    }
     const run = animate(clock, 12, {
       duration: (12 - clock.get()) / speed,
       ease: "linear",
       onComplete: () => {
-        automatic.current = false;
-        setPlaying(false);
+        if (!automatic.current) setPlaying(false);
       },
     });
     return () => run.stop();
-  }, [clock, playing, speed]);
+  }, [clock, ended, playing, speed]);
   useEffect(() => () => {
     const context = sound.current;
     sound.current = null;
@@ -227,12 +228,14 @@ export function Replay() {
   }, []);
   function seek(at: number) {
     automatic.current = false;
+    setResetting(false);
     setPlaying(false);
     clock.jump(at);
   }
   function play() {
     automatic.current = false;
-    if (clock.get() >= 12) clock.jump(0);
+    setResetting(false);
+    if (!playing && clock.get() >= 12) clock.jump(0);
     setPlaying(!playing);
   }
   async function audio() {
@@ -258,6 +261,7 @@ export function Replay() {
       setMuted(true);
     }
   }
+  const failed = second >= 8;
   const rows = filters[tab].rows;
   const selected = rows.findLast((row) => row.at <= second);
   const transport = (
@@ -327,7 +331,7 @@ export function Replay() {
   );
   return (
     <ReplayViewer compact={compact}>
-      <div className="screen">
+      <div className="screen" data-resetting={playing && resetting}>
         <div className="run-title">
           <span>
             <Mark size={24} />
@@ -338,25 +342,28 @@ export function Replay() {
           <span>
             <span>
               <Lock size={14} />
-              Isolated sandbox · Live
+              Isolated sandbox
             </span>
             <span>Sample run</span>
-            <FullscreenButton />
           </span>
         </div>
         <div className="playback flex">
           <Calendar second={second} playing={playing} />
           {compact && transport}
-          <div className="inspector">
+          <div className="inspector" data-failed={failed}>
             <strong className="flex items-center gap-[7px]">
-              <CircleAlert size={16} />
-              Bug reproduced
+              {failed ? <CircleAlert size={16} /> : <CalendarDays size={16} />}
+              {failed ? "Bug reproduced" : "Running check"}
             </strong>
             <a href="#findings">
-              Meeting appears twice
+              {failed ? "Meeting appears twice" : "Reschedule a meeting"}
               <ArrowUpRight size={18} />
             </a>
-            <p>Moving Design sync to Wednesday leaves the original meeting on Tuesday.</p>
+            <p>
+              {failed
+                ? "Moving Design sync to Wednesday leaves the original meeting on Tuesday."
+                : "Move Design sync to Wednesday and check that only one meeting remains."}
+            </p>
             <div className="filters flex" role="group" aria-label="Event filters">
               {filters.map(({ name, Icon }, i) => (
                 <button
@@ -386,7 +393,7 @@ export function Replay() {
                       <code>{status}</code>
                     </>
                   ) : (
-                    label
+                    at === 8 && !failed ? "Check for duplicates" : label
                   )}
                 </button>
               ))}

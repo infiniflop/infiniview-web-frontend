@@ -77,8 +77,8 @@
     gap: 7px;
   }
   .run-title > span + span span + span {
-    padding-inline: 14px;
-    border-inline: 1px solid var(--rule);
+    padding-left: 14px;
+    border-left: 1px solid var(--rule);
   }
   .calendar {
     flex: 1;
@@ -268,6 +268,22 @@
     line-height: 18px;
     color: #a8411a;
   }
+  .inspector[data-failed="false"] strong {
+    color: var(--good);
+  }
+  .screen :is(.lanes, .inspector, .timeline) {
+    transition: opacity 240ms ease-out;
+  }
+  .screen[data-resetting="true"] :is(.lanes, .inspector, .timeline) {
+    opacity: .06;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .inspector[data-failed="true"] :is(strong, p),
+    .inspector[data-failed="true"] > a,
+    .duplicate {
+      animation: reveal-result 360ms var(--spring);
+    }
+  }
   .inspector > a {
     display: flex;
     justify-content: space-between;
@@ -279,6 +295,7 @@
     margin-block: 9px;
   }
   .inspector p {
+    min-height: 2lh;
     max-width: 19.5em;
     font-size: 14px;
     line-height: 21px;
@@ -388,16 +405,14 @@
   .timeline .scrub {
     margin-right: 3px;
   }
-  .transport button,
-  .run-title button {
+  .transport button {
     justify-content: center;
     gap: 3px;
     height: 34px;
     border-radius: 9px;
     position: relative;
   }
-  .transport button:after,
-  .run-title button:after {
+  .transport button:after {
     content: "";
     position: absolute;
     inset: -2px -6px;
@@ -487,10 +502,10 @@
   }
   @media (min-width: 821px) {
     .run-title > span + span > span:first-child {
-      min-width: 165px;
+      min-width: 130px;
     }
     .run-title > span + span > span + span {
-      min-width: 104px;
+      min-width: 88px;
     }
   }
   @media (max-width: 1130px) {
@@ -568,7 +583,6 @@
     }
     .run-title > span:first-child svg:nth-child(3),
     .run-title > span + span span + span,
-    .run-title button,
     .inspector > a svg {
       display: none;
     }
@@ -885,4 +899,7 @@
       font-size: 11px;
     }
   }
+}
+@keyframes reveal-result {
+  from { opacity: .2; transform: translateY(4px); }
 }

@@ -1,10 +1,10 @@
 "use client";
 import { useId, useState, useEffect, useRef, type ReactNode } from "react";
+import { useViewportFloor } from "../site/use-viewport-floor";
 import { MotionConfig, useInView } from "motion/react";
 import { revealKeyboardTarget, useCompact, useFragmentFocus } from "./interaction";
 import {
   Activity,
-  ArrowUpRight,
   CircleAlert,
   CodeXml,
   CornerDownRight,
@@ -137,9 +137,31 @@ const agents = [
 
 export function Context() {
   const [selected, select] = useState<number | null>(null);
-  const active = selected ?? 1;
+  const [step, setStep] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const active = selected ?? step;
   const panel = useRef<HTMLDivElement>(null);
-  const entered = useInView(panel, { once: true, amount: 0.35 });
+  const entered = useInView(panel, { amount: 0.45 });
+  const cycling = entered && selected === null && !hovered && !focused;
+  useEffect(() => {
+    if (!cycling) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number;
+    function sync() {
+      clearInterval(timer);
+      if (reduced.matches || document.hidden) return;
+      timer = window.setInterval(() => setStep((i) => (i + 1) % agents.length), 2800);
+    }
+    sync();
+    reduced.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(timer);
+      reduced.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [cycling]);
   return (
     <section id="how-it-works" tabIndex={-1}>
       <div className="bound flex justify-between">
@@ -163,7 +185,15 @@ export function Context() {
             request history, and findings.
           </div>
         </div>
-        <div className="agents" ref={panel} data-entered={entered} data-preview={selected === null}>
+        <div
+          className="agents"
+          ref={panel}
+          data-entered={entered}
+          onPointerEnter={() => setHovered(true)}
+          onPointerLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        >
           <div className="branch flex items-center justify-between">
             <span>
               <GitPullRequest size={21} />
@@ -202,7 +232,7 @@ export function Context() {
                       "Race confirmed under load"
                     ) : (
                       <>
-                        ML-DSA <span>FIPS 204</span> <ArrowUpRight size={16} />
+                        ML-DSA <span>FIPS 204</span>
                       </>
                     )}
                   </span>
@@ -211,7 +241,7 @@ export function Context() {
               </button>
             ))}
           </div>
-          <div id="shared-context" aria-live="polite" aria-atomic="true">
+          <div id="shared-context" aria-live={selected === null ? "off" : "polite"} aria-atomic="true">
             {agents.map(({ name, detail }, i) => (
               <div className="handoff" key={name} aria-hidden={i !== active}>
                 {detail}
@@ -251,31 +281,28 @@ const questions = [
   ],
 ];
 export function FAQ({ items = questions }: { items?: string[][] }) {
-  const [current, select] = useState(0);
+  const [open, setOpen] = useState([0]);
+  const keepViewport = useViewportFloor();
   const id = useId();
   return (
     <div className="faq">
-      {items.map(([title], i) => (
-        <button
-          key={title}
-          aria-expanded={current === i}
-          aria-controls={`${id}-${i}`}
-          onClick={(event) => {
-            revealKeyboardTarget(event.currentTarget);
-            select(i === current ? -1 : i);
-          }}
-        >
-          <span>{title}</span>
-          <Toggle open={current === i} />
-        </button>
+      {items.map(([title, answer], i) => (
+        <div key={title}>
+          <button
+            aria-expanded={open.includes(i)}
+            aria-controls={`${id}-${i}`}
+            onClick={(event) => {
+              revealKeyboardTarget(event.currentTarget);
+              keepViewport();
+              setOpen((rows) => rows.includes(i) ? rows.filter((n) => n !== i) : [...rows, i]);
+            }}
+          >
+            <span>{title}</span>
+            <Toggle open={open.includes(i)} />
+          </button>
+          <p id={`${id}-${i}`} hidden={!open.includes(i)}>{answer}</p>
+        </div>
       ))}
-      <div className="responses" aria-live="polite">
-        {items.map(([title, answer], i) => (
-          <p id={`${id}-${i}`} key={title} data-open={current === i}>
-            {answer}
-          </p>
-        ))}
-      </div>
       <noscript>
         {items.map(([title, answer]) => (
           <details key={title}>
