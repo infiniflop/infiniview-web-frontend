@@ -19,9 +19,13 @@
     width: 100%;
     height: 100dvh;
     max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    overscroll-behavior: contain;
     background: #183633;
     overflow: auto;
-    align-content: center;
+    align-content: safe center;
   }
   .viewer[data-expanded="true"] .screen {
     max-width: 1090px;
@@ -187,6 +191,12 @@
     inset: 0;
     z-index: 1;
   }
+  .moving-slot[data-moved="true"] {
+    transform: translateX(calc(100% + 1px));
+  }
+  .moving-slot[data-playing="true"][data-moved="true"] {
+    transition: transform 120ms cubic-bezier(.23, 1, .32, 1);
+  }
   .sync {
     top: 83px;
     background: #d8f3e9;
@@ -246,7 +256,7 @@
     top: -11px;
     background: white;
     padding: 0 6px;
-    font: 600 13px/19px var(--font-geist-sans);
+    font: 600 13px/19px var(--font-geist-sans), "Skylight UI", sans-serif;
   }
   .inspector {
     width: 424px;
@@ -269,6 +279,7 @@
     margin-block: 9px;
   }
   .inspector p {
+    max-width: 19.5em;
     font-size: 15px;
     line-height: 22px;
     letter-spacing: -0.015em;
@@ -280,7 +291,8 @@
   }
   .filters button {
     position: relative;
-    gap: 6px;
+    --gap: 6px;
+    gap: var(--gap);
     font-size: 14px;
     letter-spacing: -0.01em;
     font-weight: 500;
@@ -288,14 +300,22 @@
     height: 42px;
   }
   .filters button[aria-pressed="true"] {
-    font-weight: 600;
     color: var(--ink);
+    box-shadow: inset 0 -2px currentColor;
+  }
+  /* Size each slot at its initial weight, independent of the selected tab. */
+  .filters button::after {
+    content: attr(data-label);
+    visibility: hidden;
+  }
+  .filters button:first-child::after,
+  .filters button[aria-pressed="true"] span {
+    font-weight: 600;
   }
   .filters span {
     position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: currentColor;
+    left: calc(15px + var(--gap));
+    white-space: nowrap;
   }
   .events {
     padding-top: 12px;
@@ -372,9 +392,6 @@
     color: white;
     background: #133d36;
   }
-  .transport .play:hover:not(:active) {
-    transform: scale(1.08);
-  }
   .transport b {
     color: #be4639;
   }
@@ -383,8 +400,14 @@
     font-size: 14px;
     font-weight: 600;
   }
-  .transport button:first-child code {
-    min-width: 1.8em;
+  /* Reserve the extra digit in 1.5× inside the focus ring. Use the gap to
+     the left so the rail, arrow and other speed labels stay in place. */
+  .transport .speed {
+    margin-left: -8px;
+    outline-offset: 0;
+  }
+  .transport .speed code {
+    width: calc(1.8em + 8px);
     text-align: right;
   }
   .scrub {
@@ -430,7 +453,7 @@
     cursor: pointer;
     margin: 0;
   }
-  .scrub:focus-within {
+  .scrub:has(input:focus-visible) {
     outline: 2px solid #197e70;
     outline-offset: 8px;
   }
@@ -510,8 +533,7 @@
     .run-title > span:first-child svg:nth-child(3),
     .run-title > span + span span + span,
     .run-title button,
-    .inspector > a svg,
-    .inspector br {
+    .inspector > a svg {
       display: none;
     }
     .calendar {
@@ -671,6 +693,11 @@
       width: 44px;
       height: 44px;
     }
+    .transport .speed {
+      min-width: 56px;
+      margin-left: 0;
+      outline-offset: 2px;
+    }
     .transport code {
       letter-spacing: 0;
       color: var(--quiet);
@@ -736,10 +763,15 @@
     .inspector > a {
       font-size: 24px;
       line-height: 30px;
-      margin: 6px 0;
+      margin: 2px 0;
+      padding-block: 4px;
       letter-spacing: -0.035em;
     }
+    .inspector > a:focus-visible {
+      outline-offset: -2px;
+    }
     .inspector p {
+      max-width: none;
       letter-spacing: -0.014em;
     }
     .filters {
@@ -751,7 +783,7 @@
       font-weight: 450;
       font-size: 13px;
       letter-spacing: -0.014em;
-      gap: 5px;
+      --gap: 5px;
     }
     .events {
       padding: 0;

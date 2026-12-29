@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -16,7 +15,8 @@ import {
   Split,
   User,
 } from "lucide-react";
-import { Reveal, Toggle } from "./context";
+import { Toggle } from "./context";
+import { useAnchoredRow } from "./interaction";
 
 const findings = [
   {
@@ -95,12 +95,8 @@ function ResponseBody({ json }: { json: string }) {
 
 function Evidence({ item }: { item: (typeof findings)[number] }) {
   const [feedback, setFeedback] = useState("");
-  useEffect(() => {
-    if (feedback) {
-      const id = setTimeout(() => setFeedback(""), 1800);
-      return () => clearTimeout(id);
-    }
-  }, [feedback]);
+  const timeout = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timeout.current), []);
   const { method, path, body, commit } = item;
   async function copy() {
     const request = [
@@ -110,12 +106,16 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
       "",
       body ?? "",
     ].join("\r\n");
+    let result;
     try {
       await navigator.clipboard.writeText(request);
-      setFeedback("Copied");
+      result = "Copied";
     } catch {
-      setFeedback("Copy failed");
+      result = "Copy failed";
     }
+    window.clearTimeout(timeout.current);
+    setFeedback(result);
+    timeout.current = window.setTimeout(() => setFeedback(""), 1800);
   }
   return (
     <div className="evidence">
@@ -123,8 +123,10 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
         <div className="trace-title">
           <ArrowLeftRight size={18} />
           HTTP request
+          <span role="status" data-failed={feedback === "Copy failed"}>
+            {feedback}
+          </span>
           <button aria-label="Copy request" onClick={copy}>
-            <span role="status">{feedback}</span>
             {feedback === "Copied" ? <Check size={16} /> : <Copy size={16} />}
           </button>
         </div>
@@ -206,9 +208,9 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
 }
 
 export function Findings() {
-  const [current, setCurrent] = useState(0);
+  const [current, select] = useAnchoredRow(0);
   return (
-    <section className="bound" id="findings">
+    <section className="bound" id="findings" tabIndex={-1}>
       <div className="flex items-end justify-between">
         <h2>
           Reproduce the bug. <br />
@@ -229,11 +231,11 @@ export function Findings() {
       {findings.map((item, i) => {
         const open = current === i;
         return (
-          <motion.div layout="position" key={item.title}>
+          <div key={item.title}>
             <button
               className="finding-toggle"
               aria-expanded={open}
-              onClick={() => setCurrent(open ? -1 : i)}
+              onClick={(e) => select(open ? -1 : i, e.currentTarget)}
             >
               <span>
                 <item.Icon size={21} />
@@ -255,14 +257,8 @@ export function Findings() {
               </span>
               <Toggle open={open} />
             </button>
-            <AnimatePresence initial={false}>
-              {open && (
-                <Reveal>
-                  <Evidence item={item} />
-                </Reveal>
-              )}
-            </AnimatePresence>
-          </motion.div>
+            {open && <Evidence item={item} />}
+          </div>
         );
       })}
     </section>

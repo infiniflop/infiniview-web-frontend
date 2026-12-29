@@ -33,7 +33,8 @@
   }
   .toolbar,
   .toolbar > div,
-  .toolbar button,
+  .inventory-controls,
+  .inventory-controls button,
   .switch,
   .format,
   .format code,
@@ -58,7 +59,7 @@
   .toolbar > div {
     gap: 14px;
   }
-  .toolbar > div + div {
+  .toolbar .inventory-controls {
     gap: 16px;
   }
   .toolbar > div > span {
@@ -73,7 +74,7 @@
   .algorithm svg {
     color: #226765;
   }
-  .toolbar button {
+  .inventory-controls button {
     height: 36px;
     padding-inline: 13px;
     gap: 8px;
@@ -173,7 +174,7 @@
     flex: 1;
   }
   .strands g {
-    transition: opacity 0.16s;
+    transition: opacity 120ms cubic-bezier(.23, 1, .32, 1);
   }
   .pair a {
     font-weight: 600;
@@ -217,43 +218,44 @@
     gap: 7px;
   }
   .format code span,
-  dialog b span {
+  .inventory dialog b span {
     color: #58636a;
     font-weight: 450;
   }
   .format code span {
     margin-left: 3px;
   }
-  dialog b {
+  .inventory dialog b {
     display: flex;
     gap: 10px;
   }
-  dialog {
+  .inventory dialog {
     border: 1px solid var(--rule);
     border-radius: 18px;
     padding: 0;
     color: var(--ink);
     width: min(540px, 94%);
+    font-size: 19px;
     letter-spacing: -0.02em;
+    overscroll-behavior: contain;
   }
-  dialog[open] {
-    animation: confirm 0.2s ease-out;
-  }
-  dialog::backdrop {
+  .inventory dialog::backdrop {
+    touch-action: none;
     background: #0d272c70;
   }
-  dialog > div {
+  .inventory dialog > div {
     padding: 20px;
   }
-  dialog pre {
+  .inventory dialog pre {
     max-height: 50dvh;
     overflow: auto;
+    overscroll-behavior: contain;
     font-size: 13px;
     padding: 14px;
     background: #f3f8f6;
     border-radius: 8px;
   }
-  dialog a {
+  .inventory dialog a {
     font-size: 15px;
   }
   @media (max-width: 910px) {
@@ -285,6 +287,9 @@
     display: none;
   }
   @media (max-width: 720px) {
+    .inventory dialog {
+      font-size: 16px;
+    }
     #post-quantum {
       padding: 63px 0 72px;
     }
@@ -345,13 +350,13 @@
       font-weight: 450;
       letter-spacing: -0.014em;
     }
-    .toolbar > div + div {
+    .inventory-controls {
       order: 1;
       justify-content: flex-start;
       padding: 0 16px 14px;
       background: #f7faf9;
     }
-    .toolbar button {
+    .inventory-controls button {
       height: 44px;
       background: white;
       font-size: 14px;

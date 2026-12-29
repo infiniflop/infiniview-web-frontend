@@ -1,6 +1,43 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* Match the original Mona Sans ascent (109%) and descent (32%) on the linked
+   pages. The adjusted advances vary with the weight of the variable font. */
+@font-face {
+  font-family: "Mona Fallback";
+  src: local(Arial), local("Liberation Sans");
+  font-weight: 100 549;
+  size-adjust: 105.5%;
+  ascent-override: 103.32%;
+  descent-override: 30.33%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 550 600;
+  ascent-override: 109%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 601 900;
+  size-adjust: 102%;
+  ascent-override: 106.86%;
+  descent-override: 31.37%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Navigation";
+  src: local(Arial), local("Liberation Sans");
+  size-adjust: 108%;
+  ascent-override: 100.93%;
+  descent-override: 29.63%;
+  line-gap-override: 0%;
+}
+
 :root,
 [data-theme="dark"] {
   --base: #0b0c0e;
@@ -32,6 +69,22 @@
   --line: #cdd1d4;
   color-scheme: light;
 }
+.waitlist button {
+  position: relative;
+}
+.waitlist-label {
+  display: contents;
+}
+.waitlist button[aria-disabled="true"] .waitlist-label {
+  visibility: hidden;
+}
+.waitlist-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
 @scope (:root) to (.skylight) {
 * {
   box-sizing: border-box;
@@ -48,7 +101,7 @@ body {
   background: var(--base);
   color: var(--text);
   font:
-    450 16px/1.55 "Mona Sans Variable",
+    450 16px/1.55 "Mona Sans Variable", "Mona Fallback",
     sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -183,6 +236,9 @@ header {
   font-size: 14px;
   gap: 22px;
 }
+header nav {
+  font-family: "Mona Sans Variable", "Mona Navigation", sans-serif;
+}
 .brand {
   font-size: 21px;
   font-weight: 660;
@@ -239,7 +295,7 @@ footer {
   width: 100%;
   opacity: 0;
 }
-.theme:focus-within {
+.theme:has(select:focus-visible) {
   outline: 2px solid;
 }
 header details {
@@ -263,12 +319,11 @@ summary::-webkit-details-marker {
   background: var(--text);
   color: var(--base);
   white-space: nowrap;
-  transition:
-    transform 120ms ease-out,
-    opacity 160ms;
+  transition: opacity 120ms cubic-bezier(.23, 1, .32, 1);
 }
 .btn:active {
-  transform: scale(0.975);
+  opacity: 0.75;
+  transition: none;
 }
 header .btn {
   min-height: 38px;
@@ -294,6 +349,15 @@ input::placeholder {
 }
 input:focus-visible {
   outline-offset: 0;
+}
+.skip:focus {
+  position: fixed;
+  z-index: 10;
+  inset: 10px auto auto 10px;
+  padding: 8px 12px;
+  border-radius: var(--r2);
+  color: var(--text);
+  background: var(--panel);
 }
 .sr-only,
 .skip:not(:focus) {
@@ -531,7 +595,7 @@ footer strong {
   padding-bottom: 64px;
 }
 @media (hover: hover) {
-  .btn:hover {
+  .btn:hover:not(:active) {
     opacity: 0.88;
   }
   nav a:hover,
@@ -550,31 +614,9 @@ footer strong {
     text-underline-offset: 5px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .panel {
-    animation: fade 160ms ease-out;
-  }
-  header details[open] nav {
-    animation: arrive 240ms ease-out;
-  }
-}
-@keyframes arrive {
-  from {
-    transform: translateY(8px);
-    opacity: 0.86;
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0.72;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;
-  }
-  .btn:active {
-    transform: none;
   }
 }
 @media (max-width: 1100px) {

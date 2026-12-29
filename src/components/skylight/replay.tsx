@@ -12,8 +12,6 @@ import {
   Ellipsis,
   List,
   Lock,
-  Maximize,
-  Minimize,
   PanelsTopLeft,
   Pause,
   Play,
@@ -25,6 +23,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import { Mark } from "./brand";
+import { useCompact } from "./interaction";
+import { FullscreenButton, ReplayViewer } from "./replay-viewer";
 
 const trace = [
   { at: 0, label: "Open calendar", Icon: PanelsTopLeft },
@@ -55,7 +55,7 @@ const filters = [
 ];
 const time = (t: number) => "00:" + String(Math.floor(t)).padStart(2, "0");
 
-function Calendar({ second }: { second: number }) {
+function Calendar({ second, playing }: { second: number; playing: boolean }) {
   const moved = second >= 3;
   return (
     <div className="calendar">
@@ -103,15 +103,11 @@ function Calendar({ second }: { second: number }) {
           </div>
         </div>
         <div>
-          <motion.div
-            className="moving-slot"
-            initial={false}
-            animate={{ x: moved ? "calc(100% + 1px)" : "calc(0% + 0px)" }}
-          >
+          <div className="moving-slot" data-moved={moved} data-playing={playing}>
             <div className="appointment sync">
               <b>Design sync</b>10 – 11 AM
             </div>
-          </motion.div>
+          </div>
           {second >= 5 && (
             <div className="appointment sync">
               <b>Design sync</b>10 – 11 AM
@@ -150,19 +146,18 @@ export function Replay() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [tab, setTab] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const compact = useCompact(820);
   const [muted, setMuted] = useState(true);
   const range = useRef<HTMLInputElement>(null);
-  const viewer = useRef<HTMLDivElement>(null);
   const sound = useRef<AudioContext | null>(null);
 
   useMotionValueEvent(clock, "change", (value) => {
-    if (range.current) range.current.value = String(value);
+    if (range.current) range.current.value = String(Math.floor(value * 10) / 10);
     const next = Math.floor(value);
     if (next === second) return;
     setSecond(next);
     const ctx = sound.current;
-    if (playing && !muted && ctx && trace.some((row) => row.at === next)) {
+    if (clock.isAnimating() && !muted && ctx && trace.some((row) => row.at === next)) {
       const tone = ctx.createOscillator(),
         volume = ctx.createGain();
       tone.frequency.value = next === 8 ? 330 : 660;
@@ -182,60 +177,110 @@ export function Replay() {
     });
     return () => run.stop();
   }, [clock, playing, speed]);
-  useEffect(() => {
-    const sync = () => setExpanded(document.fullscreenElement === viewer.current);
-    document.addEventListener("fullscreenchange", sync);
-    return () => {
-      document.removeEventListener("fullscreenchange", sync);
-      void sound.current?.close();
-    };
+  useEffect(() => () => {
+    const context = sound.current;
+    sound.current = null;
+    void context?.close();
   }, []);
   function seek(at: number) {
     setPlaying(false);
-    clock.set(at);
+    clock.jump(at);
   }
   function play() {
-    if (clock.get() >= 12) clock.set(0);
+    if (clock.get() >= 12) clock.jump(0);
     setPlaying(!playing);
   }
-  function audio() {
-    if (muted) {
-      sound.current ??= new AudioContext();
-      void sound.current.resume();
-    }
+  async function audio() {
     setMuted(!muted);
-  }
-  async function toggleFullScreen() {
-    if (expanded && !document.fullscreenElement) {
-      setExpanded(false);
-      return;
-    }
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else if (document.fullscreenEnabled && viewer.current) {
-      try {
-        await viewer.current.requestFullscreen();
-      } catch {
-        setExpanded(true);
+    if (!muted) return;
+    let context = sound.current;
+    try {
+      if (!context) {
+        // Opening a cold device synchronously can stall the first click. Start
+        // silent where supported, then connect to the browser's default output.
+        const silent = { latencyHint: "interactive", sinkId: { type: "none" } } as const;
+        context = new AudioContext("setSinkId" in AudioContext.prototype ? silent : undefined);
+        sound.current = context;
+        if ("setSinkId" in context && typeof context.setSinkId === "function") {
+          await context.setSinkId("");
+        }
       }
-    } else setExpanded(!expanded);
+      await context.resume();
+    } catch {
+      if (sound.current !== context) return;
+      sound.current = null;
+      void context?.close();
+      setMuted(true);
+    }
   }
-  const full = (
-    <button aria-label={expanded ? "Exit full screen" : "Full screen"} onClick={toggleFullScreen}>
-      {expanded ? <Minimize size={17} /> : <Maximize size={17} />}
-    </button>
-  );
   const rows = filters[tab].rows;
   const selected = rows.findLast((row) => row.at <= second);
+  const transport = (
+    <div className="transport">
+      <div>
+        <button
+          aria-label="Previous event"
+          onClick={() => seek(rows.findLast((row) => row.at < clock.get())?.at ?? 0)}
+        >
+          <SkipBack size={17} />
+        </button>
+        <button className="play" aria-label={playing ? "Pause" : "Play"} onClick={play}>
+          {playing ? (
+            <Pause size={17} fill="currentColor" />
+          ) : (
+            <Play size={17} fill="currentColor" />
+          )}
+        </button>
+        <button
+          aria-label="Next event"
+          onClick={() => seek(rows.find((row) => row.at > clock.get())?.at ?? 12)}
+        >
+          <SkipForward size={17} />
+        </button>
+      </div>
+      <div className="timeline">
+        <code>
+          <b>{time(second)}</b>
+        </code>
+        <div className="scrub relative">
+          <motion.span style={{ scaleX: progress }} />
+          {rows.map(({ at }) => (
+            <i key={at} style={{ left: (at / 12) * 100 + "%" }} />
+          ))}
+          <motion.div style={{ x: offset }}>
+            <i />
+          </motion.div>
+          <input
+            ref={range}
+            aria-label="Replay time"
+            type="range"
+            min={0}
+            max={12}
+            step={0.1}
+            defaultValue={clock.get()}
+            onChange={(e) => seek(e.target.valueAsNumber)}
+          />
+        </div>
+        <code>00:12</code>
+      </div>
+      <div>
+        <button
+          className="speed"
+          aria-label="Playback speed"
+          onClick={() => setSpeed(speed === 2 ? 1 : speed + 0.5)}
+        >
+          <code>{speed}×</code>
+          <ChevronDown size={13} />
+        </button>
+        <button aria-label={muted ? "Unmute" : "Mute"} onClick={audio}>
+          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+        </button>
+        <FullscreenButton />
+      </div>
+    </div>
+  );
   return (
-    <div
-      className="viewer relative text-left"
-      ref={viewer}
-      data-expanded={expanded}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !document.fullscreenElement) setExpanded(false);
-      }}
-    >
+    <ReplayViewer compact={compact}>
       <div className="screen">
         <div className="run-title">
           <span>
@@ -250,11 +295,12 @@ export function Replay() {
               Isolated sandbox · Live
             </span>
             <span>Sample run</span>
-            {full}
+            <FullscreenButton />
           </span>
         </div>
         <div className="playback flex">
-          <Calendar second={second} />
+          <Calendar second={second} playing={playing} />
+          {compact && transport}
           <div className="inspector">
             <strong className="flex items-center gap-[7px]">
               <CircleAlert size={16} />
@@ -264,16 +310,17 @@ export function Replay() {
               Meeting appears twice
               <ArrowUpRight size={18} />
             </a>
-            <p>
-              Moving Design sync to Wednesday leaves <br />
-              the original meeting on Tuesday.
-            </p>
+            <p>Moving Design sync to Wednesday leaves the original meeting on Tuesday.</p>
             <div className="filters flex" role="group" aria-label="Event filters">
               {filters.map(({ name, Icon }, i) => (
-                <button key={name} aria-pressed={i === tab} onClick={() => setTab(i)}>
+                <button
+                  key={name}
+                  data-label={name}
+                  aria-pressed={i === tab}
+                  onClick={() => setTab(i)}
+                >
                   <Icon size={15} />
-                  {name}
-                  {tab === i && <motion.span layoutId="filter" />}
+                  <span>{name}</span>
                 </button>
               ))}
             </div>
@@ -300,68 +347,8 @@ export function Replay() {
             </div>
           </div>
         </div>
-        <div className="transport">
-          <div>
-            <button
-              aria-label="Previous event"
-              onClick={() => seek(trace.findLast((row) => row.at < clock.get())?.at ?? 0)}
-            >
-              <SkipBack size={17} />
-            </button>
-            <button className="play" aria-label={playing ? "Pause" : "Play"} onClick={play}>
-              {playing ? (
-                <Pause size={17} fill="currentColor" />
-              ) : (
-                <Play size={17} fill="currentColor" />
-              )}
-            </button>
-            <button
-              aria-label="Next event"
-              onClick={() => seek(trace.find((row) => row.at > clock.get())?.at ?? 12)}
-            >
-              <SkipForward size={17} />
-            </button>
-          </div>
-          <div className="timeline">
-            <code>
-              <b>{time(second)}</b>
-            </code>
-            <div className="scrub relative">
-              <motion.span style={{ scaleX: progress }} />
-              {[0, 3, 5].map((at) => (
-                <i key={at} style={{ left: (at / 12) * 100 + "%" }} />
-              ))}
-              <motion.div style={{ x: offset }}>
-                <i />
-              </motion.div>
-              <input
-                ref={range}
-                aria-label="Replay time"
-                type="range"
-                min={0}
-                max={12}
-                step={0.1}
-                defaultValue={8}
-                onChange={(e) => seek(e.target.valueAsNumber)}
-              />
-            </div>
-            <code>00:12</code>
-          </div>
-          <div>
-            <button
-              aria-label="Playback speed"
-              onClick={() => setSpeed(speed === 2 ? 1 : speed + 0.5)}
-            >
-              <code>{speed}×</code>
-              <ChevronDown size={13} />
-            </button>
-            <button aria-label={muted ? "Unmute" : "Mute"} onClick={audio}>
-              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-            </button>
-            {full}
-          </div>
-        </div>
+        {!compact && transport}
       </div>
-    </div>
+    </ReplayViewer>
   );
 }

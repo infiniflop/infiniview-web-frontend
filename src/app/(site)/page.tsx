@@ -1,6 +1,6 @@
 import { buildInventory } from "@/lib/site/inventory";
 import Link from "next/link";
-import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { WaitlistForm } from "@/components/site/waitlist-form";
@@ -11,14 +11,22 @@ import { Findings } from "@/components/skylight/findings";
 import { Inventory } from "@/components/skylight/inventory";
 import "./skylight.css";
 
+// Use the package's variable face with the text and display metrics in skylight.css.
+const GeistSans = localFont({
+  src: "../../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+  adjustFontFallback: false,
+});
+
 const docs = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.infiniview.dev/";
 
 function Brand() {
   return (
-    <Link className="brand wordmark" href="/">
+    <a className="brand wordmark" href="#main">
       <Mark />
       Infiniview
-    </Link>
+    </a>
   );
 }
 const docsLink = (
@@ -35,15 +43,18 @@ export default function Home() {
           <div className="art" aria-hidden="true" />
           <header className="wide relative flex items-center justify-between">
             <Brand />
-            <Menu>
+            <Menu
+              access={
+                <a className="access" href="#waitlist">
+                  Get early access <Arrow small />
+                </a>
+              }
+            >
               <a href="#how-it-works">How it works</a>
               <a href="#post-quantum">Post-quantum</a>
               <Link href="/pricing">Pricing</Link>
               {docsLink}
             </Menu>
-            <a className="access" href="#waitlist">
-              Get early access <Arrow small />
-            </a>
           </header>
           <h1 className="relative">See the bug happen.</h1>
           <p className="relative">
@@ -63,7 +74,7 @@ export default function Home() {
         </section>
         <Context />
         <Findings />
-        <section id="post-quantum" className="relative text-center">
+        <section id="post-quantum" className="relative text-center" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
           <h2 className="relative">
             Plan your <span className="whitespace-nowrap">post-quantum</span> migration.
@@ -86,7 +97,7 @@ export default function Home() {
           </div>
           <FAQ />
         </section>
-        <section className="shore relative text-center" id="waitlist">
+        <section className="shore relative text-center" id="waitlist" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
           <h2 className="relative">See your own code run.</h2>
           <p className="relative">Join the early access list for Infiniview.</p>

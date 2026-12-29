@@ -23,9 +23,13 @@ export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean 
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (status === "loading") return; // aria-disabled, not disabled: a focused button must not lose focus
-
     const form = e.currentTarget;
+    // WebKit can blur the button on both the first and a repeat press. Give
+    // the form a focus owner before checking for an in-flight request.
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    if (!form.contains(document.activeElement)) submitter?.focus({ preventScroll: true });
+    if (request.current) return;
+
     // Autofill can update the field without dispatching a change event.
     const email = inputRef.current?.value ?? "";
     if (!EMAIL_RE.test(email)) {
@@ -137,14 +141,11 @@ export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean 
           className={skylight ? "primary" : "btn"}
           aria-disabled={status === "loading"}
         >
-          {status === "loading" ? (
-            "Joining…"
-          ) : (
-            <>
-              Get early access
-              {skylight ? <Arrow /> : <ArrowRight className="arrow" size={17} strokeWidth={2.6} />}
-            </>
-          )}
+          <span className="waitlist-label">
+            Get early access
+            {skylight ? <Arrow /> : <ArrowRight className="arrow" size={17} strokeWidth={2.6} />}
+          </span>
+          {status === "loading" && <span className="waitlist-loading">Joining…</span>}
         </button>
       </div>
       <p id={`${id}-msg`} aria-live="polite" className="waitlist-msg">

@@ -2,6 +2,33 @@
 @import "../../components/skylight/findings.css";
 @import "../../components/skylight/inventory.css";
 
+/* Match Geist's line box and the advances of body text, UI labels and headings
+   while the preloaded variable face is in flight. */
+@font-face {
+  font-family: "Skylight Text";
+  src: local(Arial), local("Liberation Sans");
+  size-adjust: 103.1%;
+  ascent-override: 97.48%;
+  descent-override: 28.61%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Skylight UI";
+  src: local(Arial), local("Liberation Sans");
+  size-adjust: 107%;
+  ascent-override: 93.93%;
+  descent-override: 27.57%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Skylight Display";
+  src: local(Arial), local("Liberation Sans");
+  size-adjust: 105.2%;
+  ascent-override: 95.53%;
+  descent-override: 28.04%;
+  line-gap-override: 0%;
+}
+
 .skylight {
   --ink: #111315;
   --copy: #303a3e;
@@ -14,11 +41,14 @@
   color: var(--ink);
   color-scheme: light;
   font:
-    400 16px/1.4 var(--font-geist-sans),
+    400 16px/1.4 var(--font-geist-sans), "Skylight UI",
     sans-serif;
   letter-spacing: -0.018em;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
+}
+html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
+  overflow: hidden;
 }
 @scope (.skylight) {
   *,
@@ -35,15 +65,26 @@
     background: none;
     text-decoration: none;
   }
+  :is(.sunrise > p, .run-title, .days, .inspector p) {
+    font-family: var(--font-geist-sans), "Skylight Text", sans-serif;
+  }
+  :is(h1, .primary, .access) {
+    font-family: var(--font-geist-sans), "Skylight Display", sans-serif;
+  }
+  header .wordmark {
+    min-width: 5.7em;
+  }
   :where(button, a) {
     cursor: pointer;
-    transition:
-      transform 0.16s,
-      opacity 0.16s;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 120ms cubic-bezier(.23, 1, .32, 1);
   }
-  :where(button):active,
-  :where(a):active {
-    transform: scale(0.98);
+  :where(button, a):active:not([aria-disabled="true"]) {
+    opacity: 0.75;
+    transition: none;
+  }
+  button[aria-disabled="true"] {
+    cursor: wait;
   }
   :where(button) {
     text-align: left;
@@ -63,6 +104,13 @@
   :focus-visible {
     outline: 2px solid #128176;
     outline-offset: 2px;
+  }
+  /* Section anchors only set the starting point for the next Tab. */
+  section[tabindex="-1"]:focus {
+    outline: none;
+  }
+  :is(.agents, .events) button:focus-visible {
+    outline-offset: -2px;
   }
   :where(h1, h2, p) {
     margin: 0;
@@ -194,22 +242,6 @@
       inset 0 0 0 1px #ffffff66,
       inset 0 -2px #97b25b29,
       0 2px 3px #2642280d;
-  }
-  :is(.primary, .access) svg {
-    transition: transform 0.2s;
-  }
-  :is(.primary, .access):hover svg {
-    transform: translateX(3px);
-  }
-  :is(.primary, .access):hover {
-    transform: translateY(-2px);
-  }
-  :is(.primary, .access):active {
-    transform: scale(0.97);
-  }
-  a:not(.primary, .access, .wordmark):hover {
-    color: var(--good);
-    transform: translateY(-1px);
   }
   h1 {
     padding-top: 54px;
@@ -415,19 +447,24 @@
     letter-spacing: -0.026em;
     font-weight: 500;
   }
+  .faq button[aria-expanded="true"] {
+    padding-bottom: 13px;
+  }
+  :is(.faq button, .finding-toggle):focus-visible {
+    outline-offset: 0;
+  }
   .faq p {
     max-width: 480px;
     font-size: 17px;
     line-height: 26px;
     letter-spacing: -0.016em;
     padding-bottom: 24px;
-    margin-top: -11px;
+  }
+  :is(.faq button, .finding-toggle)[aria-expanded="true"] > span:last-child {
+    transform: rotate(180deg);
   }
   .minus path:last-child {
     display: none;
-  }
-  :is(.faq button, .finding-toggle):hover {
-    color: var(--good);
   }
   .shore {
     height: 686px;
@@ -498,9 +535,12 @@
     gap: 10px;
     color: var(--quiet);
   }
-  .waitlist:focus-within {
+  .waitlist:has(input:focus) {
     outline: 2px solid #197e70;
     outline-offset: 3px;
+  }
+  .waitlist input:focus {
+    outline: none;
   }
   .waitlist:has([aria-invalid="true"]) {
     outline-color: var(--bad);
@@ -523,7 +563,6 @@
   .done {
     color: var(--good);
     font-weight: 500;
-    animation: confirm 0.24s ease-out;
   }
   footer {
     position: absolute;
@@ -533,7 +572,14 @@
     letter-spacing: -0.022em;
   }
   @media (hover: hover) {
-    button:hover:not([aria-pressed="true"], .primary, .play) {
+    :is(.primary, .access, .play, .wordmark):hover:not(:active, [aria-disabled="true"]) {
+      opacity: 0.9;
+    }
+    a:not(.primary, .access, .wordmark):hover,
+    :is(.faq button, .finding-toggle):hover {
+      color: var(--good);
+    }
+    button:hover:not([aria-pressed="true"], [aria-current="true"], .primary, .play) {
       background-color: #1677600a;
     }
   }
@@ -961,7 +1007,6 @@
     }
     .faq p {
       max-width: calc(100% - 12px);
-      margin-top: 0;
       padding: 0 0 24px;
     }
     .faq button[aria-expanded="true"] {
@@ -1023,7 +1068,7 @@
       border: 1px solid #deccb5;
       border-radius: 13px;
     }
-    .waitlist:focus-within {
+    .waitlist:has(input:focus) {
       outline: none;
     }
     .waitlist input:focus {
@@ -1115,24 +1160,11 @@
       animation: none !important;
       transition: none !important;
     }
-    a:hover,
-    button:hover,
-    a:active,
-    button:active,
-    :is(.primary, .access):hover svg {
-      transform: none !important;
-    }
   }
 }
 @keyframes drift {
   to {
     transform: translate3d(0, 5px, 0) scale(1.012);
     opacity: 0.95;
-  }
-}
-@keyframes confirm {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
   }
 }

@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCompact } from "./interaction";
 import {
   ArrowUpRight,
   Download,
@@ -16,40 +16,54 @@ import {
 
 import { groups } from "@/lib/site/inventory";
 
-function Export({ cbom }: { cbom: string }) {
+function Preview({ cbom, onClose }: { cbom: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    if (!modal) return;
+    const top = window.scrollY;
+    modal.showModal();
+    const dismiss = () => modal.close();
+    // WebKit can move the viewport even with the root overflow lock applied.
+    function keepPosition() {
+      if (modal?.open && window.scrollY !== top) window.scrollTo({ top, behavior: "instant" });
+    }
+    window.addEventListener("popstate", dismiss);
+    window.addEventListener("scroll", keepPosition);
+    return () => {
+      window.removeEventListener("popstate", dismiss);
+      window.removeEventListener("scroll", keepPosition);
+    };
+  }, []);
   return (
-    <>
-      <button onClick={() => dialog.current?.showModal()}>
-        <Download size={16} />
-        Export CBOM
-      </button>
-      <dialog
-        ref={dialog}
-        aria-label="CBOM preview"
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <div>
-          <div className="flex items-center justify-between">
-            <b>CycloneDX 1.7 <span>cbom.json</span></b>
-            <button aria-label="Close" onClick={() => dialog.current?.close()}>
-              <X size={18} />
-            </button>
-          </div>
-          <pre>{cbom}</pre>
-          <a
-            className="primary"
-            href={"data:application/json;charset=utf-8," + encodeURIComponent(cbom)}
-            download="cbom.json"
-          >
-            <Download size={16} />
-            Download cbom.json
-          </a>
+    <dialog
+      ref={dialog}
+      aria-label="CBOM preview"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+      }}
+    >
+      <div>
+        <div className="flex items-center justify-between">
+          <b>
+            CycloneDX 1.7 <span>cbom.json</span>
+          </b>
+          <button aria-label="Close" onClick={() => dialog.current?.close()}>
+            <X size={18} />
+          </button>
         </div>
-      </dialog>
-    </>
+        <pre tabIndex={0}>{cbom}</pre>
+        <a
+          className="primary"
+          href={"data:application/json;charset=utf-8," + encodeURIComponent(cbom)}
+          download="cbom.json"
+        >
+          <Download size={16} />
+          Download cbom.json
+        </a>
+      </div>
+    </dialog>
   );
 }
 
@@ -92,7 +106,9 @@ function Strands({
           <g
             key={name}
             opacity={!active || active === name ? 1 : 0.18}
-            onPointerEnter={() => onHover(name)}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== "touch") onHover(name);
+            }}
             onPointerLeave={() => onHover("")}
           >
             {Array.from({ length: calls }, (_, j) => {
@@ -135,10 +151,14 @@ function Strands({
 }
 
 export function Inventory({ cbom }: { cbom: string }) {
+  const compact = useCompact(720);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [preview, setPreview] = useState(false);
   const [list, setList] = useState(false);
   const [hover, setHover] = useState("");
+  const [focus, setFocus] = useState("");
   const [pinned, setPinned] = useState("");
-  const active = hover || pinned;
+  const active = hover || focus || pinned;
 
   useEffect(() => {
     if (!list) return;
@@ -148,6 +168,38 @@ export function Inventory({ cbom }: { cbom: string }) {
     return () => mobile.removeEventListener("change", showMap);
   }, [list]);
 
+  const controls = (
+    <div className="inventory-controls">
+      <div className="switch">
+        {["Map", "List"].map((mode, i) => (
+          <button
+            key={mode}
+            aria-pressed={list === !!i}
+            onClick={() => {
+              setHover("");
+              setList(!!i);
+            }}
+          >
+            {list === !!i && <span />}
+            {i ? <List size={15} /> : <Split size={15} />}
+            {mode}
+          </button>
+        ))}
+      </div>
+      <button
+        ref={trigger}
+        aria-haspopup="dialog"
+        onClick={(e) => {
+          // WebKit doesn't focus clicked buttons. Give the dialog a return target.
+          e.currentTarget.focus({ preventScroll: true });
+          setPreview(true);
+        }}
+      >
+        <Download size={16} />
+        Export CBOM
+      </button>
+    </div>
+  );
   return (
     <div className="inventory relative text-left">
       <div className="toolbar">
@@ -156,18 +208,7 @@ export function Inventory({ cbom }: { cbom: string }) {
           <b>Cryptographic inventory</b>
           <span>14 call sites  ·  6 packages</span>
         </div>
-        <div>
-          <div className="switch">
-            {["Map", "List"].map((mode, i) => (
-              <button key={mode} aria-pressed={list === !!i} onClick={() => setList(!!i)}>
-                {list === !!i && <motion.span layoutId="mode" />}
-                {i ? <List size={15} /> : <Split size={15} />}
-                {mode}
-              </button>
-            ))}
-          </div>
-          <Export cbom={cbom} />
-        </div>
+        {!compact && controls}
       </div>
       <div className="map" data-list={list}>
         <div className="legend">
@@ -192,10 +233,14 @@ export function Inventory({ cbom }: { cbom: string }) {
                 {sources.map(({ name, location, calls }) => (
                   <div className="algorithm" key={name}>
                     <button
-                      onPointerEnter={() => setHover(name)}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType !== "touch") setHover(name);
+                      }}
                       onPointerLeave={() => setHover("")}
-                      onFocus={() => setHover(name)}
-                      onBlur={() => setHover("")}
+                      onFocus={(e) => {
+                        if (e.currentTarget.matches(":focus-visible")) setFocus(name);
+                      }}
+                      onBlur={() => setFocus("")}
                       onClick={() => setPinned(pinned === name ? "" : name)}
                       aria-pressed={pinned === name}
                       data-active={active === name}
@@ -235,6 +280,17 @@ export function Inventory({ cbom }: { cbom: string }) {
           CycloneDX 1.7 <span>cbom.json</span>
         </code>
       </div>
+      {compact && controls}
+      {preview && (
+        <Preview
+          cbom={cbom}
+          onClose={() => {
+            setPreview(false);
+            // Crossing the mobile breakpoint can replace the original opener.
+            trigger.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

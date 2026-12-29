@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "motion/react";
+import { MotionConfig } from "motion/react";
+import { useAnchoredRow, useCompact, useFragmentFocus } from "./interaction";
 import {
   Activity,
   ArrowUpRight,
@@ -16,45 +17,44 @@ import {
 } from "lucide-react";
 
 export function Motion({ children }: { children: ReactNode }) {
-  const reduce = useReducedMotion();
-  return (
-    <MotionConfig
-      reducedMotion="user"
-      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 440, damping: 36 }}
-    >
-      {children}
-    </MotionConfig>
-  );
+  useFragmentFocus();
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
-export function Menu({ children }: { children: ReactNode }) {
+export function Menu({ children, access }: { children: ReactNode; access: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const compact = useCompact(900);
+  const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    if (!open) return;
     const media = matchMedia("(max-width: 900px)");
     function close() {
       setOpen(false);
     }
+    function dismiss(e: Event) {
+      if (!menu.current?.contains(e.target as Node)) close();
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      close();
+      trigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
     media.addEventListener("change", close);
     window.addEventListener("popstate", close);
     return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
       media.removeEventListener("change", close);
       window.removeEventListener("popstate", close);
     };
-  }, []);
-  return (
-    <div
-      className="menu"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          setOpen(false);
-          trigger.current?.focus();
-        }
-      }}
-    >
+  }, [open]);
+  const navigation = (
+    <div className="menu" ref={menu}>
       <button
         ref={trigger}
         aria-expanded={open}
@@ -62,7 +62,7 @@ export function Menu({ children }: { children: ReactNode }) {
         onClick={() => setOpen(!open)}
       >
         {open ? (
-          <X />
+          <X size={22} />
         ) : (
           <svg aria-hidden width="22" height="22" viewBox="0 0 22 22">
             <path
@@ -79,6 +79,13 @@ export function Menu({ children }: { children: ReactNode }) {
         {children}
       </nav>
     </div>
+  );
+  return (
+    <>
+      {compact && access}
+      {navigation}
+      {!compact && access}
+    </>
   );
 }
 
@@ -129,9 +136,9 @@ const agents = [
 ];
 
 export function Context() {
-  const [active, setActive] = useState(1);
+  const [active, select] = useAnchoredRow(1);
   return (
-    <section id="how-it-works">
+    <section id="how-it-works" tabIndex={-1}>
       <div className="bound flex justify-between">
         <div className="sandbox">
           <h2>
@@ -166,13 +173,12 @@ export function Context() {
             </span>
           </div>
           {agents.map(({ name, icon: Icon, description, detail }, i) => (
-            <motion.button
-              layout="position"
+            <button
               key={name}
               aria-pressed={active === i}
-              onClick={() => setActive(i)}
+              onClick={(e) => select(i, e.currentTarget)}
             >
-              {active === i && <motion.span layoutId="active-check" className="agent-bar" />}
+              {active === i && <span className="agent-bar" />}
               <span className="agent-title">
                 <Icon size={20} />
                 <b>{name}</b>
@@ -192,18 +198,8 @@ export function Context() {
                 </span>
               </span>
               <span>{description}</span>
-              <AnimatePresence initial={false}>
-                {active === i && (
-                  <motion.span
-                    className="handoff"
-                    initial={{ opacity: 0, y: -7 }}
-                    animate={{ opacity: 1, y: 0 }}
-                  >
-                    {detail}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
+              {active === i && <span className="handoff">{detail}</span>}
+            </button>
           ))}
         </div>
       </div>
@@ -211,18 +207,11 @@ export function Context() {
   );
 }
 
-export function Reveal({ children }: { children: ReactNode }) {
-  return (
-    <motion.div initial={{ opacity: 0, y: -7 }} animate={{ opacity: 1, y: 0 }}>
-      {children}
-    </motion.div>
-  );
-}
 export function Toggle({ open }: { open: boolean }) {
   return (
-    <motion.span aria-hidden initial={false} animate={{ rotate: open ? 180 : 0 }}>
+    <span aria-hidden>
       <Plus size={21} className={open ? "minus" : ""} />
-    </motion.span>
+    </span>
   );
 }
 
@@ -245,23 +234,20 @@ const questions = [
   ],
 ];
 export function FAQ() {
-  const [current, setCurrent] = useState(0);
+  const [current, select] = useAnchoredRow(0);
   return (
     <div className="faq">
       {questions.map(([title, answer], i) => (
-        <motion.div key={title} layout="position">
-          <button aria-expanded={current === i} onClick={() => setCurrent(i === current ? -1 : i)}>
+        <div key={title}>
+          <button
+            aria-expanded={current === i}
+            onClick={(e) => select(i === current ? -1 : i, e.currentTarget)}
+          >
             {title}
             <Toggle open={current === i} />
           </button>
-          <AnimatePresence initial={false}>
-            {current === i && (
-              <Reveal>
-                <p>{answer}</p>
-              </Reveal>
-            )}
-          </AnimatePresence>
-        </motion.div>
+          {current === i && <p>{answer}</p>}
+        </div>
       ))}
     </div>
   );

@@ -120,7 +120,6 @@
     gap: 8px;
   }
   .handler svg:last-child,
-  .trace-title button,
   .trace-title > span,
   .delta div > span {
     margin-left: auto;
@@ -134,10 +133,21 @@
     letter-spacing: -0.02em;
   }
   .trace-title button {
-    padding: 10px;
-    margin-right: -10px;
+    padding: 10px 14px;
+    margin-right: -14px;
     border-radius: 8px;
     color: var(--quiet);
+  }
+  .trace-title button:focus-visible {
+    outline-offset: -2px;
+  }
+  .trace-title [role="status"] {
+    color: var(--good);
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .trace-title [data-failed="true"] {
+    color: var(--bad);
   }
   .trace-title span {
     color: var(--good);
@@ -317,8 +327,11 @@
       border: 0;
     }
     .trace-title button {
-      padding: 14px;
-      margin-right: -14px;
+      padding: 14px 18px;
+      margin-right: -18px;
+    }
+    .trace-title button:focus-visible {
+      outline-offset: -6px;
     }
     .trace-title > svg {
       width: 17px;

@@ -185,6 +185,15 @@ test("native form validation reaches the API without a database call", async () 
   assert.equal(response.status, 400);
   assert.match(await response.text(), /valid email/);
 });
+test("local waitlist API confirms preview mode without services", async () => {
+  const response = await fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", origin: baseURL },
+    body: JSON.stringify({ email: "preview@example.com" }),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, preview: true });
+});
 test("native submissions require the site origin", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
@@ -238,8 +247,10 @@ async function submitPending(page) {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const fetch = window.fetch;
+    window.submissions = 0;
     window.fetch = (url, options) => {
       if (url !== "/api/waitlist") return fetch(url, options);
+      window.submissions++;
       window.waitlistSignal = options.signal;
       return new Promise((resolve, reject) => {
         window.respond = (status) =>
@@ -248,15 +259,26 @@ async function submitPending(page) {
       });
     };
   });
-  await page.locator("#join input").fill("participant@example.com");
-  await page.locator("#join button").click();
+  const input = page.locator("#join input");
+  const submit = page.locator("#join button");
+  await input.fill("participant.with.a.long.address@example.com");
+  const idle = await submit.boundingBox();
+  await submit.click();
+  assert.equal(await submit.innerText(), "Joining…");
+  const busy = await submit.boundingBox();
+  assert.equal(busy.width, idle.width);
+  const pendingWidth = (await input.boundingBox()).width;
+  // A physical second press still arrives on an aria-disabled button.
+  await page.mouse.click(busy.x + busy.width / 2, busy.y + busy.height / 2);
+  assert.equal(await page.evaluate(() => window.submissions), 1);
+  return pendingWidth;
 }
 
 for (const status of [200, 429]) {
   test(`waitlist response (${status}) only moves focus within the active form`, async (t) => {
     const page = await open(t);
     for (const moved of [false, true]) {
-      await submitPending(page);
+      const pendingWidth = await submitPending(page);
       if (moved)
         await page.locator("#main").evaluate((el) => {
           el.tabIndex = -1;
@@ -277,6 +299,8 @@ for (const status of [200, 429]) {
         await page.evaluate(() => document.activeElement.id),
         moved ? "main" : status === 200 ? "join" : "join-email",
       );
+      if (status === 429)
+        assert.equal((await page.locator("#join input").boundingBox()).width, pendingWidth);
     }
   });
 }
@@ -346,6 +370,11 @@ for (const { name, width, height, sliceHeight, offsets } of [
           if (!entry.hadRecentInput) window.shifts += entry.value;
       }).observe({ type: "layout-shift", buffered: true });
     });
+    // Give the fallback fonts a real first paint before allowing the swap.
+    await page.route(/\.woff2$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue();
+    });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.evaluate(() => window.shifts), 0);
@@ -390,15 +419,31 @@ for (const { name, width, height, sliceHeight, offsets } of [
   });
 }
 
-test("mobile menu closes on Escape, resize and navigation", async (t) => {
-  const page = await open(t, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+test("mobile menu dismisses on outside tap, Escape, resize and navigation", async (t) => {
+  const page = await open(t, {
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+    hasTouch: true,
+  });
   await page.goto("/", { waitUntil: "networkidle" });
   const menu = page.locator("header nav"),
     toggle = page.getByRole("button", { name: "Navigation" });
+  const header = page.locator(".sunrise header");
+  const top = (await header.boundingBox()).y;
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".skip:focus").count(), 1);
+  assert.equal((await header.boundingBox()).y, top);
+  await page.locator(".access").focus();
+  await page.keyboard.press("Tab");
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
+  await toggle.tap();
+  await page.touchscreen.tap(18, 245);
+  assert.equal(await menu.isVisible(), false);
   await toggle.click();
   await menu.waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await menu.isVisible(), false);
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
   await toggle.click();
   await page.setViewportSize({ width: 1024, height: 844 });
   await page.locator("header nav[data-open=false]").waitFor();
@@ -408,7 +453,47 @@ test("mobile menu closes on Escape, resize and navigation", async (t) => {
   await menu.getByText("Post-quantum").click();
   await page.waitForURL("**/#post-quantum");
   assert.equal(await menu.isVisible(), false);
+  await page.goBack();
+  await page.locator(".menu button:focus").waitFor();
+  await page.locator(".access").press("Enter");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator("#join-email:focus").count(), 1);
+  await page.goBack();
+  await page.locator(".access:focus").waitFor();
+  await page.goForward();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator("#join-email:focus").count(), 1);
 });
+
+test("a blocked replay output can be retried and a late connection respects Mute", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    AudioContext.prototype.setSinkId = function () {
+      window.output = Promise.withResolvers();
+      return window.output.promise;
+    };
+  });
+  const unmute = page.getByRole("button", { name: "Unmute", exact: true });
+  const mute = page.getByRole("button", { name: "Mute", exact: true });
+  await unmute.click();
+  assert.ok(await mute.isVisible());
+  await page.evaluate(() => window.output.reject(new DOMException("Blocked", "NotAllowedError")));
+  await unmute.waitFor();
+  await unmute.click();
+  await mute.click();
+  await page.evaluate(() => window.output.resolve());
+  await page.getByRole("button", { name: "Network", exact: true }).click();
+  assert.ok(await unmute.isVisible());
+});
+
+async function switchRow(row) {
+  await row.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const before = await row.boundingBox();
+  await row.click();
+  const after = await row.boundingBox();
+  assert.ok(Math.abs(after.y - before.y) < 1, "the activated heading moved under the pointer");
+}
 
 for (const width of [1440, 390]) {
   test(`Replay clock, trace filters and calendar agree at ${width}px`, async (t) => {
@@ -431,43 +516,108 @@ for (const width of [1440, 390]) {
     await button("Next event").click();
     assert.equal(await range.inputValue(), "3");
     assert.equal(await times.first().innerText(), "00:03");
-    await page
-      .locator(".moving-slot")
-      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    await page.waitForFunction(
-      () =>
-        document.querySelector(".sync").getBoundingClientRect().left >
-        document.querySelector(".lanes>div:nth-child(4)").getBoundingClientRect().left,
+    assert.equal(await page.locator(".moving-slot").evaluate((el) => el.getAnimations().length), 0);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.querySelector(".sync").getBoundingClientRect().left >
+          document.querySelector(".lanes>div:nth-child(4)").getBoundingClientRect().left,
+      ),
     );
     await button("Network").click();
     await page.getByText("PATCH /events/42").click();
     assert.equal(await range.inputValue(), "5");
     assert.equal(await meetings.count(), 2);
+    await button("Next event").click();
+    assert.deepEqual(await times.allInnerTexts(), ["00:07", "00:12"]);
+    assert.match(await page.locator('.events [aria-current="true"]').innerText(), /week=38/);
     await button("Terminal").click();
     assert.equal(await page.getByText("PATCH /events/42").count(), 0);
     await page.getByText("Expected 1 meeting, found 2").click();
     await bracket.waitFor();
+    await button("Previous event").click();
+    assert.equal(await range.inputValue(), "3");
+    await button("Next event").click();
+    assert.equal(await range.inputValue(), "8");
     await button("All events").click();
     await button("Unmute").click();
     await button("Mute").click();
     await button("Previous event").click();
     assert.equal(await range.inputValue(), "5");
+    const rail = await range.boundingBox();
+    const speedButton = button("Playback speed");
     for (const speed of ["1.5×", "2×", "1×"]) {
-      await button("Playback speed").click();
-      assert.equal(await button("Playback speed").innerText(), speed);
+      if (speed === "1.5×") await speedButton.press("Enter");
+      else await speedButton.click();
+      assert.equal(await speedButton.innerText(), speed);
+      assert.ok(
+        await speedButton.evaluate((button) => {
+          const label = document.createRange();
+          label.selectNodeContents(button.querySelector("code"));
+          const text = label.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          return text.left >= box.left && text.right <= box.right;
+        }),
+        "the speed label must fit inside the keyboard focus ring",
+      );
+      const next = await range.boundingBox();
+      assert.deepEqual([next.x, next.width], [rail.x, rail.width]);
     }
     if (width === 1440) await button("Full screen").first().click();
     await button("Exit full screen").first().click();
     await button("Play").click();
-    await page.waitForFunction(
-      () => document.querySelector(".timeline b").textContent === "00:06",
-    );
+    await page.waitForFunction(() => document.querySelector(".timeline b").textContent === "00:06");
     await button("Pause").click();
     await range.press("End");
     assert.equal(await range.inputValue(), "12");
     await button("Play").click();
+    assert.equal(await page.locator(".moving-slot").evaluate((el) => el.getAnimations().length), 0);
     await button("Pause").click();
     assert.ok(Number(await range.inputValue()) < 3);
+  });
+
+  test(`Expanded replay contains focus and follows the findings link at ${width}px`, async (t) => {
+    const page = await open(t, { viewport: { width, height: 844 } });
+    await page.goto("/", { waitUntil: "networkidle" });
+    // Exercise the modal fallback independently of the browser's Fullscreen API.
+    if (width === 390) {
+      await page.evaluate(() => {
+        Object.defineProperty(document, "fullscreenEnabled", { value: false });
+      });
+    }
+    const opener = page.locator(".transport .expand");
+    const expanded = page.locator('.viewer[data-expanded="true"]');
+    await opener.click();
+    await expanded.waitFor();
+    if (width === 390) await page.getByRole("dialog", { name: "Browser QA replay" }).waitFor();
+    const last = expanded.locator(":is(button, a, input):visible").last();
+    await last.focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await expanded.locator(":focus").count(), 1);
+    await page.keyboard.press("Shift+Tab");
+    assert.ok(await last.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press("Escape");
+    await expanded.waitFor({ state: "detached" });
+    assert.ok(await opener.evaluate((el) => el === document.activeElement));
+    const y = await page.evaluate(() => scrollY);
+    await opener.click();
+    await expanded.getByRole("link", { name: "Meeting appears twice" }).press("Enter");
+    await page.waitForURL("**/#findings");
+    await expanded.waitFor({ state: "detached" });
+    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator("#findings a:focus").count(), 1);
+    // A second visit should work even though the fragment hasn't changed.
+    await opener.click();
+    await expanded.getByRole("link", { name: "Meeting appears twice" }).click();
+    await expanded.waitFor({ state: "detached" });
+    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.goBack();
+    await page.waitForFunction((top) => scrollY === top, y);
+    assert.equal(await expanded.count(), 0);
+    await page.locator(".inspector a:focus").waitFor();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(".filters button:first-child:focus").count(), 1);
   });
 
   test(`Shared context, findings, inventory and signup at ${width}px`, async (t) => {
@@ -479,7 +629,7 @@ for (const width of [1440, 390]) {
     const button = (name) => page.getByRole("button", { name, exact: true });
     const rows = page.locator(".agents button");
     for (const row of await rows.all()) {
-      await row.click();
+      await switchRow(row);
       assert.equal(await row.getAttribute("aria-pressed"), "true");
       await row.locator(".handoff").waitFor();
     }
@@ -490,22 +640,48 @@ for (const width of [1440, 390]) {
       "GET /api/profile/cover",
     ].entries()) {
       const row = findings.nth(i);
-      if (i) await row.click();
+      if (i) await switchRow(row);
       assert.equal(await row.getAttribute("aria-expanded"), "true");
+      assert.equal(await page.locator(".evidence").count(), 1);
+      const evidence = await page.locator(".evidence").boundingBox();
+      if (i < 2) {
+        const next = await findings.nth(i + 1).boundingBox();
+        assert.ok(evidence.y + evidence.height <= next.y, "evidence overlaps the next finding");
+      }
       assert.equal(await page.locator(".delta").count(), 2);
       const bodies = await page.locator(".delta div + div code:visible").allInnerTexts();
       assert.equal(bodies.length, 2);
       assert.notDeepEqual(JSON.parse(bodies[0]), JSON.parse(bodies[1]));
-      await button("Copy request").click();
-      await page.getByText("Copied", { exact: true }).waitFor();
+      const copy = button("Copy request");
+      await copy.scrollIntoViewIfNeeded();
+      const bounds = await copy.boundingBox();
+      if (i === 1) await copy.press("Enter");
+      else await copy.click();
+      const confirmation = page.getByText("Copied", { exact: true });
+      await confirmation.waitFor();
+      const label = await confirmation.boundingBox();
+      assert.ok(label.x + label.width < bounds.x, "copy status crosses the focus ring");
+      assert.deepEqual(await copy.boundingBox(), bounds);
       assert.ok(
         (await page.evaluate(() => navigator.clipboard.readText())).startsWith(
           request + " HTTP/1.1",
         ),
       );
-      await row.click();
-      await page.locator(".delta").first().waitFor({ state: "detached" });
     }
+    const lastFinding = findings.last();
+    await lastFinding.click();
+    await page.locator(".delta").first().waitFor({ state: "detached" });
+    // Scrolling up can leave the focused disclosure below the viewport.
+    await page.evaluate(() => scrollBy({ top: -innerHeight, behavior: "instant" }));
+    await page.keyboard.press("Enter");
+    assert.equal(await lastFinding.getAttribute("aria-expanded"), "true");
+    assert.ok(
+      await lastFinding.evaluate((row) => {
+        const { top, bottom } = row.getBoundingClientRect();
+        return row === document.activeElement && top >= 0 && bottom <= innerHeight;
+      }),
+      "keyboard activation left the selected finding offscreen",
+    );
     assert.equal(await page.locator(".strands:visible").count(), 2);
     if (width === 1440) {
       await button("List").click();
@@ -529,9 +705,27 @@ for (const width of [1440, 390]) {
         .filter({ hasText: name })
         .waitFor();
     }
-    await button("Export CBOM").click();
-    const dialog = page.getByRole("dialog");
-    const preview = await dialog.locator("pre").textContent();
+    const exportButton = button("Export CBOM");
+    await exportButton.click();
+    const dialog = page.locator('dialog[aria-label="CBOM preview"]');
+    const content = dialog.locator("pre");
+    const preview = await content.textContent();
+    const scroll = await page.evaluate(() => scrollY);
+    await page.keyboard.press("Tab");
+    assert.ok(await content.evaluate((el) => el === document.activeElement));
+    await content.press("End");
+    await page.waitForFunction(() => document.querySelector("dialog pre").scrollTop > 0);
+    await page.mouse.move(4, 4);
+    await page.mouse.wheel(0, 640);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(await exportButton.evaluate((el) => el === document.activeElement));
+    await exportButton.click();
+    assert.equal(await content.evaluate((el) => el.scrollTop), 0);
     const download = page.waitForEvent("download");
     await dialog.getByText("Download cbom.json").click();
     const file = await download;
@@ -543,25 +737,37 @@ for (const width of [1440, 390]) {
       bom.components.map((x) => x.name),
       ["X25519", "ECDH P-256", "Ed25519", "ECDSA P-256"],
     );
+    if (width === 390) {
+      await page.setViewportSize({ width: 768, height: 900 });
+      await page.locator(".toolbar .inventory-controls").waitFor();
+      assert.equal(await content.textContent(), preview);
+    }
     await page.keyboard.press("Escape");
+    // The native close event returns focus to the replacement trigger after resize.
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(await exportButton.evaluate((el) => el === document.activeElement));
+    if (width === 390) await page.setViewportSize({ width, height: 900 });
     for (const row of await page.locator(".faq button").all()) {
       const wasOpen = (await row.getAttribute("aria-expanded")) === "true";
-      await row.click();
-      await page
-        .locator(".faq button[aria-expanded=false] + div p")
-        .first()
-        .waitFor({ state: "detached" });
+      await switchRow(row);
       assert.equal(await row.getAttribute("aria-expanded"), String(!wasOpen));
       assert.equal(await page.locator(".faq p").count(), wasOpen ? 0 : 1);
+      if (!wasOpen) {
+        const question = await row.boundingBox();
+        const answer = await page.locator(".faq button[aria-expanded=true] + p").boundingBox();
+        assert.ok(question.y + question.height <= answer.y, "the focus ring crosses the answer");
+      }
     }
     const field = page.getByLabel("Work email");
     await field.fill("invalid");
     await field.press("Enter");
     await page.getByText("Enter a valid email address.").waitFor();
+    assert.ok(await field.evaluate((el) => el === document.activeElement));
+    await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
     await field.fill("preview@example.com");
-    const response = page.waitForResponse("**/api/waitlist");
+    const request = page.waitForRequest("**/api/waitlist");
     await button("Get early access").click();
-    assert.deepEqual(await (await response).json(), { success: true, preview: true });
+    assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com" });
     await page.getByText(/You’re on the list/).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   });
