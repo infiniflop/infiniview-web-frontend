@@ -223,10 +223,8 @@
   .trace-title .verification {
     display: contents;
   }
-  .trace-title .separator {
-    display: inline;
-    color: inherit;
-    font: inherit;
+  .verification + code {
+    margin-left: 4px;
   }
   @media (max-width: 900px) {
     #findings {
@@ -278,13 +276,9 @@
     }
     .finding-toggle > span:nth-child(3) {
       grid-area: status;
+      justify-self: end;
       font-size: 13px;
       line-height: 20px;
-    }
-    .finding-toggle > span:nth-child(3):before {
-      content: "·";
-      color: var(--quiet);
-      margin-left: 2px;
     }
     .finding-toggle > span:nth-child(3) svg {
       width: 14px;
@@ -357,7 +351,6 @@
     }
     .request span svg,
     .trace-title .verification,
-    .trace-title .separator,
     .delta svg {
       display: none;
     }

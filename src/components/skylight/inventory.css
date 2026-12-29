@@ -181,7 +181,7 @@
     letter-spacing: -0.025em;
     line-height: 25px;
     color: var(--ink);
-    gap: 7px;
+    gap: 8px;
   }
   .pair a span {
     color: #435955;
@@ -210,11 +210,23 @@
     height: 56px;
     background: #f7faf9;
     border-top: 1px solid var(--rule);
-    color: #445459;
+    color: #394146;
   }
   .format code {
     font-size: 13px;
     gap: 7px;
+  }
+  .format code span,
+  dialog b span {
+    color: #58636a;
+    font-weight: 450;
+  }
+  .format code span {
+    margin-left: 3px;
+  }
+  dialog b {
+    display: flex;
+    gap: 10px;
   }
   dialog {
     border: 1px solid var(--rule);
@@ -413,7 +425,7 @@
     }
     .pair a {
       margin: 0 0 2px;
-      gap: 6px;
+      gap: 8px;
       color: var(--good);
       position: relative;
       font-size: 17px;
@@ -422,7 +434,7 @@
     }
     .pair a span {
       font-size: 14px;
-      color: inherit;
+      color: #58636a;
     }
     .pair a svg {
       width: 14px;
@@ -444,9 +456,12 @@
     .format code {
       font-size: 12px;
       line-height: 18px;
-      font-weight: 450;
+      font-weight: 550;
       letter-spacing: 0;
       gap: 8px;
+    }
+    .format code span {
+      margin-left: 2px;
     }
     .format svg {
       width: 15px;

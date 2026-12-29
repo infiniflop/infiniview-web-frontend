@@ -162,10 +162,7 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
                   <CircleCheck size={17} />
                   Fix verified
                 </span>
-                <code>
-                  <span className="separator">·  </span>
-                  {commit}
-                </code>
+                <code>{commit}</code>
               </>
             ) : (
               <>

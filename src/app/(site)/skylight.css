@@ -298,6 +298,7 @@
     gap: 11px;
   }
   .branch b {
+    margin-right: 4px;
     font-size: 18px;
     color: var(--ink);
   }
@@ -352,6 +353,13 @@
     font-weight: 500;
     letter-spacing: -0.015em;
   }
+  .agents button:last-child .agent-title > span {
+    font-size: 14px;
+  }
+  .agent-title > span > span {
+    margin-left: 2px;
+    color: #435955;
+  }
   .agents button:nth-child(4) .agent-title > span,
   .handoff :is(b, svg) {
     color: var(--bad);
@@ -365,6 +373,9 @@
     font-size: 14px;
     gap: 10px;
     line-height: 20px;
+  }
+  .handoff b {
+    margin-right: 2px;
   }
   .agents code {
     font-size: 14px;
@@ -815,7 +826,7 @@
       border: 0;
     }
     .branch > span {
-      gap: 7px;
+      gap: 11px;
       line-height: 22px;
       flex-wrap: wrap;
     }
@@ -824,14 +835,18 @@
       height: 19px;
     }
     .branch b {
+      margin-right: 0;
       font-size: 16px;
     }
     .branch > span + span {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       padding-left: 26px;
       line-height: 19px;
       color: var(--quiet);
+    }
+    .branch code {
+      color: #58636a;
     }
     .branch strong {
       margin-left: auto;
@@ -911,10 +926,8 @@
       gap: 3px 6px;
       font-weight: 450;
     }
-    .handoff .separator {
-      display: none;
-    }
     .handoff b {
+      margin-right: 0;
       flex: 1 0 calc(100% - 21px);
     }
     .questions {

@@ -33,7 +33,7 @@ function Export({ cbom }: { cbom: string }) {
       >
         <div>
           <div className="flex items-center justify-between">
-            <b>CycloneDX 1.7 · cbom.json</b>
+            <b>CycloneDX 1.7 <span>cbom.json</span></b>
             <button aria-label="Close" onClick={() => dialog.current?.close()}>
               <X size={18} />
             </button>
@@ -182,7 +182,7 @@ export function Inventory({ cbom }: { cbom: string }) {
           const link = (
             <a href={`https://csrc.nist.gov/pubs/fips/${standard}/final`}>
               {target}
-              <span>·  FIPS {standard}</span>
+              <span>FIPS {standard}</span>
               <ArrowUpRight size={15} />
             </a>
           );
@@ -228,11 +228,11 @@ export function Inventory({ cbom }: { cbom: string }) {
       <div className="format">
         <code>
           <GitBranch size={16} />
-          PR #491 · feat/checkout-webhooks
+          PR #491 <span>feat/checkout-webhooks</span>
         </code>
         <code>
           <FileText size={16} />
-          CycloneDX 1.7 · cbom.json
+          CycloneDX 1.7 <span>cbom.json</span>
         </code>
       </div>
     </div>

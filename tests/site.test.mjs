@@ -416,18 +416,21 @@ for (const width of [1440, 390]) {
     await page.goto("/", { waitUntil: "networkidle" });
     const button = (name) => page.getByRole("button", { name, exact: true });
     const range = page.getByRole("slider");
+    const times = page.locator(".timeline code");
     const meetings = page.getByText("Design sync", { exact: true });
     const bracket = page.getByText("Duplicate ×2");
     assert.equal(await meetings.count(), 2);
     const box = await range.boundingBox();
     await range.click({ position: { x: box.width / 2, y: box.height / 2 } });
     assert.equal(await range.inputValue(), "6");
+    assert.deepEqual(await times.allInnerTexts(), ["00:06", "00:12"]);
     await range.press("Home");
     assert.equal(await meetings.count(), 1);
     assert.ok(!(await bracket.isVisible()));
     if (width === 390) await button("Full screen").tap();
     await button("Next event").click();
     assert.equal(await range.inputValue(), "3");
+    assert.equal(await times.first().innerText(), "00:03");
     await page
       .locator(".moving-slot")
       .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
@@ -457,7 +460,7 @@ for (const width of [1440, 390]) {
     await button("Exit full screen").first().click();
     await button("Play").click();
     await page.waitForFunction(
-      () => document.querySelector("input[type=range]").valueAsNumber > 5.2,
+      () => document.querySelector(".timeline b").textContent === "00:06",
     );
     await button("Pause").click();
     await range.press("End");

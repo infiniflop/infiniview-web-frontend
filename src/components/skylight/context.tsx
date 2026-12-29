@@ -100,7 +100,8 @@ const agents = [
     detail: (
       <>
         <CircleAlert size={15} />
-        <b>Double-credit reproduced</b> <span className="separator">·</span> <code>evt_8f24</code> →
+        <b>Double-credit reproduced</b>
+        <code>evt_8f24</code> →
          2 credits of $50.00
       </>
     ),
@@ -156,10 +157,11 @@ export function Context() {
           <div className="branch flex items-center justify-between">
             <span>
               <GitPullRequest size={21} />
-              <b>PR #491</b> · <code>feat/checkout-webhooks</code>
+              <b>PR #491</b>
+              <code>feat/checkout-webhooks</code>
             </span>
             <span>
-              Preview  · <code>localhost:3000</code>
+              Preview <code>localhost:3000</code>
               <strong>●  Active</strong>
             </span>
           </div>
@@ -184,7 +186,7 @@ export function Context() {
                     "Race confirmed under load"
                   ) : (
                     <>
-                      ML-DSA · FIPS 204 <ArrowUpRight size={16} />
+                      ML-DSA <span>FIPS 204</span> <ArrowUpRight size={16} />
                     </>
                   )}
                 </span>

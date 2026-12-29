@@ -321,28 +321,31 @@ export function Replay() {
             >
               <SkipForward size={17} />
             </button>
-            <code>
-              <b>{time(second)}</b> · 00:12
-            </code>
           </div>
-          <div className="scrub relative">
-            <motion.span style={{ scaleX: progress }} />
-            {[0, 3, 5].map((at) => (
-              <i key={at} style={{ left: (at / 12) * 100 + "%" }} />
-            ))}
-            <motion.div style={{ x: offset }}>
-              <i />
-            </motion.div>
-            <input
-              ref={range}
-              aria-label="Replay time"
-              type="range"
-              min={0}
-              max={12}
-              step={0.1}
-              defaultValue={8}
-              onChange={(e) => seek(e.target.valueAsNumber)}
-            />
+          <div className="timeline">
+            <code>
+              <b>{time(second)}</b>
+            </code>
+            <div className="scrub relative">
+              <motion.span style={{ scaleX: progress }} />
+              {[0, 3, 5].map((at) => (
+                <i key={at} style={{ left: (at / 12) * 100 + "%" }} />
+              ))}
+              <motion.div style={{ x: offset }}>
+                <i />
+              </motion.div>
+              <input
+                ref={range}
+                aria-label="Replay time"
+                type="range"
+                min={0}
+                max={12}
+                step={0.1}
+                defaultValue={8}
+                onChange={(e) => seek(e.target.valueAsNumber)}
+              />
+            </div>
+            <code>00:12</code>
           </div>
           <div>
             <button
