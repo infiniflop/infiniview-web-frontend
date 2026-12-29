@@ -251,6 +251,7 @@ export function Inventory({ cbom }: { cbom: string }) {
         <Download size={16} />
         Export CBOM
       </button>
+      <small className="paid-note">Paid plans</small>
     </div>
   );
   return (
@@ -326,7 +327,7 @@ export function Inventory({ cbom }: { cbom: string }) {
       <div className="format">
         <code>
           <GitBranch size={16} />
-          PR #491 <span>feat/checkout-webhooks</span>
+          PR #507 <span>feat/signed-invitations</span>
         </code>
         <code>
           <FileText size={16} />

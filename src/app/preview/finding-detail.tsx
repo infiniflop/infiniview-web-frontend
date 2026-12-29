@@ -1,8 +1,7 @@
 import { ArrowLeft, Check, Copy, FileCode, Package, ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
-import type { Finding, Review } from "./reviews";
-
-const tabs = ["Evidence", "Steps", "Code", "Fix"];
+import { runtime as hasProof, type Finding, type Review } from "./reviews";
+import { Evidence } from "./evidence";
 
 export function FindingDetail({ review, finding, initialView, live, suppressed, toggle }: {
   review: Review;
@@ -12,11 +11,12 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
   suppressed: boolean;
   toggle: () => void;
 }) {
+  const runtime = hasProof(finding);
+  const tabs = [runtime ? "Proof" : "Evidence", "Attack path", "Code", "Fix"];
   const [active, setActive] = useState(() => initialView === "remediation"
     ? "Fix"
-    : tabs.find(tab => tab.toLowerCase() === initialView) ?? "Evidence");
+    : tabs.find(tab => tab.toLowerCase().replace(" ", "-") === initialView) ?? tabs[0]);
   const [copyStatus, setCopyStatus] = useState("Copy fix prompt");
-  const runtime = finding.category === "Interaction testing" || finding.source === "Permissions test";
   const prompt = [finding.title, finding.file, finding.fix].join("\n\n");
   const bundle = encodeURIComponent(JSON.stringify(finding, null, 2));
   const base = `/preview?review=${review.id}`;
@@ -64,9 +64,9 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
             tab.click();
           }}>
             {tabs.map(tab => (
-              <a key={tab} role="tab" id={`tab-${tab}`} aria-controls={`panel-${tab}`}
+              <a key={tab} role="tab" id={`tab-${tab.replace(" ", "-")}`} aria-controls={`panel-${tab.replace(" ", "-")}`}
                 aria-selected={tab === active} tabIndex={tab === active ? 0 : -1}
-                href={`${base}&finding=${finding.id}&view=${tab.toLowerCase()}#tab-${tab}`}
+                href={`${base}&finding=${finding.id}&view=${tab.toLowerCase().replace(" ", "-")}#tab-${tab.replace(" ", "-")}`}
                 onClick={event => {
                   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
@@ -79,19 +79,10 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
           <div className="frame">
             <div className="panels">
               {tabs.map(tab => (
-                <section key={tab} role="tabpanel" tabIndex={0} id={`panel-${tab}`}
-                  aria-labelledby={`tab-${tab}`} inert={active !== tab} aria-hidden={active !== tab}>
-                  {tab === "Evidence" && (
-                    <div className="trace">
-                      {finding.evidence.map(line => (
-                        <div key={line}>
-                          <span aria-hidden="true">{line.startsWith("PATCH") ? "→" : line.startsWith("Response") ? "←" : ""}</span>
-                          <code>{line}</code>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {tab === "Steps" && <ol>{finding.steps.map(step => <li key={step}>{step}</li>)}</ol>}
+                <section key={tab} role="tabpanel" tabIndex={0} id={`panel-${tab.replace(" ", "-")}`}
+                  aria-labelledby={`tab-${tab.replace(" ", "-")}`} inert={active !== tab} aria-hidden={active !== tab}>
+                  {tab === tabs[0] && <Evidence finding={finding} />}
+                  {tab === "Attack path" && <ol>{finding.steps.map(step => <li key={step}>{step}</li>)}</ol>}
                   {tab === "Code" && <><h2>Current code</h2><pre><code>{finding.code}</code></pre></>}
                   {tab === "Fix" && <><h2>Suggested fix</h2><p>{finding.fix}</p></>}
                 </section>
@@ -112,6 +103,9 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
             <h2>Details</h2>
             <dl>
               <div><dt>Evidence</dt><dd>{runtime ? "Runtime" : "Static analysis"}</dd></div>
+              <div><dt>Confidence</dt><dd>{finding.confidence ? finding.confidence + "%" : "Not reported"}</dd></div>
+              <div><dt>First seen</dt><dd>{finding.firstSeen}</dd></div>
+              <div><dt>Rule</dt><dd><code>{finding.rule}</code></dd></div>
               <div><dt>Source</dt><dd>{finding.source}</dd></div>
               <div><dt>Category</dt><dd>{finding.category}</dd></div>
             </dl>

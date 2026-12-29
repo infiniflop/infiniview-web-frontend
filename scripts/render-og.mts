@@ -15,7 +15,7 @@ try {
   await page.route("**/*", (route) => new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
   const cards = new Map<string, Buffer>();
   for (const [route, name, headline] of [
-    ["/", "home", "See the bug happen."],
+    ["/", "home", "See the bug happen"],
     ["/pricing", "pricing", "Free during\nearly access"],
     ["/preview", "preview", "Try the demo"],
     ["/404", "404", "Page not\nfound."],
@@ -27,9 +27,11 @@ try {
     }
     if (name === "preview") {
       await page.addStyleTag({ content: `
-        .iv-demo .return-bar, .iv-demo .review-row:nth-child(n+6) { display: none }
+        .iv-demo .return-bar { display: none }
         .iv-demo .column { padding-inline: 52px }
-        .iv-demo main { padding-top: 46px }
+        .iv-demo main { padding-block: 24px 0 }
+        .iv-demo .filters { margin-block: 16px 10px }
+        .iv-demo a.review-grid { padding-block: 8px }
         .iv-demo h1 { font-size: 48px; line-height: 54px }
       ` });
       await page.locator("h1").evaluate((title, text) => { title.textContent = text; }, headline);
@@ -59,6 +61,7 @@ try {
         const calendar = viewer.querySelector(".calendar")!;
         const transport = viewer.querySelector(".transport")!;
         if (!calendar.querySelector(".duplicate")) throw new Error("Expected a duplicate meeting");
+        calendar.querySelector(".duplicate span")!.textContent = "Duplicate";
         const label = document.createElement("div");
         label.className = "sample-label";
         label.append(sample, status);

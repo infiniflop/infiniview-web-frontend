@@ -15,7 +15,7 @@ export const metadata = pageMetadata(
   "/",
   "Infiniview · Sandbox testing for GitHub pull requests",
   description,
-  "See the bug happen. The calendar shows Design sync twice after a move.",
+  "See the bug happen: the calendar shows Design sync twice after a move.",
 );
 
 export default function Home() {
@@ -25,10 +25,10 @@ export default function Home() {
         <section className="sunrise relative text-center">
           <Waves />
           <Header home />
-          <h1 className="relative">See the bug happen.</h1>
+          <h1 className="relative">See the bug happen</h1>
           <p className="relative">
-            Infiniview runs supported apps in a sandbox for each pull request. <br />
-            Code review, security and stress-test agents share findings as they go.
+            Infiniview runs your web app in its own sandbox for each full pull request review. <br />
+            Code review, security and stress-test agents share what they find as they go.
           </p>
           <div className="actions relative flex items-center justify-center">
             <a className="primary" href="#waitlist">
@@ -49,8 +49,8 @@ export default function Home() {
             Plan your <span className="whitespace-nowrap">post-quantum</span> migration
           </h2>
           <p className="relative">
-            Infiniview finds X25519 and ECDSA call sites and suggests <br />
-            migration options. Paid plans include CycloneDX export.
+            Infiniview finds where your code uses algorithms like X25519 and ECDSA <br />
+            and suggests post-quantum alternatives.
           </p>
           <Inventory cbom={buildInventory()} />
         </section>

@@ -1,7 +1,7 @@
 import { CryptoInventory } from "./crypto-inventory";
 import { ChevronRight, Ellipsis, GitBranch } from "lucide-react";
 import { useState } from "react";
-import { categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
+import { openFindings, runtime, categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
 
 export function Status({ review }: { review: Review }) {
   return <span className="status" data-state={review.status}>{review.status}</span>;
@@ -46,8 +46,8 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
   setFilter: (value: string) => void;
 } & Actions) {
   const visible = items.filter(item => matches(item, filter));
-  const open = (item: Review) => item.status === "Completed" ? item.findings.filter(f => !suppressed.includes(f.id)) : [];
-  const high = new Set(items.flatMap(open).filter(item => item.severity === "High").map(item => item.id)).size;
+  const open = (item: Review) => item.status === "Completed" ? openFindings(item, suppressed) : [];
+  const high = items.flatMap(open).filter(item => item.severity === "High" || item.severity === "Critical").length;
   return (
     <>
       <div className="overview">
@@ -58,8 +58,7 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
         <div className="stats">
           <div><strong>{items.length}</strong>scan runs</div>
           <div>
-            <strong>{high}</strong>unique critical and high {high === 1 ? "finding" : "findings"}
-            <span>each counted once across your active reviews</span>
+            <strong>{high}</strong>critical or high {high === 1 ? "finding" : "findings"}
           </div>
         </div>
       </div>
@@ -87,7 +86,7 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
       </div>
       <div className="review-list">
         <div className="review-grid labels" aria-hidden="true">
-          <span>Repository</span><span>Last scan</span><span>Findings</span><span>Updated</span>
+          <span>Review</span><span>Last scan</span><span>Findings</span><span>Updated</span>
         </div>
         {visible.map(review => (
           <div key={review.id} className="review-row action">
@@ -125,7 +124,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
   suppressed: string[];
 } & Actions) {
   const [category, setCategory] = useState("All");
-  const findings = review.findings.filter(item => !suppressed.includes(item.id));
+  const findings = openFindings(review, suppressed);
   const hidden = review.findings.length - findings.length;
   const visible = review.findings.filter(item => category === "All" || item.category === category);
 
@@ -197,7 +196,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
                 <span className="severity" data-tone={item.severity}>{item.severity}</span>
                 <b>{item.title}</b>
                 <span className="verification">
-                  <span>{suppressed.includes(item.id) ? "Suppressed" : item.category === "Interaction testing" || item.source === "Permissions test" ? "Reproduced" : "Not runtime-tested"}</span>
+                  <span>{suppressed.includes(item.id) ? "Suppressed" : runtime(item) ? "Reproduced" : "Not runtime-tested"}</span>
                   <span>{item.source}</span>
                 </span>
                 <code>{item.file}</code>
@@ -207,7 +206,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
           </div>
         </>
       )}
-      {review.findings.some(item => item.id === "format") && <CryptoInventory />}
+      {review.findings.some(item => item.source === "Cryptography inventory") && <CryptoInventory />}
     </>
   );
 }

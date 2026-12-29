@@ -327,6 +327,7 @@ footer strong {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  body:has(> .pricing) footer.wide { justify-content: center; }
   footer.wide nav {
     width: 100%;
     gap: 4px;

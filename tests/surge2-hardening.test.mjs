@@ -44,7 +44,7 @@ test("the sample exposes calendar evidence and remediation without JavaScript", 
     javaScriptEnabled: false,
     viewport: { width: 375, height: 568 },
   });
-  await page.getByRole("link", { name: /Open review Reschedule/ }).click();
+  await page.getByRole("link", { name: /Open review Let people drag/ }).click();
   await page.getByRole("link", { name: /Open finding Moving/ }).click();
   await assertInView(page.getByText("PATCH /events/42"));
   await assertInView(page.getByText("Response 200 OK"));
@@ -60,7 +60,7 @@ test("Back to review restores focus on short screens", async (t) => {
   await assertInView(row);
   assert.ok(await row.evaluate(el => el === document.activeElement));
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").press("Enter");
-  await assertInView(page.getByRole("link", { name: /Open review Reschedule/ }));
+  await assertInView(page.getByRole("link", { name: /Open review Let people drag/ }));
 });
 
 test("mobile review filters, search and menu work without leaving the workspace", async (t) => {
@@ -75,8 +75,8 @@ test("mobile review filters, search and menu work without leaving the workspace"
   await page.getByRole("dialog").getByRole("link", { name: "Reviews" }).tap();
   await page.keyboard.press("Control+k");
   await page.getByRole("searchbox").fill("free-busy");
-  await page.getByRole("dialog").getByRole("link", { name: /Stress testing/ }).press("Enter");
-  await assertInView(page.getByRole("heading", { name: /Stress testing/ }));
+  await page.getByRole("dialog").getByRole("link", { name: /Load availability/ }).press("Enter");
+  await assertInView(page.getByRole("heading", { name: /Load availability/ }));
 });
 
 test("the marketing pages share mobile header controls and geometry", async (t) => {
@@ -115,7 +115,11 @@ test("pricing and the workspace use their respective navigation and content gutt
       const content = width <= 768 ? nav : (width - 1056) / 2;
       const gutter = width === 390 ? 20 : Math.max(width * 0.04, (width - 1152) / 2);
       assert.ok(Math.abs(nav - gutter) < 0.02);
-      for (const selector of ["footer", "footer .wordmark"]) {
+      if (width === 390) {
+        const brand = await page.locator("footer > div").boundingBox();
+        assert.ok(Math.abs(brand.x + brand.width / 2 - width / 2) < 1);
+      }
+      for (const selector of width === 390 ? ["footer"] : ["footer", "footer .wordmark"]) {
         assert.equal(await left(selector), nav, path + " " + width + " " + selector);
       }
       const sections = [".plans", "#faq", "#waitlist"];
@@ -162,7 +166,7 @@ test("evidence tabs reserve the tallest panel and keep finding actions stationar
     const style = await page.addStyleTag({ content: "#panel-Fix { min-height: 370px }" });
     const initial = await geometry();
     assert.equal(initial.height, 370 + (width < 640 ? 32 : 48));
-    for (const name of ["Steps", "Code", "Fix", "Evidence"]) {
+    for (const name of ["Attack path", "Code", "Fix", "Proof"]) {
       const tab = page.getByRole("tab", { name });
       await tab.click();
       await page.getByRole("tabpanel", { name }).waitFor();

@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/site/metadata";
 export const metadata = pageMetadata(
   "/pricing",
   "Infiniview pricing · Free during early access by invitation",
-  "Join the waitlist for free early access to Infiniview. Accounts move to Free when pricing launches. Joining doesn’t commit you to a paid plan.",
+  "Join the waitlist for free early access to Infiniview. Accounts move to Free at launch. Paid plans include CycloneDX export.",
   "Infiniview pricing. Free during early access",
 );
 

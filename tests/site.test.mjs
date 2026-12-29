@@ -100,8 +100,8 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.getByText("Sample data", { exact: true }).count(), 1);
       assert.equal(await page.locator(".viewer, video").count(), 0);
       if (route === "/preview") {
-        assert.match(text, /Reschedule Design sync/);
-        for (const topic of ["Stress testing", "Security testing", "Post-quantum readiness"])
+        assert.match(text, /Let people drag meetings/);
+        for (const topic of ["Load availability in parallel", "Share a calendar by link", "Sign calendar invitations"])
           assert.ok(text.includes(topic));
       } else {
         assert.match(text, /Moving a meeting leaves a duplicate/);
@@ -124,7 +124,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
     }
     if (route === "/") {
       assert.equal(await page.locator("main>section").count(), 6);
-      assert.equal(await page.locator("h1").innerText(), "See the bug happen.");
+      assert.equal(await page.locator("h1").innerText(), "See the bug happen");
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
       for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
@@ -171,7 +171,8 @@ test("Skylight stays light across system preferences and preserves five-surface 
       const next = await page.goto(path);
       assert.ok(!next.headers()["content-security-policy"].includes(nonce));
       assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
-      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), "light");
+      assert.equal(await page.locator(path === "/preview" ? ".iv-demo" : "html").evaluate(el => getComputedStyle(el).colorScheme),
+        path === "/preview" ? theme : "light");
       assert.equal(await page.getByLabel("Theme").count(), 0);
       const colors = await page.evaluate(() =>
         ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>
@@ -435,7 +436,7 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
 
     await page.goBack();
     assert.equal(page.url(), baseURL + "/" + anchor);
-    await page.getByRole("heading", { name: "See the bug happen." }).waitFor();
+    await page.getByRole("heading", { name: "See the bug happen" }).waitFor();
     assert.equal(await review.isVisible(), false);
 
     await page.goForward();
@@ -447,11 +448,11 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
 test("keyboard navigation, suppression, history and reset stay local to the preview", async (t) => {
   const page = await open(t);
   await page.goto("/preview", { waitUntil: "networkidle" });
-  const review = page.getByRole("link", { name: /Open review Reschedule/ });
+  const review = page.getByRole("link", { name: /Open review Let people drag/ });
   const finding = page.getByRole("link", { name: /Open finding Moving/ });
   await review.press("Enter");
   await finding.press("Enter");
-  await page.getByRole("tab", { name: "Evidence" }).press("End");
+  await page.getByRole("tab", { name: "Proof" }).press("End");
   await page.getByRole("heading", { name: "Suggested fix" }).waitFor();
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.locator(":focus").innerText(), "Code");
@@ -476,8 +477,8 @@ test("keyboard navigation, suppression, history and reset stay local to the prev
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
-  { name: "desktop", width: 1440, height: 4065, sliceHeight: 1240, offsets: [0, 942, 1883, 2825] },
-  { name: "mobile", width: 390, height: 5651, sliceHeight: 1588, offsets: [0, 1354, 2709, 4063] },
+  { name: "desktop", width: 1440, height: 4127, sliceHeight: 1240, offsets: [0, 962, 1925, 2887] },
+  { name: "mobile", width: 390, height: 5737, sliceHeight: 1588, offsets: [0, 1383, 2766, 4149] },
 ]) {
   test(`Skylight artboard at ${width}px`, async (t) => {
     const page = await open(t, {
@@ -546,7 +547,7 @@ for (const { name, width, height, sliceHeight, offsets } of [
     // The mobile wave overlay and desktop glows should disappear into
     // the page without a horizontal line at either margin.
     const rgb = await sharp(full).removeAlpha().raw().toBuffer();
-    const bands = width === 390 ? [493, 618] : [3039, 3484, 3518];
+    const bands = width === 390 ? [493, 618] : [3037, 3551, 3585];
     for (const y of bands) {
       for (const x of [8, width - 9]) {
         for (let row = y - 12; row <= y + 12; row++) {

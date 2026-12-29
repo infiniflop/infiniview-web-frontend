@@ -1124,9 +1124,9 @@ main.skylight {
     }
     .actions {
       margin: 21px auto 78px;
-      gap: 8px;
+      gap: clamp(10px, 5vw, 20px);
       max-width: 380px;
-      justify-content: space-between;
+      justify-content: center;
     }
     .actions .primary,
     .waitlist .primary {

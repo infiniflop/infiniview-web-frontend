@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Check, GitBranch } from "lucide-react";
-import { categories, repository, reviews, type Review } from "./reviews";
+import { ArrowLeft, Check, GitBranch } from "lucide-react";
+import { openFindings, runtime, categories, repository, reviews, type Review } from "./reviews";
 
 export const defaults = {
   automatic: false, own: true, debounce: true, notify: false, analytics: false, agents: false,
-  timezone: "UTC", checks: [...categories],
+  variables: [] as { key: string; sensitive: boolean }[], timezone: "UTC", checks: [...categories],
 };
 export type Preferences = typeof defaults;
 export type Scan = { branch: string; paths: string[]; timezone: string };
@@ -14,19 +14,21 @@ export const stages = ["Setup", "Graph Build", "Scanning", "Analysis", "Review",
 export function makeRun(id: string, config: Scan, settings: Preferences, source?: Review): Review {
   const { branch, paths } = config;
   const template = reviews.find(item => item.branch === branch);
-  const candidates = template?.findings ?? reviews.flatMap(item => item.findings);
+  const candidates = template?.findings ?? (branch === "main"
+    ? [...reviews[2].findings, ...reviews[3].findings]
+    : reviews[0].findings);
   const findings = candidates.filter(item => {
     const file = item.file.split(":")[0];
     return settings.checks.includes(item.category) &&
       (!paths.length || paths.some(path => file === path || file.startsWith(path + "/")));
   });
   return {
-    id, branch, paths, findings, stage: 0, started: Date.now(),
-    name: source?.name ?? template?.name ?? `Calendar on ${branch}`,
+    id, branch, paths, findings, manual: true, stage: 0, started: Date.now(),
+    name: source?.name ?? `Calendar on ${branch}`,
     date: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
     status: "Running",
     summary: findings.length
-      ? `Reviewed ${paths.length ? paths.join(", ") : "the full repository"} with ${settings.checks.join(", ").toLowerCase()} enabled. Calendar time zone: ${config.timezone}.`
+      ? findings.map(f => f.title + ".").join(" ")
       : "No findings matched the selected paths and checks.",
   };
 }
@@ -61,12 +63,13 @@ export function NewReview({ settings, start, close }: {
       <label>Branch<input name="branch" list="branches" maxLength={64} defaultValue="main" placeholder="main" /></label>
       <datalist id="branches">{reviews.map(item => <option key={item.id} value={item.branch} />)}</datalist>
       <details>
-        <summary>Options <span>{paths.length ? `Partial scope · ${paths.length} ${paths.length === 1 ? "path" : "paths"}` : "Full repository"}</span></summary>
+        <summary>Options <span>{paths.length ? `Partial scope: ${paths.length} ${paths.length === 1 ? "path" : "paths"}` : "Full repository"}</span></summary>
         <label>Scan only these paths
           <textarea rows={3} placeholder={"src/calendar\nsrc/api"} value={scope} onChange={e => setScope(e.target.value)} />
         </label>
         <p>Enter one path per line or leave blank to scan everything.</p>
         <b>Environment variables</b>
+        {settings.variables.map(variable => <code key={variable.key}>{variable.key}</code>)}
         <Timezone value={timezone} change={setZone} />
         <p>The calendar time zone also applies to future scans.</p>
       </details>
@@ -87,17 +90,42 @@ export function Timezone({ value, change }: { value: string; change: (zone: stri
   </label>;
 }
 
-export function LiveRun({ run, stop, history }: { run: Review; stop: () => void; history: boolean }) {
+export function LiveRun({ run, stop, history, suppressed }: {
+  run: Review; stop: () => void; history: boolean; suppressed: string[];
+}) {
   const stage = run.stage ?? 0;
-  const done = run.status !== "Running";
+  const done = run.status === "Completed";
+  const findings = openFindings(run, suppressed).sort((a, b) => Number(a.id === "duplicate") - Number(b.id === "duplicate"));
+  const has = (id: string) => findings.some(f => f.id === id);
+  const first = findings[0];
+  const verified = findings.filter(runtime);
   const log = [
-    "Prepared the calendar workspace", "Mapped events and invitations", "Loaded the selected checks", "Matched changes to calendar flows",
-    "Reviewed the selected files", "Checked calendar behavior", "Collected the evidence",
+    "Prepared the calendar workspace",
+    "Mapped " + (run.paths?.join(", ") || "calendar routes and event handlers"),
+    "Started the calendar app on localhost:3000",
+    has("organizer") ? "Code review flagged a missing organizer check on PATCH /events/:id."
+      : has("reads") ? "Code review flagged repeated reads in availability searches."
+      : first ? first.title : "Checked the selected paths for changes.",
+    has("moves") ? "Code review shared a possible duplicate write with stress testing."
+      : has("format") ? "Inventory found ECDSA in the invitation signer."
+      : has("notes") ? "Code review flagged private notes in shared events."
+      : "Compared the selected files with the calendar routes.",
+    has("organizer") ? "Security confirmed a viewer’s move returned 200 instead of 403."
+      : has("reads") ? "Stress testing followed the shared lead and confirmed repeated calendar reads."
+      : verified[0]?.title ?? "Finished checking the selected files.",
+    [has("duplicate") && "The browser found two copies of Design sync.", has("moves") && "Stress testing confirmed two move records."].filter(Boolean).join(" ")
+      || (verified[1]?.title ?? "Collected the evidence for the report."),
     "Saved results to History",
   ];
+  const arrival = (index: number) => {
+    const id = findings[index].id;
+    if (id === "organizer") return 3;
+    if (id === "moves") return 4;
+    return id === "duplicate" ? 5 : Math.min(6, 3 + index);
+  };
   return (
     <section className="live">
-      <a className="back" data-back href={history ? "/preview?view=history" : "/preview"}>{history ? "Back to history" : "Back to reviews"}</a>
+      <a className="back" data-back href={history ? "/preview?view=history" : "/preview"}><ArrowLeft size={15} />{history ? "Back to history" : "Back to reviews"}</a>
       <h1 tabIndex={-1}>{run.name}</h1>
       <div className="source"><code>{repository}</code><code><GitBranch size={13} />{run.branch}</code></div>
       <div className="split">
@@ -110,17 +138,19 @@ export function LiveRun({ run, stop, history }: { run: Review; stop: () => void;
       <div className="live-columns">
         <section><h2>Activity</h2>
           <div role="log">{log.map((line, index) => (
-            <p key={line} aria-hidden={stage < index}><Check size={14} />{line}</p>
+            <p key={index} aria-hidden={stage < index}><Check size={14} />{line}</p>
           ))}</div>
         </section>
-        <section><h2>Findings</h2>
-          <div role="log">{run.findings.map((item, index) => (
-            <a className="action" key={item.id} inert={stage < index + 2} aria-hidden={stage < index + 2}
+        <section><h2>Findings <span>{findings.filter((_, i) => stage >= arrival(i)).length}</span></h2>
+          <div role="log">{findings.map((item, index) => {
+            const pending = runtime(item) && stage < 5;
+            return <a className="action" key={item.id} inert={pending || stage < arrival(index)} aria-hidden={stage < arrival(index)}
               href={`/preview?review=${run.id}&finding=${item.id}&live=1${history ? "&view=history" : ""}`}>
-              <span className="severity" data-tone={item.severity}>{item.severity}</span>{item.title}
-            </a>
-          ))}
-            {!run.findings.length && <p aria-hidden={!done}>No findings</p>}
+              <span className="severity" data-tone={item.severity}>{item.severity}</span>
+              <span>{item.title}<small>{pending ? "Unverified" : runtime(item) ? "Verified" : "Not runtime-tested"}</small></span>
+            </a>;
+          })}
+            {!findings.length && <p aria-hidden={!done}>No findings</p>}
           </div>
         </section>
       </div>

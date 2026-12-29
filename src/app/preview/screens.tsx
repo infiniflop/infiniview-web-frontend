@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
-import { categories, repository, reviewHref, severities, type Review } from "./reviews";
+import { openFindings, categories, repository, reviewHref, severities, type Review } from "./reviews";
 import { Status } from "./review-views";
+import { Environment, Retention } from "./settings";
 import { Timezone, type Preferences } from "./simulation";
 
 export const cleanFilters = { hidden: false, severity: "", category: "", query: "" };
@@ -11,6 +12,7 @@ export function Findings({ items, suppressed, filters, change }: {
 }) {
   const { hidden, severity, category, query } = filters;
   const all = items.flatMap(review => review.findings.map(item => ({ item, review })));
+  all.sort((a, b) => severities.indexOf(a.item.severity) - severities.indexOf(b.item.severity));
   const rows = all.filter(({ item, review }) =>
     suppressed.includes(item.id) === hidden && (!severity || severity === item.severity) &&
     (!category || item.category === category) &&
@@ -44,18 +46,20 @@ export function Findings({ items, suppressed, filters, change }: {
         className="finding-row action" href={`/preview?view=findings&review=${review.id}&finding=${item.id}`}>
         <span className="severity" data-tone={item.severity}>{item.severity}</span>
         <b>{item.title}</b><span className="verification">{item.source}</span>
-        <code>{review.branch} · {item.file}</code><ChevronRight size={14} />
+        <code className="meta"><span>{review.branch}</span><span>{item.file}</span></code><ChevronRight size={14} />
       </a>)}
       {!rows.length && <p>{query || category || severity ? "No findings match these filters." : hidden ? "No suppressed findings." : "No open findings."}</p>}
     </div>
   </>;
 }
 
-export function History({ items, restore, archived, setArchived }: {
+export function History({ items, restore, archived, setArchived, suppressed }: {
+  suppressed: string[];
   items: Review[]; restore: (review: Review) => void;
   archived: boolean; setArchived: (value: boolean) => void;
 }) {
-  const rows = items.filter(item => Boolean(item.archived) === archived);
+  const rows = items.filter(item => Boolean(item.archived) === archived)
+    .map(item => ({ ...item, findings: openFindings(item, suppressed) }));
   return <>
     <h1 tabIndex={-1}>Scan history</h1>
     <p className="lead">{archived ? "Runs from archived reviews." : "Every scan from your active reviews."}</p>
@@ -69,7 +73,7 @@ export function History({ items, restore, archived, setArchived }: {
     <div className="history-list">
       {rows.map(item => <div className="split" key={item.id}>
         <a id={`row-${item.id}`} href={reviewHref(item, true)} className="history-row action">
-          <span><b>{item.name}</b><code>{item.branch} · {item.date}</code></span>
+          <span><b>{item.name}</b><code className="meta"><span>{item.branch}</span><span>{item.date}</span></code></span>
           <Status review={item} />
           {item.status === "Completed" && <span>{item.findings.length} {item.findings.length === 1 ? "finding" : "findings"}</span>}
         </a>
@@ -81,7 +85,7 @@ export function History({ items, restore, archived, setArchived }: {
 }
 
 export function Settings({ value, change }: { value: Preferences; change: (next: Preferences) => void }) {
-  function toggle(key: Exclude<keyof Preferences, "checks" | "timezone">, label: string) {
+  function toggle(key: Exclude<keyof Preferences, "checks" | "timezone" | "variables">, label: string) {
     return <label className="split">{label}<input type="checkbox" role="switch" checked={value[key]}
       onChange={e => change({ ...value, [key]: e.target.checked })} /></label>;
   }
@@ -92,7 +96,7 @@ export function Settings({ value, change }: { value: Preferences; change: (next:
       {toggle("debounce", "Wait for pushes to stop before scanning")}
       {toggle("notify", "Email on scan completion")}
     </>],
-    ["Environment variables", "Set the calendar time zone for future scans.", <Timezone key="tz" value={value.timezone} change={timezone => change({ ...value, timezone })} />],
+    ["Environment variables", "Use placeholder values only. Do not enter real credentials.", <><Timezone value={value.timezone} change={timezone => change({ ...value, timezone })} /><Environment entries={value.variables} change={variables => change({ ...value, variables })} /></>],
     ["Scanning", "Keep at least one check enabled for new scans.", <>
       {categories.map(name => {
         const checked = value.checks.includes(name);
@@ -103,6 +107,7 @@ export function Settings({ value, change }: { value: Preferences; change: (next:
     </>],
     ["Agents", "Manage access for AI agents and MCP clients.", toggle("agents", "Agent access")],
     ["Data and privacy", "Preferences stay in this tab. No email or analytics events are sent.", toggle("analytics", "Usage analytics")],
+    ["Retention schedule", "Approved periods for records in the product.", <Retention key="retention" />],
     ["Account", "Plan and billing", <div className="split" key="plan">Guest<span>Early Access</span></div>],
   ] as const;
   return <>

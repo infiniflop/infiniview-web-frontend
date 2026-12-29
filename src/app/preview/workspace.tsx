@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Menu, Plus, RotateCcw, Search, X } from "lucide-react";
+import { ArrowLeft, Menu, Plus, RotateCcw, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { Findings, History, Settings, cleanFilters } from "./screens";
@@ -40,13 +40,13 @@ function SearchReviews({ items }: { items: Review[] }) {
     [item.name, item.branch, repository].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   const matches = items.filter(review => review.status === "Completed").flatMap(review => review.findings.filter(item =>
-    [item.title, item.file, item.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+    [item.title, item.file, item.category, item.source, review.branch].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   ).map(item => ({ item, review })));
   return (
     <>
       <input type="search" placeholder="Search reviews and findings" aria-label="Search reviews and findings"
         value={query} onChange={event => setQuery(event.target.value)} />
-      {results.map(item => <a key={item.id} href={reviewHref(item)}>{item.name}</a>)}
+      {results.map(item => <a key={item.id} href={reviewHref(item)}>{item.name}<code>{item.branch}</code></a>)}
       {matches.length > 0 && <h2>Findings</h2>}
       {matches.map(({ item, review }) => <a key={review.id + item.id}
         href={`/preview?view=findings&review=${review.id}&finding=${item.id}`}>{item.title}<code>{review.branch}</code></a>)}
@@ -120,7 +120,12 @@ export function Workspace() {
         event.preventDefault();
         if (dialog.current?.open) dialog.current.close();
         else setOverlay("Search");
-      } else if (event.key === "Escape" && !dialog.current?.open) {
+      } else if (event.key === "Escape") {
+        if (dialog.current?.open) {
+          event.preventDefault();
+          dialog.current.close();
+          return;
+        }
         main.current?.querySelector<HTMLAnchorElement>("[data-back]")?.click();
       }
     }
@@ -192,7 +197,7 @@ export function Workspace() {
           <Link prefetch={false} href="/" aria-label="Back to homepage"><ArrowLeft size={14} /><span>Home</span></Link>
           <span>Sample data</span>
           <button onClick={reset} aria-label="Reset demo"><RotateCcw size={13} /><span>Reset demo</span></button>
-          <Link prefetch={false} href="/#waitlist">Early Access <ArrowUpRight size={14} /></Link>
+          <Link prefetch={false} href="/#waitlist">Get early access</Link>
         </div>
       </div>
 
@@ -204,13 +209,13 @@ export function Workspace() {
             toggle={() => setSuppressed(ids => ids.includes(finding.id)
               ? ids.filter(id => id !== finding.id) : [...ids, finding.id])} />
         ) : review && live ? (
-          <LiveRun run={review} history={section === "history"} stop={() => update(review, { status: "Stopped", findings: [], summary: "You stopped this scan before it finished." })} />
+          <LiveRun suppressed={suppressed} run={review} history={section === "history"} stop={() => update(review, { status: "Stopped", findings: [], summary: "You stopped this scan before it finished." })} />
         ) : review ? (
           <ReviewDetail key={review.id} review={review} suppressed={suppressed} actions={actions} history={section === "history"} />
         ) : section === "findings" ? (
           <Findings items={available} suppressed={suppressed} filters={filters} change={setFilters} />
         ) : section === "history" ? (
-          <History items={items} archived={archived} setArchived={setArchived} restore={item => update(item, { archived: false })} />
+          <History suppressed={suppressed} items={items} archived={archived} setArchived={setArchived} restore={item => update(item, { archived: false })} />
         ) : section === "settings" ? (
           <Settings value={settings} change={setSettings} />
         ) : (
@@ -234,7 +239,7 @@ export function Workspace() {
                 <div className="row-actions">
                   <a href={reviewHref(overlay)}>Open review</a>
                   <button onClick={() => setEditing(true)}>Rename review</button>
-                  {overlay.status !== "Running" && <button onClick={() => start({
+                  {overlay.manual && overlay.status !== "Running" && <button onClick={() => start({
                     branch: overlay.branch, paths: overlay.paths ?? [], timezone: settings.timezone,
                   }, overlay)}>Run again</button>}
                   <button onClick={() => {

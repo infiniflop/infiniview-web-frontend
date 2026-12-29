@@ -193,10 +193,10 @@ export function Context() {
         <div className="sandbox">
           <h2>
             A sandbox for <br />
-            eve<span style={{ letterSpacing: "-.014em" }}>r</span>y pull request
+            your pull request
           </h2>
           <p>
-            Infiniview starts your branch in a temporary sandbox. When code review flags an issue, security and load tests can check it on the running app.
+            With runtime checks enabled, Infiniview starts your branch in a temporary sandbox. When code review flags an issue, security and load tests can check it on the running app.
           </p>
         </div>
         <div
@@ -341,6 +341,10 @@ const questions = [
   [
     "How are secrets handled during a run?",
     "Use limited staging credentials. Infiniview encrypts variables you save for a repository. The app can use them during scans, but Settings shows only their names. They stay until you remove them or delete your account.",
+  ],
+  [
+    "Can I review an API or a library?",
+    "Web apps, APIs and backend services can run in a sandbox. Libraries get static code and security review only.",
   ],
   [
     "What happens if my app can’t start?",

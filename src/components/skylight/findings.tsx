@@ -21,10 +21,9 @@ import { revealKeyboardTarget, useCompact } from "./interaction";
 const findings = [
   {
     type: "Security",
-    intro: "After you patch it, repeat the request. The guest should be blocked, and the author should still see the draft.",
+    intro: "This finding includes the guest’s request, the response and the line that exposed the draft.",
     Icon: ShieldCheck,
     title: "Guests can open private drafts",
-    commit: "7bc291e",
     method: "GET",
     path: "/api/drafts/drf_94a2",
     session: "Unauthenticated (Guest)",
@@ -33,15 +32,14 @@ const findings = [
     file: "src/routes/drafts.ts:48",
     actual: '{"draft":{"id":"drf_94a2","title":"Q4 pricing...","visibility":"private"}}',
     correct: '{"error":"Forbidden"}',
-    action: "Guest blocked (403)",
-    outcome: "Author still receives 200 OK",
+    action: "Guest received 200 OK",
+    outcome: "The response includes the private draft",
   },
   {
-    type: "Runtime logic",
+    type: "Code review",
     intro: "Infiniview applies SAVE10 to a cart with $25 in store credit. The discount should leave that credit intact.",
     Icon: Split,
     title: "Applying a coupon clears store credit",
-    commit: "",
     method: "POST",
     path: "/api/cart/coupon",
     session: "Cart with $25 credit",
@@ -55,11 +53,10 @@ const findings = [
     outcome: "Store credit drops to $0",
   },
   {
-    type: "Profile settings",
+    type: "Interaction testing",
     intro: "Infiniview saves a new profile cover and reloads the page. The selected image should still be there.",
     Icon: CircleCheck,
     title: "A saved cover resets on reload",
-    commit: "24aec61",
     method: "GET",
     path: "/api/profile/cover",
     session: "Saved coast.jpg",
@@ -69,7 +66,7 @@ const findings = [
     actual: '{"cover":"default.jpg"}',
     correct: '{"cover":"coast.jpg"}',
     action: "Save coast.jpg and reload",
-    outcome: "The chosen cover persists",
+    outcome: "The default cover returns",
   },
 ];
 
@@ -100,7 +97,7 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
   const [feedback, setFeedback] = useState("");
   const timeout = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timeout.current), []);
-  const { method, path, body, commit } = item;
+  const { method, path, body } = item;
   async function copy() {
     const request = [
       method + " " + path + " HTTP/1.1",
@@ -155,30 +152,15 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
           {item.file}
         </code>
       </div>
-      <div className="response" data-patched={!!commit}>
+      <div className="response">
         <div className="trace-title">
           <Split size={18} />
           Response diff
-          <span data-failed={!commit}>
-            {commit ? (
-              <>
-                <span className="verification">
-                  <CircleCheck size={17} />
-                  Fix verified
-                </span>
-                <code>{commit}</code>
-              </>
-            ) : (
-              <>
-                <CircleAlert size={17} />
-                Reproduced
-              </>
-            )}
-          </span>
+          <span data-failed="true"><CircleAlert size={17} />Reproduced</span>
         </div>
         {[
-          { json: item.actual, good: false, label: commit ? "Before patch" : "Actual" },
-          { json: item.correct, good: true, label: commit ? "After patch" : "Expected" },
+          { json: item.actual, good: false, label: "Actual" },
+          { json: item.correct, good: true, label: "Expected" },
         ].map(({ json, good, label }) => {
           const Sign = good ? Plus : Minus;
           return (
@@ -198,7 +180,7 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
           );
         })}
         <div className="assertion">
-          {commit ? <Check size={17} /> : <CircleAlert size={17} />}
+          <CircleAlert size={17} />
           <span>
             <span>{item.action}</span>
             <span>{item.outcome}</span>
@@ -218,7 +200,7 @@ export function Findings() {
     <section className="bound" id="findings" tabIndex={-1}>
       <div className="flex items-end justify-between">
         <h2>
-          Run it again <br />after the fix
+          Check the evidence <br />yourself
         </h2>
         <p className="finding-intro">
           {findings.map(({ intro }, i) => (
@@ -274,17 +256,8 @@ export function Findings() {
               </span>
               <strong>{item.title}</strong>
               <span>
-                {item.commit ? (
-                  <>
-                    <CircleCheck size={16} />
-                    Fix verified
-                  </>
-                ) : (
-                  <>
-                    <CircleAlert size={16} />
-                    Reproduced
-                  </>
-                )}
+                <CircleAlert size={16} />
+                Reproduced
               </span>
             </button>
           );

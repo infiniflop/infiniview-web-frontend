@@ -29,6 +29,10 @@ const questions = [
     "Yes. Web apps, APIs and backend services can run in a sandbox. Libraries get static review only.",
   ],
   [
+    "Can I export the cryptography inventory?",
+    "Paid plans include the detailed inventory and CycloneDX export. The post-quantum readiness score is free.",
+  ],
+  [
     "Does a clean review mean the app is secure?",
     "No. A review covers the checks that ran and the paths they reached. Look for skipped checks and missing configuration before you merge.",
   ],

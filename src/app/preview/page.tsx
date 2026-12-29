@@ -19,8 +19,8 @@ const mono = localFont({
 const sample = pageMetadata(
   "/preview",
   "Infiniview demo · Try a simulated pull request review",
-  "Start a simulated scan, inspect findings, review evidence and download a CycloneDX inventory. Try the demo without signing in or connecting GitHub.",
-  "Infiniview demo showing calendar reviews, scan status and findings.",
+  "Run a simulated scan, inspect a calendar bug and compare security and stress test evidence. Try Infiniview without signing in or connecting GitHub.",
+  "Infiniview demo showing calendar reviews and their findings by severity.",
 );
 
 type PreviewProps = {

@@ -55,6 +55,7 @@ for (const engine of [chromium, webkit]) {
       page.setDefaultTimeout(5000);
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
+      page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
       await page.addInitScript(() => {
         Object.defineProperty(navigator, "clipboard", {
           value: { async writeText(value) { window.copied = value; } },
@@ -83,6 +84,17 @@ for (const engine of [chromium, webkit]) {
         await link(name).press("Enter");
       }
       await check(".review-list");
+      for (const colorScheme of ["dark", "light"]) {
+        await page.emulateMedia({ colorScheme });
+        assert.equal(await page.locator(".iv-demo").evaluate(el => getComputedStyle(el).colorScheme), colorScheme);
+      }
+      await button(/Open actions for Let people drag/).click();
+      assert.equal(await button("Run again").count(), 0);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Control+k");
+      await page.getByLabel("Search reviews and findings").fill("move");
+      await page.keyboard.press("Escape");
+      await page.locator("dialog").waitFor({state: "hidden"});
       await button("New review").press("Enter");
       await page.getByLabel("Search repositories").fill("calendar");
       await button(/examples\/calendar/).press("Enter");
@@ -104,19 +116,24 @@ for (const engine of [chromium, webkit]) {
       const results = page.locator(".live-columns a:visible");
       assert.equal(await results.count(), 0);
       await results.first().waitFor();
-      assert.ok(await results.count() < 5);
+      assert.ok(await results.count() < 4);
       assert.deepEqual(await geometry(), initial);
       await page.getByText("Scan complete", { exact: true }).waitFor({ timeout: 10000 });
       assert.equal(await page.locator(".live-columns p:visible").count(), 8);
-      assert.equal(await results.count(), 5);
+      assert.equal(await results.count(), 4);
+      assert.equal(await page.locator(".live-columns").getByText("Unverified", { exact: true }).count(), 0);
       assert.deepEqual(await geometry(), initial);
       await check(".live");
       await link("Open review").press("Enter");
       await check(".kinds");
+      assert.ok(await page.locator(".kinds").evaluate(el => el.scrollWidth === el.clientWidth));
+      assert.equal(await page.locator(".summary strong").innerText(), "4");
       assert.equal(await page.locator(".kinds button").evaluateAll(nodes => new Set(nodes.map(el => el.offsetTop)).size), 1);
-      assert.match(await page.locator(".summary").innerText(), /Asia\/Tokyo/);
+      assert.match(await page.locator(".summary").innerText(), /Viewers can move/);
       await navigate("Findings");
       await check(".inventory-filters");
+      assert.equal(await page.locator("a.finding-row").count(), 14);
+      assert.equal(await page.locator("a.finding-row .severity").first().innerText(), "Critical");
       await page.getByRole("combobox", { name: "Severity" }).selectOption("High");
       await page.getByRole("combobox", { name: "Category" }).selectOption("Security");
       await page.getByPlaceholder("Title, file or branch").fill("demo-calendar");
@@ -125,7 +142,7 @@ for (const engine of [chromium, webkit]) {
       await rows.press("Enter");
       await check(".evidence-grid");
       const evidence = await download(page, "Download evidence bundle");
-      assert.equal(evidence.id, "notes");
+      assert.equal(evidence.id, "organizer");
       await button("Copy fix prompt").click();
       await button("Copied").waitFor();
       assert.ok((await page.evaluate(() => window.copied)).includes(evidence.fix));
@@ -134,7 +151,7 @@ for (const engine of [chromium, webkit]) {
       await page.getByText("No findings match these filters.").waitFor();
       await navigate("Reviews");
       await check(".stats");
-      assert.equal(await page.locator(".stats strong").last().innerText(), "0");
+      assert.equal(await page.locator(".stats strong").last().innerText(), "4");
       await navigate("Findings");
       await button(/^Suppressed/).click();
       await rows.press("Enter");
@@ -147,7 +164,7 @@ for (const engine of [chromium, webkit]) {
       await link(/Calendar on demo-calendar/).press("Enter");
       await check(".summary");
       await page.keyboard.press("Control+k");
-      await page.getByLabel("Search reviews and findings").fill("post-quantum");
+      await page.getByLabel("Search reviews and findings").fill("Sign calendar invitations");
       await page.locator("dialog a").press("Enter");
       await page.locator(".crypto summary").click();
       await check(".crypto pre");
@@ -156,10 +173,15 @@ for (const engine of [chromium, webkit]) {
       await check(".preferences");
       const notify = page.getByRole("switch", { name: "Email on scan completion" });
       await notify.press("Space");
+      await button("Add variable").click();
+      await page.getByLabel("Variable name").fill("CALENDAR_LOCALE");
+      await page.getByLabel("Placeholder value").fill("en");
+      await button("Save variable").click();
+      await page.getByText("CALENDAR_LOCALE", {exact:true}).waitFor();
       assert.equal(await page.getByLabel("CALENDAR_TZ").inputValue(), "Asia/Tokyo");
       await navigate("Reviews");
       await check(".stats");
-      assert.equal(await page.locator(".stats strong").last().innerText(), "1");
+      assert.equal(await page.locator(".stats strong").last().innerText(), "6");
       await button("Open actions for Calendar on demo-calendar").click();
       await button("Run again").click();
       await button("Stop scan").click();
@@ -176,8 +198,24 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.locator(".review-row").count(), 6);
       await navigate("Settings");
       assert.ok(!(await notify.isChecked()));
+      assert.equal(await page.getByText("CALENDAR_LOCALE", {exact:true}).count(), 0);
+      await page.getByText("180 days", {exact:true}).waitFor();
       assert.equal(await page.getByLabel("CALENDAR_TZ").inputValue(), "UTC");
       await check(".preferences");
+      await button("New review").click();
+      await button(/examples\/calendar/).click();
+      await button("Start scan").click();
+      await page.getByText("Scan complete", { exact: true }).waitFor({ timeout: 12000 });
+      assert.equal(await results.count(), 4);
+      await link("Back to reviews").click();
+      await check(".review-list");
+      assert.equal(await page.locator(".review-row").count(), 7);
+      assert.equal(await page.locator(".review-row b").first().innerText(), "Calendar on main");
+      await navigate("History");
+      await check(".history-row");
+      assert.equal(await page.locator(".history-row").count(), 7);
+      assert.match(await page.locator(".history-row").first().innerText(), /4 findings/);
+
     });
   }
 }
