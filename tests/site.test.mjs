@@ -343,6 +343,34 @@ test("waitlist rejects JSON sequences instead of parsing them as a JSON document
   assert.equal(other.status, 415);
 });
 
+for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
+  test(`Back and Forward restore the landing page and sample review from ${anchor}`, async (t) => {
+    const page = await open(t, { viewport: { width, height: 844 } });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const sample = page.locator('.actions a[href="/preview"]');
+    if (width === 390) {
+      await page.getByRole("button", { name: "Navigation" }).click();
+      await page.getByRole("link", { name: "How it works" }).click();
+      await sample.click();
+    } else {
+      await page.locator(".actions .primary").press("Enter");
+      await sample.press("Enter");
+    }
+    const review = page.getByRole("heading", { name: "Add refunds to the billing page" });
+    await review.waitFor();
+    assert.equal(page.url(), baseURL + "/preview");
+
+    await page.goBack();
+    assert.equal(page.url(), baseURL + "/" + anchor);
+    await page.getByRole("heading", { name: "See the bug happen." }).waitFor();
+    assert.equal(await review.isVisible(), false);
+
+    await page.goForward();
+    assert.equal(page.url(), baseURL + "/preview");
+    await review.waitFor();
+  });
+}
+
 test("keyboard users can continue through preview views after activating a link", async (t) => {
   const page = await open(t);
   await page.goto("/preview?finding=duplicate-refunds&view=evidence", { waitUntil: "networkidle" });

@@ -17,6 +17,7 @@ function inView(element: Element) {
 // link destination. Keep the browser's scroll and resume Tab at the source.
 export function useFragmentFocus() {
   useEffect(() => {
+    const landingState = history.state;
     const sources = new Map<string, { hash: string; trigger: HTMLElement }>();
     function remember(event: MouseEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -27,6 +28,9 @@ export function useFragmentFocus() {
       sources.set(location.hash, { hash: link.hash, trigger: menu?.offsetWidth ? menu : link });
     }
     function restore(event: HashChangeEvent) {
+      // Native fragment entries have no state, so the App Router skips them
+      // when returning from the sample. Preserve the route without adding a step.
+      if (history.state === null) history.replaceState(landingState, "");
       const source = sources.get(location.hash);
       if (source && source.hash === new URL(event.oldURL).hash) {
         // Exiting the replay dialog replaces its link with the inline one.
