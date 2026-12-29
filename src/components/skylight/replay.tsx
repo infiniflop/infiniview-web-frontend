@@ -388,7 +388,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
               {failed ? <CircleAlert size={16} /> : <CalendarDays size={16} />}
               {failed ? "Bug reproduced" : "Running check"}
             </strong>
-            <h2>{failed ? "Meeting appears twice" : "Reschedule a meeting"}</h2>
+            <h3>{failed ? "Meeting appears twice" : "Reschedule a meeting"}</h3>
             <a href="#findings">
               {sample ? "View finding" : "Sample findings"} <ArrowUpRight size={14} />
             </a>

@@ -7,7 +7,7 @@ export function Plans() {
     <div className="plans">
       <article>
         <small><Sun size={20} /> At launch</small>
-        <h2>Free</h2>
+        <h3>Free</h3>
         <p>
           Keep reviewing on the free plan when pricing launches. We’ll publish usage limits before the
           change.
@@ -15,7 +15,7 @@ export function Plans() {
       </article>
       <article>
         <small><Sunrise size={20} /> By invitation</small>
-        <h2>Early Access</h2>
+        <h3>Early Access</h3>
         <p>Try Infiniview at no cost. Early Access becomes Free when pricing launches.</p>
         <a href="#waitlist">
           Join the waitlist <ArrowDown size={15} />

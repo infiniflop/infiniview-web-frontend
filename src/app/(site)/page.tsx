@@ -15,7 +15,7 @@ export const metadata = pageMetadata(
   "/",
   "Infiniview | Pull request reviews and sandbox testing",
   description,
-  "Infiniview: See the bug happen. Blue and green waves frame a sunlit sky.",
+  "See the bug happen. Infiniview’s sample run shows Design sync on both Tuesday and Wednesday.",
 );
 
 export default function Home() {

@@ -34,8 +34,12 @@ test("404s have a distinct title and do not advertise the homepage URL or cards"
   assert.equal(response.status, 404);
   const html = await response.text();
   assert.match(html.match(/<title>([^<]*)<\/title>/)?.[1], /^Page not found\b/i);
-  assert.equal(html.match(/<link rel="canonical"|<meta property="og:url"/)?.[0], undefined);
-  assert.equal(html.match(/<meta (?:property="og|name="twitter):image"/)?.[0], undefined);
+  assert.doesNotMatch(html, /<link rel="canonical"/);
+  assert.match(html, /<meta name="robots" content="noindex/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/infiniview\.dev\/404"/);
+  for (const network of ["og", "twitter"]) {
+    assert.ok(html.includes(`"${network}:image" content="https://infiniview.dev/share/404.jpg?v=`));
+  }
 });
 
 test("a missing pricing page fails social card generation before any writes", async (t) => {

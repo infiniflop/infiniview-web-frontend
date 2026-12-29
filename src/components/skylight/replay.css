@@ -300,12 +300,12 @@
       .scrub div { animation: rewind-head 340ms ease-in-out forwards; }
     }
     .inspector[data-failed="true"] :is(strong, p),
-    .inspector[data-failed="true"] > h2,
+    .inspector[data-failed="true"] > h3,
     .duplicate {
       animation: reveal-result 360ms var(--spring);
     }
   }
-  .inspector > h2 {
+  .inspector > h3 {
     display: flex;
     margin: 0;
     color: var(--ink);
@@ -838,7 +838,7 @@
       letter-spacing: -0.014em;
     }
     .inspector > strong,
-    .inspector > h2,
+    .inspector > h3,
     .inspector p,
     .filters {
       padding-inline: 16px;
@@ -852,7 +852,7 @@
       width: 15px;
       height: 15px;
     }
-    .inspector > h2 {
+    .inspector > h3 {
       font-size: 24px;
       line-height: 30px;
       margin: 2px 0;

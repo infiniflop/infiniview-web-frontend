@@ -28,7 +28,7 @@ const sample = pageMetadata(
   "/preview",
   "Sample pull request review: Calendar bug | Infiniview",
   "Watch a sample browser test reproduce a duplicate meeting after a calendar change. Explore the evidence, user impact and suggested fix without signing in.",
-  "Infiniview sample review showing Design sync in the test calendar.",
+  "Sample review at 00:08. The calendar shows Design sync twice and Infiniview flags the duplicate meeting.",
 );
 
 export async function generateMetadata({ searchParams }: PreviewProps) {

@@ -12,18 +12,22 @@ try {
     reducedMotion: "reduce",
     bypassCSP: true,
   });
-  await page.route("**/*", (route) => route.request().resourceType() === "script" ? route.abort() : route.continue());
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
   const cards = new Map<string, Buffer>();
   for (const [route, name, headline] of [
-    ["/", "home", "See the bug\nhappen."],
+    ["/", "home", "See the bug happen."],
     ["/pricing", "pricing", "Start with\nearly access."],
     ["/preview", "preview", "Sample review"],
+    ["/404", "404", "Page not\nfound."],
   ]) {
     const response = await page.goto(new URL(route, url).href);
-    if (!response?.ok()) {
+    if (response?.status() !== (name === "404" ? 404 : 200)) {
       throw new Error(`Cannot render ${route} (HTTP ${response?.status() ?? "no response"})`);
     }
-    await page.evaluate(({ name, headline }) => {
+    // Reduced motion pauses the real sample at the first failed check (00:08).
+    const replay = name === "home" || name === "preview";
+    if (replay) await page.locator('.inspector[data-failed="true"]').waitFor();
+    await page.evaluate(({ name, headline, replay }) => {
       const brand = document.querySelector(".brand");
       const title = document.querySelector("h1");
       if (!brand?.querySelector("svg") || !title) throw new Error("Missing wordmark or heading");
@@ -34,10 +38,24 @@ try {
       art.append(...Array.from({ length: 3 }, () => document.createElement("span")));
       title.innerText = headline;
       sky.append(art, brand, title);
-      if (name === "preview") sky.append(document.querySelector(".calendar")!);
+      if (replay) {
+        const viewer = document.querySelector(".viewer")!.cloneNode(true) as HTMLElement;
+        const screen = viewer.querySelector(".screen")!;
+        const result = viewer.querySelector(".inspector > :is(h2,h3)")!;
+        const sample = viewer.querySelector(".run-title > span:last-child > span:last-child")!;
+        const status = viewer.querySelector(".inspector strong")!;
+        const calendar = viewer.querySelector(".calendar")!;
+        const transport = viewer.querySelector(".transport")!;
+        if (!calendar.querySelector(".duplicate")) throw new Error("Expected a duplicate meeting");
+        const label = document.createElement("div");
+        label.className = "sample-label";
+        label.append(sample, status);
+        screen.replaceChildren(label, result, calendar, transport);
+        sky.append(viewer);
+      }
       document.body.classList.add("skylight");
       document.body.replaceChildren(sky);
-    }, { name, headline });
+    }, { name, headline, replay });
     await page.addStyleTag({ content: `
       body.skylight { margin:0 }
       .sunrise.pricing .art { transform:scaleX(-1); top:82px }
@@ -51,12 +69,32 @@ try {
       .skylight .sunrise h1 { position:relative; margin:48px 0 0; padding:0;
         font:600 100px/.99 var(--font-geist-sans); letter-spacing:-.065em }
       .sunrise.pricing h1 { font-size:94px }
-      .sunrise.preview h1 { font-size:82px; margin-top:30px }
-      .sunrise.preview .brand { margin-top:65px }
-      .sunrise .calendar { position:relative; margin:56px auto 0; width:740px; text-align:left;
-        border-radius:18px; overflow:hidden; box-shadow:0 12px 50px #163d4e29; background:white;
-        transform:scale(1.18); transform-origin:top }
-      .calendar .address { display:none }
+      .sunrise:is(.home,.preview) .brand { margin-top:31px; font-size:43px }
+      .sunrise:is(.home,.preview) h1 { font-size:62px; margin:16px 0 24px }
+      .sunrise.preview h1 { font-size:72px; margin-bottom:14px }
+      .sunrise.preview .art { transform:scaleX(-1) }
+      .sunrise .viewer { position:relative; width:748px; margin:auto }
+      .sunrise .screen { display:flex; flex-direction:column; align-items:stretch }
+      .sample-label, .sample-label strong { display:flex; align-items:center; justify-content:center; gap:10px }
+      .sample-label { gap:26px; margin-top:18px; font-size:27px; font-weight:520; letter-spacing:-.025em }
+      .sample-label strong { color:var(--bad); font-weight:560 }
+      .sample-label svg { width:28px; height:28px }
+      .screen > :is(h2,h3) { display:block; text-align:center; font:600 51px/1.1 var(--font-geist-sans); color:var(--ink);
+        letter-spacing:-.05em; margin:6px 0 20px }
+      .sunrise .calendar { flex:none; width:100%; text-align:left; border-top:1px solid var(--rule) }
+      .calendar :is(.address,.week), .calendar :is(.lanes,.days) > :not(:nth-child(3),:nth-child(4)) { display:none }
+      .calendar :is(.days,.lanes) { grid-template-columns:1fr 1fr; padding-inline:96px }
+      .calendar .days { font-size:21px; height:42px }
+      .calendar .lanes { height:156px }
+      .calendar .lanes > div { background:white; border:0 }
+      .calendar .sync { top:52px; height:96px; border-radius:10px; font-size:21px; line-height:1.15;
+        gap:6px; padding-left:20px; border-left-width:6px }
+      .calendar .sync b { font-size:27px; line-height:1.1; letter-spacing:-.035em }
+      .calendar .duplicate { top:22px; height:22px }
+      .calendar .duplicate span { font-size:20px; top:-10px }
+      .sunrise .transport { height:60px; padding:0 85px }
+      .sunrise .transport > div:last-child { display:none }
+      .sunrise .transport code { font-size:19px }
     ` });
     await page.evaluate(() => document.fonts.ready);
     cards.set(name, await page.screenshot({ type: "jpeg", quality: 93 }));

@@ -26,6 +26,7 @@ export const description =
   "Infiniview runs supported apps in an isolated sandbox per pull request. Security, code review and stress-test agents share live context before you merge.";
 
 const cards = {
+  "/404": asset("share/404.jpg"),
   "/": asset("share/home.jpg"),
   "/preview": asset("share/preview.jpg"),
   "/pricing": asset("share/pricing.jpg"),
@@ -37,8 +38,8 @@ export function pageMetadata(path: keyof typeof cards, title: string, summary: s
   const text = { title, description: summary };
   return {
     ...text,
-    alternates: { canonical: url },
-    robots: { index: process.env.VERCEL_ENV !== "preview", follow: true },
+    alternates: path === "/404" ? null : { canonical: url },
+    robots: { index: path !== "/404" && process.env.VERCEL_ENV !== "preview", follow: true },
     openGraph: {
       ...text, type: "website", siteName: "Infiniview", locale: "en_US", url,
       images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt }],
