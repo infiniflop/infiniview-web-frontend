@@ -827,7 +827,8 @@ for (const width of [1440, 390]) {
         assert.ok(question.y + question.height <= answer.y, "the focus ring crosses the answer");
       }
     }
-    const field = page.getByLabel("Work email");
+    const field = page.getByLabel("Email", { exact: true });
+    assert.equal(await field.getAttribute("placeholder"), "Email");
     await field.fill("invalid");
     await field.press("Enter");
     await page.getByText("Enter a valid email address.").waitFor();

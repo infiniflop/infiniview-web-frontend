@@ -117,7 +117,7 @@ export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean 
     >
       <div className="waitlist">
         <label htmlFor={`${id}-email`} className="sr-only">
-          Work email
+          Email
         </label>
         {skylight && <Mail size={19} />}
         <input
@@ -129,7 +129,7 @@ export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean 
           autoComplete="email"
           inputMode="email"
           required
-          placeholder={skylight ? "Work email" : "you@company.com"}
+          placeholder="Email"
           aria-invalid={status === "invalid"}
           readOnly={status === "loading"}
           aria-describedby={hasError ? `${id}-msg` : undefined}
