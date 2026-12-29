@@ -2,29 +2,14 @@ import { buildInventory } from "@/lib/site/inventory";
 import Link from "next/link";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { WaitlistForm } from "@/components/site/waitlist-form";
-import { Mark, Arrow } from "@/components/skylight/brand";
+import { Arrow } from "@/components/skylight/brand";
 import { Motion, Menu, FAQ, Context } from "@/components/skylight/context";
 import { Waves } from "@/components/skylight/waves";
 import { Replay } from "@/components/skylight/replay";
 import { Findings } from "@/components/skylight/findings";
 import { Inventory } from "@/components/skylight/inventory";
+import { Brand, Footer, SiteLinks, docs } from "@/components/skylight/site-links";
 import "./skylight.css";
-
-const docs = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.infiniview.dev/";
-
-function Brand() {
-  return (
-    <a className="brand wordmark" href="#main">
-      <Mark />
-      Infiniview
-    </a>
-  );
-}
-const docsLink = (
-  <a href={docs}>
-    Docs <ArrowUpRight size={16} />
-  </a>
-);
 
 export default function Home() {
   return (
@@ -33,7 +18,7 @@ export default function Home() {
         <section className="sunrise relative text-center">
           <Waves />
           <header className="wide relative flex items-center justify-between">
-            <Brand />
+            <Brand home />
             <Menu
               access={
                 <a className="access" href="#waitlist">
@@ -41,10 +26,7 @@ export default function Home() {
                 </a>
               }
             >
-              <a href="#how-it-works">How it works</a>
-              <a href="#post-quantum">Post-quantum</a>
-              <Link href="/pricing">Pricing</Link>
-              {docsLink}
+              <SiteLinks home />
             </Menu>
           </header>
           <h1 className="relative">See the bug happen.</h1>
@@ -93,19 +75,7 @@ export default function Home() {
           <h2 className="relative">See your own code run.</h2>
           <p className="relative">Join the early access list for Infiniview.</p>
           <WaitlistForm id="join" skylight />
-          <footer className="wide flex justify-between items-center">
-            <div className="flex items-center gap-[13px]">
-              <Brand /> by Infiniflop Labs
-            </div>
-            <nav aria-label="Footer">
-              <Link href="/preview">Sample review</Link>
-              <Link href="/pricing">Pricing</Link>
-              {docsLink}
-              <a href="mailto:hello@infiniflop.com">
-                Contact <ArrowUpRight size={16} />
-              </a>
-            </nav>
-          </footer>
+          <Footer home />
         </section>
       </Motion>
     </main>

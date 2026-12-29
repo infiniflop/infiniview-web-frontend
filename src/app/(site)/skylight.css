@@ -317,10 +317,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   #how-it-works {
     padding: 54px 0 62px;
-    background: radial-gradient(ellipse 45% 52% at 70% 51% in oklab, #dff8ec, #edf8f4 52%, #fcfdfb);
+    background: radial-gradient(ellipse 45% 49% at 70% 51% in oklab, #dff8ec, #edf8f4 52%, #fcfdfb);
   }
   .sandbox {
     padding-top: 32px;
+  }
+  @media (min-width: 1149px) {
+    #how-it-works .bound { max-width: 1112px; }
   }
   .sandbox h2 {
     font-size: clamp(36px, 4vw, 48px);
@@ -361,7 +364,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     color: var(--copy);
   }
   .branch,
-  .agents button {
+  .agent-flow button {
     padding-inline: 22px;
     border-bottom: 1px solid var(--rule);
   }
@@ -422,8 +425,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     height: 25%;
     transition: transform 680ms cubic-bezier(.45, 0, .28, 1);
   }
-  .agent-track i::before,
-  .agent-track i::after {
+  .agent-track i::before {
     content: "";
     position: absolute;
     left: -3px;
@@ -435,10 +437,45 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     box-shadow: 0 0 0 4px #b1f6d9;
     transition: transform 400ms var(--spring);
   }
-  .agent-track[data-split="true"] i::after {
-    transform: translateY(-12px);
-    background: #d7603f;
-    box-shadow: 0 0 0 3px #ffded2;
+  .branch { position: relative; }
+  .rerun {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-right: -10px;
+  }
+  .rerun svg { transition: transform 340ms var(--spring); }
+  .rerun:is(:hover, :focus-visible) svg { transform: rotate(-50deg); }
+  .rerun:active svg { transform: scale(.85); }
+  .rerun span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .rerun span:last-child { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .rerun span:not(:last-child) { display: none; }
+    .rerun span:last-child { display: inline; }
+  }
+  .agent-output { display: grid; text-align: left; }
+  .agent-output > span { grid-area: 1 / 1; }
+  [data-reached="false"] .agent-title > span,
+  [data-reached="false"] .agent-output > span:last-child,
+  [data-reached="true"] .agent-output > span:first-child {
+    visibility: hidden;
+  }
+  [data-reached="false"] .agent-output { color: var(--quiet); }
+  .agents[data-entered="true"] [data-reached="true"] :is(.agent-output > span:last-child, .agent-title > span) {
+    animation: receive 350ms 460ms var(--settle) backwards;
+  }
+  @media (scripting: none) {
+    [data-reached="false"] .agent-output > span:first-child, .rerun { display: none; }
+    [data-reached="false"] .agent-output > span:last-child,
+    [data-reached="false"] .agent-title > span { visibility: visible; }
   }
   .agents .agent-track i code {
     position: absolute;
@@ -493,7 +530,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       display: none;
     }
   }
-  .agents button::before {
+  .agent-flow button::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -501,10 +538,10 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     opacity: 0;
     transition: opacity 300ms ease-out;
   }
-  .agents button[aria-pressed="true"]::before {
+  .agent-flow button[aria-pressed="true"]::before {
     opacity: 1;
   }
-  .agents button > span:last-child,
+  .agent-flow button > span:last-child,
   .agent-title > :not(svg) {
     position: relative;
   }
@@ -520,7 +557,52 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   .agents[data-complete="true"] #shared-context {
     background: #fff3ed;
   }
+  .handoff:last-child {
+    position: relative;
+  }
+  /* Continue the rail across the result, then fork the same event into two entries. */
+  .handoff:last-child b {
+    display: grid;
+    color: var(--copy);
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .handoff:last-child b span {
+    font-size: 14px;
+    color: var(--bad);
+  }
+  .handoff:last-child::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    bottom: calc(50% + 9px);
+    height: calc(50% + 2px);
+    width: 1px;
+    background: #cf705a;
+    transform-origin: top;
+  }
+  .handoff:last-child::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #cf705a;
+    transform-origin: left;
+  }
+  .handoff:last-child[aria-hidden="false"]::after {
+    animation: fork 400ms 660ms var(--settle) backwards;
+  }
+  .handoff:last-child > svg { margin-left: 2px; }
+  .agents[data-complete="true"] .handoff:last-child[aria-hidden="false"] {
+    animation: none;
+  }
+  .handoff:last-child[aria-hidden="false"] > :is(b, svg) {
+    animation: receive 360ms 690ms var(--settle) backwards;
+  }
+  .handoff:last-child[aria-hidden="false"] .credits code:first-child {
+    animation: receive 340ms 890ms var(--settle) backwards;
+  }
   .credits {
+    order: 1;
     margin-left: auto;
     display: grid;
     grid-template-columns: auto 40px auto;
@@ -536,15 +618,15 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   .handoff[aria-hidden="false"] .credits svg {
     transform-origin: left;
-    animation: fork 420ms 240ms var(--settle) backwards;
+    animation: fork 420ms 1050ms var(--settle) backwards;
   }
   .handoff[aria-hidden="false"] .credits code[aria-hidden] {
-    animation: receive 400ms 470ms var(--spring) backwards;
+    animation: receive 400ms 1260ms var(--spring) backwards;
   }
   .handoff[aria-hidden="false"] .credits code:last-child {
-    animation-delay: 680ms;
+    animation-delay: 1420ms;
   }
-  .agents button {
+  .agent-flow button {
     position: relative;
     min-width: 0;
     display: flex;
@@ -589,14 +671,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     font-weight: 500;
     letter-spacing: -0.015em;
   }
-  .agents button:last-child .agent-title > span {
+  .agent-flow button:last-child .agent-title > span {
     font-size: 14px;
   }
   .agent-title > span > span {
     margin-left: 2px;
     color: #435955;
   }
-  .agents button:nth-of-type(3) .agent-title > span,
   .handoff :is(b, svg) {
     color: var(--bad);
   }
@@ -619,19 +700,19 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   .agent-title b {
     transition: transform 280ms var(--spring);
   }
-  .agents button:is(:hover, :focus-visible) b {
+  .agent-flow button:is(:hover, :focus-visible) b {
     transform: translateX(3px);
   }
-  .agents button:active b {
+  .agent-flow button:active b {
     transform: scale(.97);
   }
-  .agents button:active .agent-title > svg {
+  .agent-flow button:active .agent-title > svg {
     transform: scale(.92);
     transition-duration: 90ms;
     transition-delay: 0s;
   }
   .agents[data-entered="true"] .handoff[aria-hidden="false"] {
-    animation: receive 440ms 160ms var(--spring) backwards;
+    animation: receive 400ms 510ms var(--spring) backwards;
   }
   .agents[data-entered="true"] button[aria-pressed="true"] .agent-title > svg {
     animation: connect 500ms 220ms var(--settle);
@@ -678,7 +759,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   .shore .art {
     top: -116px;
     background:
-      linear-gradient(transparent 560px, #f3fbf6 560px),
+      linear-gradient(transparent 520px, #f3fbf6 575px),
       radial-gradient(ellipse 78% 50% at 50% 55% in oklab, #ffe0ac, #ffe6bc66 50%, #fff5dc00);
   }
   .shore .art:before {
@@ -698,7 +779,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
           #fcfdfb00
         )
         0 116px/100% 130px no-repeat,
-      linear-gradient(transparent 570px, #f3fbf6 589px);
+      linear-gradient(transparent 540px, #f3fbf6 588px);
   }
   .shore h2 {
     font-size: clamp(42px, 5vw, 56px);
@@ -783,9 +864,11 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     letter-spacing: -0.022em;
   }
   @media (hover: hover) {
-    :is(.primary, .access, .play, .wordmark):hover:not(:active, [aria-disabled="true"]) {
-      opacity: 0.9;
+    :is(.primary, .play):hover:not(:active, [aria-disabled="true"]) {
+      background: #0b5046;
+      box-shadow: inset 0 -2px #072c2680, 0 5px 12px -4px #13392e66;
     }
+    .access:hover { background: #d9f6a4; }
     a:not(.primary, .access, .wordmark):hover,
     :is(.faq button, .finding-toggle):hover {
       color: var(--good);
@@ -828,7 +911,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .branch > span + span {
       display: none;
     }
-    .agents button {
+    .agent-flow button {
       padding-block: 14px;
     }
     .handoff {
@@ -969,7 +1052,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     }
     .sunrise {
       background: radial-gradient(
-        ellipse 109% 36% at 53% 39% in oklab,
+        ellipse 109% 290px at 53% 285px in oklab,
         #ffdeac,
         #fff1d7 41%,
         #fffaf0 68%,
@@ -1049,16 +1132,14 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .sunrise .art span::before {
       inset-inline: -15%;
     }
-    .sunrise .art[data-offscreen] span::before {
-    animation-play-state: paused;
-  }
-  .sunrise .art::after {
+    .sunrise .art::after {
       top: 59%;
+      background: linear-gradient(#fcfdfb00, #fcfdfb 150px);
     }
     #how-it-works {
       padding: 42px 0 58px;
       background: radial-gradient(
-        ellipse 84% 44% at 70% 60% in oklab,
+        ellipse 84% 40% at 70% 60% in oklab,
         #dff8ec,
         #edf8f4 52%,
         #fcfdfb
@@ -1100,6 +1181,12 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       width: 17px;
       height: 17px;
     }
+    .rerun {
+      position: absolute;
+      top: 7px;
+      right: 15px;
+    }
+    .branch > span:first-child { padding-right: 28px; }
     .branch {
       flex-direction: column;
       align-items: stretch;
@@ -1147,7 +1234,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .agents .branch > span + span code {
       font-size: 12px;
     }
-    .agents button {
+    .agent-flow button {
       border: 0;
       border-top: 1px solid var(--rule);
       padding: 12px 12px 12px 48px;
@@ -1158,18 +1245,19 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .agent-track {
       left: 24px;
     }
+    .handoff:last-child {
+      flex-wrap: nowrap;
+    }
+    .handoff:last-child b {
+      flex: 0 1 140px;
+    }
+    .handoff:last-child > svg { margin-left: 2px; }
     .credits {
-      margin: 0 auto 0 21px;
-      grid-template-columns: auto 32px auto auto;
-      gap: 6px;
+      grid-template-columns: auto 28px auto;
+      gap: 0 3px;
     }
-    .credits svg {
-      width: 32px;
-      height: 19px;
-    }
-    .credits > :is(code:first-child, svg) {
-      grid-row: auto;
-    }
+    .credits svg { width: 28px; }
+    .agents .handoff .credits code { font-size: 12px; white-space: nowrap; }
     .agent-title {
       display: contents;
       font-size: 16px;
@@ -1183,10 +1271,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       line-height: 19px;
       margin-left: 0;
     }
-    .agent-title + span {
-      text-wrap: pretty;
-    }
-    .agent-title + span code {
+    .agent-output { text-wrap: pretty; }
+    .agent-output code {
       display: block;
     }
     #shared-context {
@@ -1196,10 +1282,9 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       gap: 3px 6px;
       font-weight: 450;
     }
-    .handoff b {
-      margin-right: 0;
-      flex: 1 0 calc(100% - 21px);
-    }
+    .handoff:last-child b span { font-size: 13px; line-height: 16px; }
+    #shared-context { padding-block: 12px 11px; }
+    .handoff:last-child::before { height: calc(50% + 3px); }
     .questions {
       gap: 19px;
       padding: 27px 0 44px;
@@ -1343,6 +1428,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .branch > span {
       gap: 4px;
     }
+    .credits > code:first-child { display: none; }
+    .credits { grid-template-columns: 28px auto; }
     .branch code {
       font-size: 11px;
     }
@@ -1357,7 +1444,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   }
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-      :is(#post-quantum, .shore) .art {
+      #post-quantum .art {
         animation: coastline linear both;
         animation-timeline: view();
         animation-range: entry 0% cover 70%;
@@ -1470,7 +1557,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       :is(.inspector a, nav a, .samples a):is(:hover, :focus-visible):not(:active) svg {
         transform: translate(2px, -2px);
       }
-      .agents button[aria-pressed="false"]:hover:not(:active) .agent-title > svg {
+      .agent-flow button[aria-pressed="false"]:hover:not(:active) .agent-title > svg {
         transform: translateY(-2px) scale(1.08);
       }
     }

@@ -31,8 +31,8 @@ const findings = [
     authorization: "None",
     expected: "403 Forbidden",
     file: "src/routes/drafts.ts:48",
-    before: '{"draft":{"id":"drf_94a2","title":"Q4 pricing...","visibility":"private"}}',
-    after: '{"error":"Forbidden"}',
+    actual: '{"draft":{"id":"drf_94a2","title":"Q4 pricing...","visibility":"private"}}',
+    correct: '{"error":"Forbidden"}',
     action: "Guest blocked (403)",
     outcome: "Author still receives 200 OK",
   },
@@ -49,13 +49,13 @@ const findings = [
     expected: "$25 credit retained",
     file: "src/cart/coupon.ts:72",
     body: '{"coupon":"SAVE10"}',
-    before: '{"coupon":"SAVE10","credit":25,"total":65}',
-    after: '{"coupon":"SAVE10","credit":0,"total":90}',
+    correct: '{"coupon":"SAVE10","credit":25,"total":65}',
+    actual: '{"coupon":"SAVE10","credit":0,"total":90}',
     action: "Apply SAVE10 to a $100 cart",
     outcome: "Store credit drops to $0",
   },
   {
-    type: "Fix verification",
+    type: "Profile settings",
     intro: "Infiniview saves a new profile cover and reloads the page. The selected image should still be there.",
     Icon: CircleCheck,
     title: "A saved cover resets on reload",
@@ -66,8 +66,8 @@ const findings = [
     authorization: "Profile owner",
     expected: "coast.jpg",
     file: "src/profile/cover.ts:31",
-    before: '{"cover":"default.jpg"}',
-    after: '{"cover":"coast.jpg"}',
+    actual: '{"cover":"default.jpg"}',
+    correct: '{"cover":"coast.jpg"}',
     action: "Save coast.jpg and reload",
     outcome: "The chosen cover persists",
   },
@@ -155,7 +155,7 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
           {item.file}
         </code>
       </div>
-      <div className="response">
+      <div className="response" data-patched={!!commit}>
         <div className="trace-title">
           <Split size={18} />
           Response diff
@@ -176,18 +176,19 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
             )}
           </span>
         </div>
-        {[item.before, item.after].map((json, i) => {
-          const Sign = i ? Plus : Minus;
+        {[
+          { json: item.actual, good: false, label: commit ? "Before patch" : "Actual" },
+          { json: item.correct, good: true, label: commit ? "After patch" : "Expected" },
+        ].map(({ json, good, label }) => {
+          const Sign = good ? Plus : Minus;
           return (
-            <div key={json} className="delta" data-good={i === 1}>
+            <div key={json} className="delta" data-good={good}>
               <div>
                 <Sign size={15} />
                 <code>
-                  HTTP/1.1 {i && item.expected === "403 Forbidden" ? item.expected : "200 OK"}
+                  HTTP/1.1 {good && item.expected === "403 Forbidden" ? item.expected : "200 OK"}
                 </code>
-                <span>
-                  {commit ? (i ? "After patch" : "Before patch") : i ? "Actual" : "Expected"}
-                </span>
+                <span>{label}</span>
               </div>
               <div>
                 <Sign size={15} />

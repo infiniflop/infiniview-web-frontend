@@ -28,11 +28,31 @@
   height: 28px;
   flex: none;
 }
-.faq button[aria-expanded="true"] > span:last-child {
-  transform: rotate(180deg);
+.faq .cross::before,
+.faq .cross::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
 }
-.faq .minus path:last-child {
-  display: none;
+.faq .cross::after {
+  width: 1.5px;
+  height: 14px;
+}
+.faq button[aria-expanded="true"] .cross::after {
+  transform: scaleY(0);
+}
+.faq .answer {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.faq .answer[aria-hidden="true"] {
+  grid-template-rows: 0fr;
+}
+.faq .answer > div {
+  overflow: hidden;
 }
 .faq > div {
   border-bottom: 1px solid var(--rule, var(--line));
@@ -54,8 +74,16 @@
     transition-duration: 80ms;
     transform: translateX(2px) scale(.985);
   }
-  .faq p:not([hidden]) {
-    animation: answer 320ms var(--spring, ease-out);
+  .faq .cross::after { transition: transform 200ms ease-out; }
+  .faq .answer {
+    transition: grid-template-rows 310ms cubic-bezier(.24,.82,.27,1);
+  }
+  .faq .answer p {
+    transition: transform 270ms ease-out, opacity 200ms ease-out;
+  }
+  .faq .answer[aria-hidden="true"] p {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }
 @keyframes answer {

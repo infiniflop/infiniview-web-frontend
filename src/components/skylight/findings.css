@@ -130,22 +130,26 @@
       .request > code:first-of-type {
         animation: receive 330ms var(--settle);
       }
-      .delta::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, transparent, currentColor, transparent);
-        opacity: 0;
-        animation: compare 670ms var(--settle);
-      }
-      .delta[data-good="true"]::before {
-        animation-delay: 210ms;
-      }
       .delta > div {
-        animation: receive 400ms 60ms var(--settle) backwards;
+        animation: receive 360ms var(--settle);
       }
-      .delta[data-good="true"] > div {
-        animation-delay: 265ms;
+      /* Close the exposed response at the patch boundary. A reproduced
+         finding has no patch, so it never gets the verification sweep. */
+      [data-patched="true"] {
+        .delta[data-good="false"]::after {
+          content: "";
+          position: absolute;
+          inset: auto 0 0;
+          height: 2px;
+          background: #29a37c;
+          animation: seal 780ms 110ms var(--settle) both;
+        }
+        .delta[data-good="true"] {
+          animation: resolve-diff 520ms 320ms var(--settle) backwards;
+        }
+        .delta[data-good="true"] > div {
+          animation-delay: 350ms;
+        }
       }
       .assertion > svg, .trace-title > span > svg, .verification svg {
         animation: connect 480ms 480ms var(--spring) backwards;
@@ -400,13 +404,13 @@
     .evidence {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
+      align-self: start;
       border-radius: 16px;
       border-color: #cadbd5;
       letter-spacing: -0.014em;
     }
     .response {
-      grid-template-rows: auto 1fr auto auto;
+      grid-template-rows: auto auto auto auto;
     }
     .request {
       border: 0;
@@ -459,7 +463,7 @@
     }
     .request span svg,
     .trace-title .verification,
-    .delta svg {
+    .delta div + div svg {
       display: none;
     }
     .request .handler {
@@ -540,8 +544,12 @@
     }
   }
 }
-@keyframes compare {
-  from { transform: translateX(-100%); }
-  32% { opacity: .1; }
-  to { transform: translateX(100%); opacity: 0; }
+@keyframes seal {
+  0% { transform: scaleX(0); }
+  64% { transform: scaleX(1); opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes resolve-diff {
+  from { transform: translateY(-22px); opacity: 0; }
+  70% { transform: translateY(2px); }
 }

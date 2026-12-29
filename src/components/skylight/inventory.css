@@ -1,23 +1,19 @@
 @scope (.skylight) {
   #post-quantum {
     padding: 54px 0 62px;
-    background: linear-gradient(in oklab, #fcfdfb, #edf8fa 17%, #d4eff9 48%, #e1f6ed 79%, #fcfdfb);
+    background:
+      radial-gradient(ellipse 56% 29% at 50% 69% in oklab, #f2ffcb, #e5fbe6a6 58%, #defaee00),
+      linear-gradient(in oklab, #fcfdfb, #edf8fa 17%, #d4eff9 48%, #e1f6ed 79%, #fcfdfb);
   }
   #post-quantum .art {
-    inset: -80px -6px auto;
-    height: 949px;
-    background: radial-gradient(
-      ellipse 56% 36% at 50% 59% in oklab,
-      #f2ffcb,
-      #e5fbe6a6 58%,
-      #defaee00
-    );
+    inset: 8% -6px auto;
+    height: 92%;
   }
   #post-quantum .art:before {
-    height: 900px;
+    height: 100%;
     background-image: url(/skylight/ice-left.webp), url(/skylight/ice-right.webp);
     background-position: left top, right top;
-    background-size: 11% 100%;
+    background-size: clamp(220px, 24%, 440px) 100%;
     animation-duration: 10s;
   }
   #post-quantum h2 {
@@ -363,22 +359,11 @@
       margin-bottom: 18px;
     }
     #post-quantum .art {
-      inset: 96px 0 auto;
-      height: 700px;
-      background: radial-gradient(
-        ellipse 72% 46% at 50% 59% in oklab,
-        #f2ffcb,
-        #e5fbe6a6 58%,
-        #defaee00
-      );
+      top: 100px;
+      height: 510px;
     }
-    /* Align the two outer banks of the desktop artwork independently. */
     #post-quantum .art:before {
-      height: 694px;
-      background-position:
-        left -4px top,
-        right -4px top;
-      background-size: 116px 694px;
+      background-size: 180px 100%;
     }
     .inventory {
       width: calc(100% - 40px);

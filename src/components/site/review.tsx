@@ -1,4 +1,4 @@
-import { ReviewTabs } from "./review-tabs";
+import { ReviewPanel, ReviewTabs } from "./review-tabs";
 import Link from "next/link";
 import { ArrowUpRight, CircleCheck, GitPullRequest, FileCode2, Layers } from "lucide-react";
 import { review as r, dollars, type View } from "@/lib/site/review";
@@ -65,7 +65,7 @@ export function Finding({ view = "Evidence" }: { view?: View }) {
             {r.file}:{r.line}
           </code>
           <ReviewTabs view={view} />
-          <div className="panel" key={view}>
+          <ReviewPanel view={view}>
             {view === "Evidence" ? (
               <>
                 <Ledger />
@@ -105,7 +105,7 @@ export function Finding({ view = "Evidence" }: { view?: View }) {
                 </p>
               </>
             )}
-          </div>
+          </ReviewPanel>
         </div>
         <Link className="strip bottom" href="/preview#summary">
           <Layers size={16} />

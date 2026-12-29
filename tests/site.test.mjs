@@ -94,6 +94,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .locator('meta[name=description], meta[property^="og:"], meta[name^="twitter:"]')
       .all())
       copy(await meta.getAttribute("content"));
+    assert.equal(await page.locator("footer").count(), 1);
     if (route.startsWith("/preview")) {
       assert.match(text, /Billing app/);
       assert.match(text, /Review #184/);
@@ -490,12 +491,26 @@ for (const { name, width, height, sliceHeight, offsets } of [
       );
     }
     const output = process.env.SKYLIGHT_SCREENSHOTS;
-    if (!output) return;
-    await mkdir(output, { recursive: true });
+    if (output) await mkdir(output, { recursive: true });
     const full = await page.screenshot({
-      path: join(output, `${name}-${width}-full.png`),
+      path: output ? join(output, `${name}-${width}-full.png`) : undefined,
       fullPage: true,
     });
+    // The mobile wave overlay and desktop glows should disappear into
+    // the page without a horizontal line at either margin.
+    const rgb = await sharp(full).removeAlpha().raw().toBuffer();
+    const bands = width === 390 ? [618] : [3039, 3484, 3518];
+    for (const y of bands) {
+      for (const x of [8, width - 9]) {
+        for (let row = y - 12; row <= y + 12; row++) {
+          for (let channel = 0; channel < 3; channel++) {
+            const pixel = (row * width + x) * 3 + channel;
+            assert.ok(Math.abs(rgb[pixel] - rgb[pixel - width * 3]) <= 3, `seam at ${x},${row}`);
+          }
+        }
+      }
+    }
+    if (!output) return;
 
     for (const [i, top] of offsets.entries()) {
       await sharp(full)
@@ -640,6 +655,14 @@ test("one webhook reaches both credits at the end of the handoff", async (t) => 
   const receipt = page.locator('.agents[data-complete="true"] .credits:visible');
   await receipt.waitFor();
   assert.deepEqual(await receipt.locator("code").allInnerTexts(), ["evt_8f24", "+$50.00", "+$50.00"]);
+  await page.locator(".agent-flow button").nth(1).click();
+  assert.equal(await page.locator(".credits:visible").count(), 0);
+  assert.match(await page.locator(".handoff:visible").innerText(), /Replayed evt_8f24/);
+  const verifier = page.locator(".agent-output").getByText("signing/artifact.go:91");
+  assert.equal(await verifier.isVisible(), false);
+  assert.equal(await page.locator(".inventory").getByText("signing/artifact.go:91").count(), 1);
+  await page.locator(".rerun").click();
+  assert.equal(await page.locator('.agent-flow [aria-pressed="true"] b').innerText(), "Code review");
   await page.locator(".agent-flow button").first().focus();
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(".agent-flow button:focus").getAttribute("aria-pressed"), "true");
@@ -661,6 +684,10 @@ test("agents cycle until hovered or selected and honor reduced motion", async (t
   await page.keyboard.press("Tab");
   await page.waitForTimeout(3000);
   assert.equal(await active.innerText(), "Post-quantum");
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  await page.locator('.agents[data-complete="true"] .credits:visible').waitFor();
+  assert.equal(await active.count(), 0);
+  await page.locator('.agent-flow button:first-of-type[aria-pressed="true"]').waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".agents").scrollIntoViewIfNeeded();
@@ -685,6 +712,8 @@ test("inline answers keep every preceding question fixed, including at the page 
         await row.click();
         assert.deepEqual(await geometry(), before);
         const open = (await row.getAttribute("aria-expanded")) === "true";
+        await row.evaluate((el) => Promise.all(el.nextElementSibling.getAnimations().map((a) => a.finished)));
+        assert.deepEqual(await geometry(), before);
         assert.equal(await row.evaluate((el) => !!el.nextElementSibling.offsetHeight), open);
         if (open) {
           const answer = await row.evaluate((el) => el.nextElementSibling.getBoundingClientRect().top);
@@ -692,6 +721,7 @@ test("inline answers keep every preceding question fixed, including at the page 
           assert.equal(answer, box.y + box.height);
         }
         await row.dblclick();
+        await row.evaluate((el) => Promise.all(el.nextElementSibling.getAnimations().map((a) => a.finished)));
         assert.deepEqual(await geometry(), before);
       }
     }
@@ -870,7 +900,7 @@ for (const width of [1440, 390]) {
       const event = await page.locator(".agent-track code").boundingBox();
       assert.ok(title.x + title.width < event.x, "webhook overlaps the headline");
     }
-    const rows = page.locator(".agents button");
+    const rows = page.locator(".agent-flow button");
     for (const [index, row] of (await rows.all()).entries()) {
       await switchRow(row);
       assert.equal(await row.getAttribute("aria-pressed"), "true");
@@ -918,6 +948,13 @@ for (const width of [1440, 390]) {
       const bodies = await page.locator(".delta div + div code:visible").allInnerTexts();
       assert.equal(bodies.length, 2);
       assert.notDeepEqual(JSON.parse(bodies[0]), JSON.parse(bodies[1]));
+      if (i === 1) {
+        assert.deepEqual(bodies.map((body) => JSON.parse(body).credit), [0, 25]);
+        assert.deepEqual(
+          await page.locator(".delta:visible > div:first-child span").allInnerTexts(),
+          ["Actual", "Expected"],
+        );
+      }
       const copy = button("Copy request");
       await copy.scrollIntoViewIfNeeded();
       const bounds = await copy.boundingBox();
@@ -1023,6 +1060,7 @@ for (const width of [1440, 390]) {
       await switchRow(row);
       assert.equal(await row.getAttribute("aria-expanded"), String(!wasOpen));
       const response = page.locator(`[id="${await row.getAttribute("aria-controls")}"]`);
+      await response.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       assert.equal(await response.isVisible(), !wasOpen);
       if (!wasOpen) {
         const question = await row.boundingBox();

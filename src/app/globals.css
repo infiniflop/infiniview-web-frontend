@@ -39,7 +39,7 @@
   --selected: #2c3036;
   --text: #f5f6f7;
   --muted: #b2b9c1;
-  --lime: #d2fb5a;
+  --lime: #80e6c9;
   --line: #35393f;
   --r1: 4px;
   --r2: 8px;
@@ -50,14 +50,14 @@
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --base: #fcfcfb;
-  --panel: #f7f8f8;
-  --raised: #f2f4f5;
-  --hover: #eceff1;
-  --selected: #e6e9ec;
+  --base: #fcfdfb;
+  --panel: #fefffe;
+  --raised: #f4faf7;
+  --hover: #eef8f4;
+  --selected: #e3f5ed;
   --text: #111317;
   --muted: #525962;
-  --lime: #416300;
+  --lime: #0c604e;
   --line: #cdd1d4;
   color-scheme: light;
 }
@@ -219,15 +219,49 @@ summary {
   gap: 10px;
 }
 header {
-  border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 1;
-  background: var(--base);
 }
+body:has(> :is(.pricing, .workspace)) {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 72% 360px at 28% 0, color-mix(in srgb, #ffdeac 32%, transparent), transparent),
+    linear-gradient(transparent calc(100% - 300px), color-mix(in srgb, #80e6c9 14%, transparent)),
+    var(--base);
+}
+body > main.wrap {
+  margin-block: 0 auto;
+}
+.bar, footer.wide {
+  width: min(92%, 1152px);
+  margin-inline: auto;
+}
+.bar > nav { margin-inline: auto; }
+.bar > .brand { margin-right: 0; }
+nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+}
+footer.wide nav { font-size: 15px; font-weight: 500; color: var(--text); }
+footer.wide .brand { color: var(--text); }
+.pricing > .section:first-child, .pricing #faq { border-top: 0; }
+.workspace.wrap { max-width: 1152px; }
+.panel-clip { overflow: clip; }
+.workspace :is(small, .statusline, .repo) {
+  font: 500 14px/1.5 var(--font-geist-sans), "Skylight UI", sans-serif;
+  text-transform: none;
+  letter-spacing: -.015em;
+}
+.workspace .repo { color: var(--text); }
+.tabs a[aria-current], .pricing .plans a { color: var(--lime); }
 .bar {
-  height: 71px;
+  height: 72px;
   font-size: 14px;
-  gap: 22px;
+  gap: 16px;
 }
 header nav {
   font-weight: 500;
@@ -576,7 +610,12 @@ footer strong {
 }
 @media (hover: hover) {
   .btn:hover:not(:active) {
-    opacity: 0.88;
+    background: #0b5046;
+    box-shadow: inset 0 -2px #072c2680, 0 5px 12px -4px #13392e66;
+  }
+  header .btn:hover:not(:active), [data-theme="dark"] .btn:hover:not(:active) {
+    background: #d9f6a4;
+    box-shadow: inset 0 -2px #97b25b29, 0 3px 8px #13392e20;
   }
   nav a:hover,
   footer a:hover,
@@ -619,6 +658,7 @@ footer strong {
   }
 }
 @media (max-width: 900px) {
+  .bar .theme { margin-left: auto; }
   .bar > nav {
     display: none;
   }
@@ -659,8 +699,14 @@ footer strong {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  footer.wide nav {
+    width: 100%;
+    gap: 4px;
+    font-size: clamp(12px, 3.55vw, 14px);
+    justify-content: space-between;
+  }
   .bar {
-    gap: 8px;
+    gap: 5px;
   }
   .brand {
     font-size: 17px;

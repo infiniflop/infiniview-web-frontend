@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { Mark, Arrow } from "../skylight/brand";
+import { Brand, SiteLinks } from "../skylight/site-links";
+import { Arrow } from "../skylight/brand";
 import Link from "next/link";
 import { Menu, Moon, Sun, Monitor } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -38,22 +39,11 @@ function SiteNavigation({ preview }: { preview: boolean }) {
       document.removeEventListener("focusin", dismiss);
     };
   }, []);
-  const links = (
-    <>
-      <Link href="/#how-it-works">How it works</Link>
-      <Link href="/#post-quantum">Post-quantum</Link>
-      <Link href="/pricing">Pricing</Link>
-      <a href="https://docs.infiniview.dev/">Docs</a>
-    </>
-  );
   return (
     <header>
       <div className="wrap bar">
-        <Link className="brand" href="/">
-          <Mark size={28} />
-          Infiniview
-        </Link>
-        <nav>{links}</nav>
+        <Brand />
+        <nav><SiteLinks /></nav>
         <label className="theme">
           <Monitor />
           <Sun />
@@ -76,8 +66,8 @@ function SiteNavigation({ preview }: { preview: boolean }) {
             <option value="dark">Dark</option>
           </select>
         </label>
-        <Link className="btn" href={preview ? "/#waitlist" : "/preview"}>
-          {preview ? "Early access" : "View sample"} <Arrow small />
+        <Link className="btn" href={preview ? "/#waitlist" : "#waitlist"}>
+          Get early access <Arrow small />
         </Link>
         <details
           ref={menu}
@@ -92,8 +82,8 @@ function SiteNavigation({ preview }: { preview: boolean }) {
             <Menu />
           </summary>
           <nav onClick={() => (menu.current!.open = false)}>
-            {links}
-            <Link href="/#waitlist">Get early access</Link>
+            <SiteLinks />
+            <Link href={preview ? "/#waitlist" : "#waitlist"}>Get early access</Link>
           </nav>
         </details>
       </div>

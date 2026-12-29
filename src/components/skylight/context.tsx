@@ -11,7 +11,7 @@ import {
   GitBranch,
   GitPullRequest,
   KeyRound,
-  Plus,
+  RotateCcw,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -92,6 +92,7 @@ export function Menu({ children, access }: { children: ReactNode; access: ReactN
 const agents = [
   {
     name: "Code review",
+    task: "Check the billing route for retry protection.",
     icon: CodeXml,
     description: (
       <>
@@ -102,26 +103,29 @@ const agents = [
   },
   {
     name: "Security simulation",
+    task: "Replay the signed request against the same account.",
     icon: ShieldCheck,
     description: "Replayed the signed webhook twice on the route flagged by code review.",
     detail: "Replayed evt_8f24 twice against the same account.",
   },
   {
     name: "Stress & load test",
+    task: "Send concurrent retries to the billing route.",
     icon: Activity,
     description: (
       <>
         Sent 40 concurrent retries to <code>POST /api/webhooks/billing</code>
       </>
     ),
-    detail: "The same event credited twice under load. The run traced the verifier.",
+    detail: "Collecting ledger entries for the parallel requests.",
   },
   {
     name: "Post-quantum",
+    task: "Locate the signature verifier and map its replacement.",
     icon: KeyRound,
     description: (
       <>
-        Mapped the ECDSA P-256 verifier in <code>src/billing/verify.ts</code>
+        Mapped the ECDSA P-256 verifier in <code>signing/artifact.go:91</code>
       </>
     ),
     detail: "Added the webhook verifier to the signature migration map.",
@@ -134,7 +138,7 @@ function Receipt() {
   return (
     <>
       <CircleAlert size={15} />
-      <b>Double-credit reproduced</b>
+      <b>Load test <span>Double credit reproduced</span></b>
       <span className="credits">
         <code>evt_8f24</code>
         <svg width="40" height="36" viewBox="0 0 40 36" fill="none" aria-hidden>
@@ -149,17 +153,15 @@ function Receipt() {
 }
 
 export function Context() {
-  const [selected, select] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const complete = step === agents.length && selected === null;
-  const active = selected ?? Math.min(step, agents.length - 1);
+  const complete = step === agents.length;
+  const active = Math.min(step, agents.length - 1);
   const position = complete ? agents.length - 0.5 : active;
-  const manual = selected !== null || focused || hovered;
   const panel = useRef<HTMLDivElement>(null);
   const entered = useInView(panel, { amount: 0.45 });
-  const cycling = entered && selected === null && !hovered && !focused;
+  const cycling = entered && !hovered && !focused;
   useEffect(() => {
     if (!cycling) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -211,7 +213,7 @@ export function Context() {
           data-complete={complete}
           onPointerMove={(event) => {
             // Scrolling a row under a stationary cursor isn't a takeover.
-            if (event.pointerType !== "touch" && !hovered) setHovered(true);
+            if (event.pointerType !== "touch") setHovered(true);
           }}
           onPointerLeave={() => setHovered(false)}
           onBlur={() => setFocused(false)}
@@ -226,35 +228,48 @@ export function Context() {
               Preview <code>localhost:3000</code>
               <strong>●  Active</strong>
             </span>
+            <button
+              className="rerun"
+              aria-controls="shared-context"
+              onClick={() => {
+                setHovered(false);
+                setFocused(false);
+                setStep(matchMedia("(prefers-reduced-motion: reduce)").matches && !complete ? agents.length : 0);
+              }}
+            >
+              <RotateCcw size={16} />
+              <span>Replay pipeline</span>
+              <span>{complete ? "Reset pipeline" : "Show pipeline result"}</span>
+            </button>
           </div>
           <div className="agent-flow">
-            <span className="agent-track" data-split={active > 1} aria-hidden>
+            <span className="agent-track" aria-hidden>
               <span style={{ transform: `scaleY(${position / (agents.length - 0.5)})` }} />
               <i style={{ transform: `translateY(${position * 100}%)` }}>
                 <code>evt_8f24</code>
               </i>
             </span>
-            {agents.map(({ name, icon: Icon, description }, i) => (
+            {agents.map(({ name, icon: Icon, description, task }, i) => (
               <button
                 key={name}
-                aria-pressed={active === i}
+                aria-pressed={!complete && active === i}
+                data-reached={i <= active}
                 aria-controls="shared-context"
                 data-passed={complete || i < active}
                 onFocus={(event) => {
-                  setFocused(true);
                   if (event.currentTarget.matches(":focus-visible")) {
-                    select(null);
+                    setFocused(true);
                     setStep(i);
                   }
                 }}
                 onPointerMove={(event) => {
-                  if (event.pointerType !== "touch" && !focused && selected === null && step !== i) {
+                  if (event.pointerType !== "touch" && !focused && step !== i) {
                     setStep(i);
                   }
                 }}
                 onClick={(event) => {
                   revealKeyboardTarget(event.currentTarget);
-                  select(i);
+                  setStep(i);
                 }}
               >
                 <span className="agent-title">
@@ -285,7 +300,7 @@ export function Context() {
                             />
                           ))}
                         </svg>
-                        Race confirmed under load
+                        40 retries
                       </>
                     ) : (
                       <>
@@ -294,14 +309,17 @@ export function Context() {
                     )}
                   </span>
                 </span>
-                <span>{description}</span>
+                <span className="agent-output">
+                  <span>{task}</span>
+                  <span>{description}</span>
+                </span>
               </button>
             ))}
           </div>
-          <div id="shared-context" aria-live={selected === null ? "off" : "polite"} aria-atomic="true">
+          <div id="shared-context" aria-live={focused ? "polite" : "off"} aria-atomic="true">
             {agents.map(({ name, detail }, i) => (
               <div className="handoff" key={name} aria-hidden={complete || i !== active}>
-                {i === 1 && manual ? <Receipt /> : detail}
+                {detail}
               </div>
             ))}
             <div className="handoff" aria-hidden={!complete}>
@@ -311,14 +329,6 @@ export function Context() {
         </div>
       </div>
     </section>
-  );
-}
-
-function Toggle({ open }: { open: boolean }) {
-  return (
-    <span aria-hidden>
-      <Plus size={21} className={open ? "minus" : ""} />
-    </span>
   );
 }
 
@@ -358,9 +368,11 @@ export function FAQ({ items = questions }: { items?: string[][] }) {
             }}
           >
             <span>{title}</span>
-            <Toggle open={open.includes(i)} />
+            <span className="cross" aria-hidden />
           </button>
-          <p id={`${id}-${i}`} hidden={!open.includes(i)}>{answer}</p>
+          <div className="answer" id={`${id}-${i}`} aria-hidden={!open.includes(i)}>
+            <div><p>{answer}</p></div>
+          </div>
         </div>
       ))}
       <noscript>
