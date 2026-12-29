@@ -322,7 +322,7 @@ export function Replay() {
               <SkipForward size={17} />
             </button>
             <code>
-              <b>{time(second)}</b> / 00:12
+              <b>{time(second)}</b> · 00:12
             </code>
           </div>
           <div className="scrub relative">
