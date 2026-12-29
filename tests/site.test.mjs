@@ -1149,6 +1149,25 @@ for (const width of [1440, 390]) {
   });
 }
 
+test("short phones reveal the duplicate without scrolling once the calendar is visible", async (t) => {
+  const page = await open(t, { viewport: { width: 390, height: 500 } });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const slider = page.getByRole("slider");
+  assert.equal(await slider.inputValue(), "0", "a strip of the calendar must not start playback");
+
+  for (const [width, height] of [[412, 785], [390, 745], [393, 659], [390, 664]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.waitForFunction(() => {
+      const marker = document.querySelector(".duplicate");
+      return marker && marker.getBoundingClientRect().bottom <= innerHeight &&
+        Number(getComputedStyle(marker).opacity) >= 0.7;
+    }, null, { timeout: 3200 });
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    assert.equal(await page.locator(".timeline b").textContent(), "00:08");
+  }
+});
+
 test("automatic playback opens on the drag and returns to normal speed at the duplicate", async (t) => {
   const page = await open(t);
   for (const width of [375, 390, 1440]) {

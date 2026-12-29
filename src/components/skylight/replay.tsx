@@ -206,15 +206,16 @@ export function Replay({ sample = false }: { sample?: boolean }) {
       if (!enabled) setResetting(false);
       setPlaying(enabled);
     }
-    // On compact screens the event log sits below the calendar. A wrapped
-    // hero line can leave the whole calendar visible with 55% of the frame.
-    const compactLayout = matchMedia("(max-width: 820px)");
+    // On phones the event log stacks below the calendar. It can be below
+    // the fold even when the meeting itself is already in view.
+    const target = compact ? frame.querySelector(".calendar")! : frame;
+    const threshold = 0.6;
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= (compactLayout.matches ? 0.55 : 0.6);
+      visible = entry.intersectionRatio >= threshold;
       sync();
       firstObservation = false;
-    }, { threshold: [0.55, 0.6] });
-    observer.observe(frame);
+    }, { threshold });
+    observer.observe(target);
     reduced.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
@@ -222,7 +223,7 @@ export function Replay({ sample = false }: { sample?: boolean }) {
       reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [clock]);
+  }, [clock, compact]);
 
   const ended = second === 12;
   useEffect(() => {
