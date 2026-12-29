@@ -290,7 +290,7 @@ export function Replay() {
           <SkipForward size={17} />
         </button>
       </div>
-      <div className="timeline">
+      <div className="timeline" data-failed={failed}>
         <code>
           <b>{time(second)}</b>
         </code>
@@ -393,7 +393,7 @@ export function Replay() {
                   {status ? (
                     <>
                       <code>{label}</code>
-                      <code>{status}</code>
+                      <code>{second >= at ? status : null}</code>
                     </>
                   ) : (
                     at === 8 && !failed ? "Check for duplicates" : label

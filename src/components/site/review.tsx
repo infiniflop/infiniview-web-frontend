@@ -8,7 +8,6 @@ export function Repository() {
     <div className="repo">
       <GitPullRequest size={17} />
       {r.repo}
-      <span>#{r.number}</span>
     </div>
   );
 }
@@ -43,14 +42,28 @@ export function Ledger() {
   );
 }
 
+export function EvidenceTimeline() {
+  return (
+    <section className="timeline">
+      <h2>Evidence timeline</h2>
+      <ol>
+        <li>
+          Charge <b>{r.charge}</b> settled for {dollars(r.amount)}.
+        </li>
+        <li>
+          The first refund created ledger entry <b>{r.entries[0]}</b>.
+        </li>
+        <li>Retries added {r.entries.length - 1} more credits to the same charge.</li>
+      </ol>
+      <p>The sandbox ledger contains fictional payment records.</p>
+    </section>
+  );
+}
+
 export function Finding({ view = "Evidence" }: { view?: View }) {
   return (
     <article className="frame">
       <div className="sheet">
-        <div className="strip">
-          <Repository />
-          <small>Sample review</small>
-        </div>
         <div className="finding">
           <div className="statusline">
             <span className="confirmed">
@@ -59,7 +72,7 @@ export function Finding({ view = "Evidence" }: { view?: View }) {
             </span>
             <span>High severity</span>
           </div>
-          <h3>{r.finding}</h3>
+          <h2>{r.finding}</h2>
           <code>
             <FileCode2 size={15} />
             {r.file}:{r.line}
@@ -67,26 +80,10 @@ export function Finding({ view = "Evidence" }: { view?: View }) {
           <ReviewTabs view={view} />
           <ReviewPanel view={view}>
             {view === "Evidence" ? (
-              <>
-                <Ledger />
-
-                <section className="timeline">
-                  <h4>Evidence timeline</h4>
-                  <ol>
-                    <li>
-                      Charge <b>{r.charge}</b> settled for {dollars(r.amount)}.
-                    </li>
-                    <li>
-                      The first refund created ledger entry <b>{r.entries[0]}</b>.
-                    </li>
-                    <li>Retries added {r.entries.length - 1} more credits to the same charge.</li>
-                  </ol>
-                  <p>The sandbox ledger contains fictional payment records.</p>
-                </section>
-              </>
+              <Ledger />
             ) : view === "Impact" ? (
               <>
-                <strong>{dollars((r.entries.length - 1) * r.amount)} in excess credit</strong>
+                <strong className="excess">{dollars((r.entries.length - 1) * r.amount)} in excess credit</strong>
                 <p>
                   The customer paid {dollars(r.amount)}. The ledger shows five separate credits
                   against the same charge. Only the first belongs there.

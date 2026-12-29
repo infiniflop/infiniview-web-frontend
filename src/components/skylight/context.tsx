@@ -2,7 +2,7 @@
 import { useId, useState, useEffect, useRef, type ReactNode } from "react";
 import { useViewportFloor } from "../site/use-viewport-floor";
 import { MotionConfig, useInView } from "motion/react";
-import { revealKeyboardTarget, useCompact, useFragmentFocus } from "./interaction";
+import { revealKeyboardTarget, useCompact, useFragmentFocus, useMedia } from "./interaction";
 import {
   Activity,
   CircleAlert,
@@ -153,33 +153,38 @@ function Receipt() {
 }
 
 export function Context() {
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const [manualStep, setManualStep] = useState<number | null>(null);
   const [step, setStep] = useState(0);
+  const [replaying, setReplaying] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const complete = step === agents.length;
-  const active = Math.min(step, agents.length - 1);
-  const position = complete ? agents.length - 0.5 : active;
+  const current = reduced ? manualStep ?? agents.length : step;
+  const complete = current === agents.length;
+  const active = complete ? 2 : current;
+  function inspect(index: number) {
+    setReplaying(false);
+    if (reduced) setManualStep(index);
+    else setStep(index);
+  }
   const panel = useRef<HTMLDivElement>(null);
   const entered = useInView(panel, { amount: 0.45 });
-  const cycling = entered && !hovered && !focused;
+  const cycling = entered && !reduced && (replaying || (!hovered && !focused));
   useEffect(() => {
     if (!cycling) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let timer: number;
     function sync() {
       clearTimeout(timer);
-      if (reduced.matches || document.hidden) return;
-      timer = window.setTimeout(
-        () => setStep((i) => (i + 1) % (agents.length + 1)),
-        complete ? 3400 : 2400,
-      );
+      if (document.hidden) return;
+      timer = window.setTimeout(() => {
+        if (complete) setReplaying(false);
+        setStep(complete ? 0 : step + 1);
+      }, complete ? 3200 : 1500);
     }
     sync();
-    reduced.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
       clearTimeout(timer);
-      reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
   }, [cycling, step, complete]);
@@ -213,7 +218,7 @@ export function Context() {
           data-complete={complete}
           onPointerMove={(event) => {
             // Scrolling a row under a stationary cursor isn't a takeover.
-            if (event.pointerType !== "touch") setHovered(true);
+            if (!replaying && !reduced && event.pointerType !== "touch") setHovered(true);
           }}
           onPointerLeave={() => setHovered(false)}
           onBlur={() => setFocused(false)}
@@ -234,18 +239,21 @@ export function Context() {
               onClick={() => {
                 setHovered(false);
                 setFocused(false);
-                setStep(matchMedia("(prefers-reduced-motion: reduce)").matches && !complete ? agents.length : 0);
+                if (reduced) setManualStep(complete ? 0 : agents.length);
+                else {
+                  setReplaying(true);
+                  setStep(0);
+                }
               }}
             >
               <RotateCcw size={16} />
-              <span>Replay pipeline</span>
-              <span>{complete ? "Reset pipeline" : "Show pipeline result"}</span>
+              <span>{reduced ? (complete ? "Reset pipeline" : "Show pipeline result") : "Replay pipeline"}</span>
             </button>
           </div>
           <div className="agent-flow">
             <span className="agent-track" aria-hidden>
-              <span style={{ transform: `scaleY(${position / (agents.length - 0.5)})` }} />
-              <i style={{ transform: `translateY(${position * 100}%)` }}>
+              <span style={{ transform: `scaleY(${active / (agents.length - 1)})` }} />
+              <i style={{ transform: `translateY(${active * 100}%)` }}>
                 <code>evt_8f24</code>
               </i>
             </span>
@@ -253,23 +261,24 @@ export function Context() {
               <button
                 key={name}
                 aria-pressed={!complete && active === i}
-                data-reached={i <= active}
+                data-reached={complete || i <= active}
                 aria-controls="shared-context"
                 data-passed={complete || i < active}
                 onFocus={(event) => {
                   if (event.currentTarget.matches(":focus-visible")) {
                     setFocused(true);
-                    setStep(i);
+                    inspect(i);
                   }
                 }}
                 onPointerMove={(event) => {
-                  if (event.pointerType !== "touch" && !focused && step !== i) {
-                    setStep(i);
+                  if (event.pointerType !== "touch" && !replaying && !reduced && !focused && step !== i) {
+                    inspect(i);
                   }
                 }}
                 onClick={(event) => {
                   revealKeyboardTarget(event.currentTarget);
-                  setStep(i);
+                  if (event.currentTarget.matches(":hover")) setHovered(true);
+                  inspect(i);
                 }}
               >
                 <span className="agent-title">

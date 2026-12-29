@@ -74,7 +74,7 @@ export default function Home() {
           <div className="art" aria-hidden="true" />
           <h2 className="relative">See your own code run.</h2>
           <p className="relative">Join the early access list for Infiniview.</p>
-          <WaitlistForm id="join" skylight />
+          <WaitlistForm id="join" />
           <Footer home />
         </section>
       </Motion>

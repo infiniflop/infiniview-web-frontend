@@ -80,4 +80,5 @@ test("the refund ledger exposes column and row headers, credits and total withou
   assert.deepEqual(await row.getByRole("cell").allTextContents(), ["ch_42", "$42.00"]);
   const total = ledger.getByRole("row").filter({ hasText: "Total credited" });
   assert.equal(await total.getByRole("cell").innerText(), "$210.00");
+  assert.equal(await total.getByRole("cell").evaluate((cell) => getComputedStyle(cell).color), "rgb(163, 61, 40)");
 });

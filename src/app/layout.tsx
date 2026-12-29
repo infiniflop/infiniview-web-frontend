@@ -6,7 +6,6 @@ import { headers } from "next/headers";
 import { Navigation } from "@/components/site/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { jsonLd } from "@/lib/site/jsonld";
-import { bootScript } from "@/lib/site/theme";
 import { SITE_URL } from "@/lib/site/url";
 
 const GeistSans = localFont({
@@ -76,9 +75,8 @@ const structuredData = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="light">
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootScript }} />
         <script
           nonce={nonce}
           type="application/ld+json"

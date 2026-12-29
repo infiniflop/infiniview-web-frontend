@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Arrow } from "../skylight/brand";
-import { Mail, ArrowRight, Check } from "lucide-react";
+import { Mail, Check } from "lucide-react";
 import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 
 type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" | "limited" | "unavailable";
@@ -12,7 +12,7 @@ type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" |
  * shown once the server has said yes (a "You're on the list" that can turn out false is worse than
  * a half-second of "Joining…"); every failure puts the visitor back in the field with a reason.
  */
-export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean }) {
+export function WaitlistForm({ id }: { id: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const doneRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,7 +119,7 @@ export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean 
         <label htmlFor={`${id}-email`} className="sr-only">
           Email
         </label>
-        {skylight && <Mail size={19} />}
+        <Mail size={19} />
         <input
           id={`${id}-email`}
           ref={inputRef}
@@ -140,12 +140,12 @@ export function WaitlistForm({ id, skylight }: { id: string; skylight?: boolean 
         />
         <button
           type="submit"
-          className={skylight ? "primary" : "btn"}
+          className="primary"
           aria-disabled={status === "loading"}
         >
           <span className="waitlist-label">
             Get early access
-            {skylight ? <Arrow /> : <ArrowRight className="arrow" size={17} strokeWidth={2.6} />}
+            <Arrow />
           </span>
           {status === "loading" && <span className="waitlist-loading">Joining…</span>}
         </button>

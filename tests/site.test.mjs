@@ -143,7 +143,7 @@ function luminance(hex) {
       );
     }, 0);
 }
-test("pre-paint theme, persistence, system changes and five-surface contrast", async (t) => {
+test("Skylight stays light across system preferences and preserves five-surface contrast", async (t) => {
   const page = await open(t);
   const first = await page.goto("/pricing");
   const nonce = first.headers()["content-security-policy"].match(/nonce-([^']+)/)[1];
@@ -154,31 +154,55 @@ test("pre-paint theme, persistence, system changes and five-surface contrast", a
       .evaluate((el) => el.nonce),
     nonce,
   );
-  const select = page.getByLabel("Theme");
+  await page.evaluate(() => localStorage.setItem("infiniview-theme", "dark"));
   for (const theme of ["light", "dark"]) {
-    await select.selectOption(theme);
-    await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
-    const next = await page.reload();
-    assert.ok(!next.headers()["content-security-policy"].includes(nonce));
-    assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
-    const colors = await page.evaluate(() =>
-      ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--" + name)
-          .trim(),
-      ),
-    );
-    for (const bg of colors.slice(0, 5))
-      for (const fg of colors.slice(5)) {
-        const [a, b] = [bg, fg].map(luminance).sort((a, b) => b - a);
-        const ratio = (a + 0.05) / (b + 0.05);
-        assert.ok(ratio >= 5.39, theme + " " + bg + " " + fg + " " + ratio);
-      }
+    await page.emulateMedia({ colorScheme: theme });
+    for (const path of ["/pricing", "/preview"]) {
+      const next = await page.goto(path);
+      assert.ok(!next.headers()["content-security-policy"].includes(nonce));
+      assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), "light");
+      assert.equal(await page.getByLabel("Theme").count(), 0);
+      const colors = await page.evaluate(() =>
+        ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>
+          getComputedStyle(document.documentElement)
+            .getPropertyValue("--" + name)
+            .trim(),
+        ),
+      );
+      for (const bg of colors.slice(0, 5))
+        for (const fg of colors.slice(5)) {
+          const [a, b] = [bg, fg].map(luminance).sort((a, b) => b - a);
+          const ratio = (a + 0.05) / (b + 0.05);
+          assert.ok(ratio >= 5.39, theme + " " + bg + " " + fg + " " + ratio);
+        }
+    }
   }
-  await select.selectOption("system");
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
 });
+
+test("pricing uses the landing page email icons and rounded focus ring", async (t) => {
+  const page = await open(t);
+  async function focusedForm(path) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.locator("#join input").click();
+    return page.locator("#join .waitlist").evaluate((form) => {
+      const style = getComputedStyle(form);
+      return {
+        outline: style.outline,
+        radius: style.borderRadius,
+        inner: getComputedStyle(form.querySelector("input")).outlineStyle,
+        icons: Array.from(form.querySelectorAll("svg"), (icon) => icon.innerHTML),
+      };
+    });
+  }
+  const landing = await focusedForm("/");
+  assert.equal(landing.outline, "2px solid rgb(25, 126, 112)");
+  assert.equal(landing.radius, "17px");
+  assert.equal(landing.inner, "none");
+  assert.equal(landing.icons.length, 2);
+  assert.deepEqual(await focusedForm("/pricing"), landing);
+});
+
 test("native form validation reaches the API without a database call", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
@@ -499,7 +523,7 @@ for (const { name, width, height, sliceHeight, offsets } of [
     // The mobile wave overlay and desktop glows should disappear into
     // the page without a horizontal line at either margin.
     const rgb = await sharp(full).removeAlpha().raw().toBuffer();
-    const bands = width === 390 ? [618] : [3039, 3484, 3518];
+    const bands = width === 390 ? [493, 618] : [3039, 3484, 3518];
     for (const y of bands) {
       for (const x of [8, width - 9]) {
         for (let row = y - 12; row <= y + 12; row++) {
@@ -668,6 +692,23 @@ test("one webhook reaches both credits at the end of the handoff", async (t) => 
   assert.equal(await page.locator(".agent-flow button:focus").getAttribute("aria-pressed"), "true");
 });
 
+test("explicit pipeline replay completes despite pointer movement inside the panel", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator(".agents").scrollIntoViewIfNeeded();
+  const replay = page.getByRole("button", { name: "Replay pipeline" });
+  await replay.click();
+  const { x, y, width, height } = await replay.boundingBox();
+  await page.mouse.move(x + width / 2 + 2, y + height / 2);
+  await page.locator(".agent-flow button").last().hover();
+  const active = page.locator('.agent-flow [aria-pressed="true"] b');
+  assert.equal(await active.innerText(), "Code review");
+  await active.filter({ hasText: "Security simulation" }).waitFor();
+  await page.locator(".agent-flow button").first().hover();
+  await page.locator('.agents[data-complete="true"] .credits:visible').waitFor({ timeout: 6000 });
+  assert.equal(await active.count(), 0);
+});
+
 test("agents cycle until hovered or selected and honor reduced motion", async (t) => {
   const page = await open(t);
   await page.goto("/", { waitUntil: "networkidle" });
@@ -692,7 +733,13 @@ test("agents cycle until hovered or selected and honor reduced motion", async (t
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".agents").scrollIntoViewIfNeeded();
   await page.waitForTimeout(3000);
+  assert.equal(await active.count(), 0);
+  const credits = page.locator(".credits:visible code");
+  assert.deepEqual(await credits.allInnerTexts(), ["evt_8f24", "+$50.00", "+$50.00"]);
+  await page.getByRole("button", { name: "Reset pipeline" }).click();
   assert.equal(await active.innerText(), "Code review");
+  await page.getByRole("button", { name: "Show pipeline result" }).click();
+  assert.equal(await credits.count(), 3);
 });
 
 test("inline answers keep every preceding question fixed, including at the page end", async (t) => {
@@ -790,7 +837,11 @@ for (const width of [1440, 390]) {
       ),
     );
     await button("Network").click();
-    await page.getByText("PATCH /events/42").click();
+    const patch = page.locator(".events button").filter({ hasText: "PATCH /events/42" });
+    assert.doesNotMatch(await patch.innerText(), /200/);
+    await patch.click();
+    assert.match(await patch.innerText(), /200/);
+    assert.equal(await page.locator(".timeline").getAttribute("data-failed"), "false");
     assert.equal(await range.inputValue(), "5");
     assert.equal(await meetings.count(), 2);
     await button("Next event").click();
@@ -802,6 +853,7 @@ for (const width of [1440, 390]) {
     await page.getByText("Expected 1 meeting, found 2").waitFor();
     await page.getByText("Meeting appears twice").waitFor();
     await bracket.waitFor();
+    assert.equal(await page.locator(".timeline").getAttribute("data-failed"), "true");
     await button("Previous event").click();
     assert.equal(await range.inputValue(), "3");
     await button("Next event").click();

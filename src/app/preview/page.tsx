@@ -1,7 +1,7 @@
 import { Footer } from "@/components/skylight/site-links";
 import Link from "next/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
-import { Finding, Repository } from "@/components/site/review";
+import { EvidenceTimeline, Finding, Repository } from "@/components/site/review";
 import { review, views, detailUrl } from "@/lib/site/review";
 
 type PreviewProps = {
@@ -42,11 +42,17 @@ export default async function Preview({ searchParams }: PreviewProps) {
             <Repository />
             <h1>{review.title}</h1>
             <code>{review.branch}</code>
-            <h2>Findings (1)</h2>
-            <Link className="item" aria-current={detail ? "page" : undefined} href={findingUrl}>
-              {review.finding}
-              <ArrowRight size={17} />
-            </Link>
+            {detail ? (
+              <EvidenceTimeline />
+            ) : (
+              <>
+                <h2>Findings (1)</h2>
+                <Link className="item" href={findingUrl}>
+                  {review.finding}
+                  <ArrowRight size={17} />
+                </Link>
+              </>
+            )}
           </aside>
           <div className="work" id={detail ? "finding" : "summary"}>
             {detail ? (

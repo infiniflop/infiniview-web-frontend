@@ -1,4 +1,4 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, Sunrise, Sun } from "lucide-react";
 import { FAQ } from "../skylight/context";
 import { WaitlistForm } from "./waitlist-form";
 
@@ -6,7 +6,7 @@ export function Plans() {
   return (
     <div className="plans">
       <article>
-        <small>At launch</small>
+        <small><Sun size={20} /> At launch</small>
         <h3>Free</h3>
         <p>
           Keep reviewing on the free plan when pricing launches. We’ll publish usage limits before the
@@ -14,7 +14,7 @@ export function Plans() {
         </p>
       </article>
       <article>
-        <small>By invitation</small>
+        <small><Sunrise size={20} /> By invitation</small>
         <h3>Early Access</h3>
         <p>Try Infiniview at no cost. Early Access becomes Free when pricing launches.</p>
         <a href="#waitlist">
@@ -49,7 +49,7 @@ const questions = [
 export function Faq() {
   return (
     <section className="grid section" id="faq">
-      <h2>FAQ</h2>
+      <h2>Questions about <br />early access</h2>
       <FAQ items={questions} />
     </section>
   );
@@ -59,7 +59,9 @@ export function Closing() {
     <section className="section closing" id="waitlist">
       <small>Early access</small>
       <h2>Bring your next pull request.</h2>
-      <WaitlistForm id="join" />
+      <div className="skylight signup">
+        <WaitlistForm id="join" />
+      </div>
     </section>
   );
 }

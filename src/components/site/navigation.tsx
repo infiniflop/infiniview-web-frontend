@@ -3,9 +3,8 @@ import { usePathname } from "next/navigation";
 import { Brand, SiteLinks } from "../skylight/site-links";
 import { Arrow } from "../skylight/brand";
 import Link from "next/link";
-import { Menu, Moon, Sun, Monitor } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { applyTheme, themeKey } from "@/lib/site/theme";
 
 export function Navigation() {
   const pathname = usePathname();
@@ -15,11 +14,7 @@ export function Navigation() {
 
 function SiteNavigation({ preview }: { preview: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
-  const select = useRef<HTMLSelectElement>(null);
   useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    select.current!.value = document.documentElement.dataset.preference ?? "system";
-    media.addEventListener("change", applyTheme);
     const mobile = matchMedia("(max-width: 900px)");
     function closeMenu() {
       menu.current?.removeAttribute("open");
@@ -32,7 +27,6 @@ function SiteNavigation({ preview }: { preview: boolean }) {
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("focusin", dismiss);
     return () => {
-      media.removeEventListener("change", applyTheme);
       mobile.removeEventListener("change", closeMenu);
       window.removeEventListener("popstate", closeMenu);
       document.removeEventListener("pointerdown", dismiss);
@@ -44,28 +38,6 @@ function SiteNavigation({ preview }: { preview: boolean }) {
       <div className="wrap bar">
         <Brand />
         <nav><SiteLinks /></nav>
-        <label className="theme">
-          <Monitor />
-          <Sun />
-          <Moon />
-          <select
-            ref={select}
-            aria-label="Theme"
-            defaultValue="system"
-            onChange={(e) => {
-              const value = e.target.value;
-              document.documentElement.dataset.preference = value;
-              applyTheme();
-              try {
-                localStorage.setItem(themeKey, value);
-              } catch {}
-            }}
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
         <Link className="btn" href={preview ? "/#waitlist" : "#waitlist"}>
           Get early access <Arrow small />
         </Link>

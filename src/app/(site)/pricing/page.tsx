@@ -1,3 +1,4 @@
+import "../skylight.css";
 import { Plans, Faq, Closing } from "@/components/site/sections";
 const description = "Join early access at no cost. Early Access becomes Free when pricing launches.";
 export const metadata = {

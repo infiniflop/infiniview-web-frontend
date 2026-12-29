@@ -438,8 +438,16 @@
     color: white;
     background: #133d36;
   }
+  .timeline {
+    --playhead: #536865;
+    --halo: #e1eae7;
+  }
+  .timeline[data-failed="true"] {
+    --playhead: #be4639;
+    --halo: #ffe1db;
+  }
   .transport b {
-    color: #be4639;
+    color: var(--playhead);
   }
   .transport > div:last-child {
     gap: 18px;
@@ -485,9 +493,9 @@
   .scrub div i {
     width: 12px;
     height: 12px;
-    background: radial-gradient(white 2px, #eb574b 2px);
+    background: radial-gradient(white 2px, var(--playhead) 2px);
     border-color: white;
-    box-shadow: 0 0 0 3px #ffe1db;
+    box-shadow: 0 0 0 3px var(--halo);
   }
   .scrub input {
     touch-action: pan-y;
@@ -771,7 +779,7 @@
     }
     .transport b {
       font-weight: 550;
-      color: var(--bad);
+      color: var(--playhead);
     }
     .viewer[data-expanded="false"] .transport > div:first-child button:not(.play),
     .viewer[data-expanded="false"] .transport > div:last-child button:not(:last-child) {
@@ -785,7 +793,7 @@
     .scrub div i {
       background: white;
       box-shadow: none;
-      border-color: #dd5949;
+      border-color: var(--playhead);
     }
     .scrub input {
       height: 44px;
