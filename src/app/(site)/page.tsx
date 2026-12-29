@@ -27,7 +27,7 @@ export default function Home() {
           <Header home />
           <h1 className="relative">See the bug happen</h1>
           <p className="relative">
-            Infiniview runs your web app in its own sandbox for each full pull request review. <br />
+            With runtime checks enabled, Infiniview runs your web app in its own sandbox for a pull request. <br />
             Code review, security and stress-test agents share what they find as they go.
           </p>
           <div className="actions relative flex items-center justify-center">

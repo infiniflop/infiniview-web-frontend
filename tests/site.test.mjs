@@ -125,6 +125,12 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
     if (route === "/") {
       assert.equal(await page.locator("main>section").count(), 6);
       assert.equal(await page.locator("h1").innerText(), "See the bug happen");
+      assert.equal(
+        (await page.locator(".sunrise > p").textContent()).trim(),
+        "With runtime checks enabled, Infiniview runs your web app in its own sandbox for a pull request. " +
+          "Code review, security and stress-test agents share what they find as they go.",
+      );
+      assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /With runtime checks enabled/);
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
       for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());

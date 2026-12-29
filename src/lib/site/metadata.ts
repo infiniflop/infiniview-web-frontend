@@ -23,7 +23,7 @@ export const smallIcon = asset("icon-192.png");
 export const maskable = asset("icon-maskable-512.png");
 export const themeColor = "#fcfdfb";
 export const description =
-  "Infiniview reviews GitHub pull requests in sandboxes for web apps, APIs and backend services. See what code review, security and stress tests find.";
+  "Infiniview reviews GitHub pull requests. With runtime checks enabled, it runs web apps, APIs and backend services in isolated sandboxes.";
 
 const cards = {
   "/404": asset("share/404.jpg"),
