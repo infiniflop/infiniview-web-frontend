@@ -2,7 +2,7 @@
   padding: 48px 0 60px;
 }
 .workspace :is(.review-title, #findings, .back) {
-  width: min(92%, 1000px);
+  width: min(var(--site-width), 1000px);
   margin-inline: auto;
 }
 .workspace .review-title {
@@ -84,7 +84,6 @@
   .workspace h1 { text-wrap: initial; }
 }
 @media (max-width: 640px) {
-  .workspace :is(.review-title, #findings, .back) { width: calc(100% - 40px); }
   .workspace h1 { font-size: clamp(28px, 8vw, 36px); }
   .tabs { font-size: 14px; }
 }

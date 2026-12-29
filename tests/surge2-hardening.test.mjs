@@ -85,6 +85,28 @@ test("the mobile header uses the same controls and geometry across the site", as
   }
 });
 
+test("pricing and sample review share navigation and content gutters", async (t) => {
+  const page = await open(t, "/pricing", { reducedMotion: "reduce" });
+  for (const path of ["/pricing", "/preview"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    for (const width of [390, 768, 1440, 1728]) {
+      await page.setViewportSize({ width, height: 900 });
+      const left = async (selector) => (await page.locator(selector).boundingBox()).x;
+      const nav = await left("header .wordmark");
+      const content = width <= 768 ? nav : (width - (path === "/pricing" ? 1056 : 1000)) / 2;
+      const gutter = width === 390 ? 20 : Math.max(width * 0.04, (width - 1152) / 2);
+      assert.ok(Math.abs(nav - gutter) < 0.02);
+      for (const selector of ["footer", "footer .wordmark"]) {
+        assert.equal(await left(selector), nav, path + " " + width + " " + selector);
+      }
+      const sections = path === "/pricing" ? [".plans", "#faq", "#waitlist"] : ["#findings", ".back"];
+      for (const selector of ["h1", ...sections]) {
+        assert.equal(await left(selector), content, path + " " + width + " " + selector);
+      }
+    }
+  }
+});
+
 test("closing an answer at the bottom keeps the footer against the viewport", async (t) => {
   const page = await open(t, "/", { viewport: { width: 1440, height: 900 } });
   for (const path of ["/", "/pricing"]) {

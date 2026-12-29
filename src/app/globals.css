@@ -31,6 +31,7 @@
 }
 
 :root {
+  --site-width: 92%;
   --r1: 4px;
   --r2: 8px;
   --r3: 10px;
@@ -48,6 +49,9 @@
   --lime: #0c604e;
   --line: #cdd1d4;
   color-scheme: light;
+}
+@media (max-width: 640px) {
+  :root { --site-width: calc(100% - 40px); }
 }
 .waitlist button {
   position: relative;
@@ -206,7 +210,7 @@ body > main:is(.wrap, .workspace) {
   margin-block: 0 auto;
 }
 footer.wide {
-  width: min(92%, 1152px);
+  width: min(var(--site-width), 1152px);
   margin-inline: auto;
 }
 nav a {
@@ -348,7 +352,7 @@ footer strong {
   }
 }
 .pricing {
-  max-width: 1056px;
+  width: min(var(--site-width), 1056px);
 }
 .pricing .section {
   padding-block: clamp(48px, 6vw, 80px);
@@ -377,7 +381,6 @@ footer strong {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 46px auto 0;
-  width: min(940px, 100%);
   text-align: left;
   overflow: clip;
   border-radius: 22px;
@@ -449,8 +452,8 @@ footer strong {
   background: none;
   margin-top: 28px;
 }
-@media (max-width: 900px) {
-  .pricing .signup { margin-inline: -5%; }
+.pricing .signup :is(form, .done) {
+  width: min(490px, 100%);
 }
 
 @keyframes skylight-breeze {

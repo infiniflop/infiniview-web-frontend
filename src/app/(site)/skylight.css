@@ -121,7 +121,7 @@ main.skylight {
   }
   .bound,
   .wide {
-    width: 92%;
+    width: var(--site-width);
     max-width: 1056px;
     margin-inline: auto;
   }
@@ -1017,8 +1017,6 @@ main.skylight {
       --rule: #d5dedb;
       letter-spacing: -0.014em;
     }
-    .bound,
-    .wide,
     .actions,
     form,
     .done {
