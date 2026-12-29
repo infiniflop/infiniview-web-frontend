@@ -1,16 +1,16 @@
 @scope (.skylight) {
   .viewer {
-    width: min(1098px, 94%);
+    width: 94%;
+    max-width: 1000px;
     margin: auto;
     padding: 4px;
     border-radius: 24px;
     background: #ffffff7a;
-    backdrop-filter: blur(18px);
     box-shadow:
       0 1px 3px #102d301c,
       0 24px 56px -22px #16435238;
     color: var(--copy);
-    font-size: 15px;
+    font-size: 14px;
   }
   .viewer[data-expanded="true"] {
     position: fixed;
@@ -57,7 +57,7 @@
     gap: 12px;
   }
   .run-title {
-    height: 64px;
+    height: 56px;
     border-bottom: 1px solid var(--rule);
     padding-inline: 23px;
   }
@@ -90,7 +90,7 @@
   .address {
     background: #fafbfb;
     padding-inline: 20px;
-    height: 46px;
+    height: 42px;
     border-bottom: 1px solid var(--rule);
     font-weight: 400;
   }
@@ -107,7 +107,7 @@
     margin-left: 48px;
   }
   .week {
-    height: 64px;
+    height: 56px;
     padding-inline: 18px;
   }
   .week > span:first-child {
@@ -259,8 +259,8 @@
     font: 600 13px/19px var(--font-geist-sans), "Skylight UI", sans-serif;
   }
   .inspector {
-    width: 424px;
-    padding: 25px 26px 21px;
+    width: 383px;
+    padding: 18px 20px 12px;
     letter-spacing: -0.015em;
   }
   .inspector strong {
@@ -272,22 +272,22 @@
     display: flex;
     justify-content: space-between;
     color: var(--ink);
-    font-size: 28px;
-    line-height: 33px;
+    font-size: 24px;
+    line-height: 29px;
     font-weight: 600;
     letter-spacing: -0.043em;
     margin-block: 9px;
   }
   .inspector p {
     max-width: 19.5em;
-    font-size: 15px;
-    line-height: 22px;
+    font-size: 14px;
+    line-height: 21px;
     letter-spacing: -0.015em;
   }
   .filters {
     border-bottom: 1px solid var(--rule);
-    gap: 22px;
-    padding-top: 15px;
+    gap: 18px;
+    padding-top: 10px;
   }
   .filters button {
     position: relative;
@@ -327,7 +327,7 @@
     margin-bottom: 2px;
     border-radius: 6px;
     padding-inline: 10px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     gap: 0;
   }
@@ -354,7 +354,7 @@
     color: #a5362d;
   }
   .transport {
-    height: 68px;
+    height: 58px;
     background: #fcfdfc;
     border-top: 1px solid var(--rule);
     padding-inline: 22px;
@@ -456,6 +456,26 @@
   .scrub:has(input:focus-visible) {
     outline: 2px solid #197e70;
     outline-offset: 8px;
+  }
+  .filters button {
+    min-width: 80px;
+  }
+  .filters button:first-child {
+    min-width: 87px;
+  }
+  .scrub i {
+    transition: transform 260ms var(--spring);
+  }
+  .scrub:is(:hover, :focus-within) div i {
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  @media (min-width: 821px) {
+    .run-title > span + span > span:first-child {
+      min-width: 165px;
+    }
+    .run-title > span + span > span + span {
+      min-width: 104px;
+    }
   }
   @media (max-width: 1130px) {
     .days,
@@ -826,6 +846,10 @@
     .run-title > span + span,
     .run-title > span:first-child > span {
       font-size: 11px;
+    }
+    .filters button,
+    .filters button:first-child {
+      min-width: 0;
     }
     .filters {
       gap: 10px;

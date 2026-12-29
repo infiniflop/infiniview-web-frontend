@@ -6,6 +6,7 @@ import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { WaitlistForm } from "@/components/site/waitlist-form";
 import { Mark, Arrow } from "@/components/skylight/brand";
 import { Motion, Menu, FAQ, Context } from "@/components/skylight/context";
+import { Waves } from "@/components/skylight/waves";
 import { Replay } from "@/components/skylight/replay";
 import { Findings } from "@/components/skylight/findings";
 import { Inventory } from "@/components/skylight/inventory";
@@ -40,7 +41,7 @@ export default function Home() {
     <main id="main" className={`skylight ${GeistSans.variable} ${GeistMono.variable}`}>
       <Motion>
         <section className="sunrise relative text-center">
-          <div className="art" aria-hidden="true" />
+          <Waves />
           <header className="wide relative flex items-center justify-between">
             <Brand />
             <Menu

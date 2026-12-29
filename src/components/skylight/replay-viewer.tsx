@@ -146,7 +146,7 @@ export function ReplayViewer({ compact, children }: { compact: boolean; children
   );
   return (
     <FullscreenControl value={button}>
-      <div ref={frame} onKeyDown={onKeyDown} onClick={followFindings}>
+      <div className="replay-frame" ref={frame} onKeyDown={onKeyDown} onClick={followFindings}>
         {mode === "dialog" ? (
           <dialog
             ref={dialog}

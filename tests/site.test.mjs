@@ -113,7 +113,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.locator("main>section").count(), 6);
       assert.equal(await page.locator("h1").innerText(), "See the bug happen.");
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
-      for (const selector of ["#join input", ".viewer", ".evidence", ".inventory"])
+      for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -424,8 +424,8 @@ test("keyboard users can continue through preview views after activating a link"
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
-  { name: "desktop", width: 1440, height: 4708, sliceHeight: 1240, offsets: [0, 1160, 2320, 3468] },
-  { name: "mobile", width: 390, height: 6112, sliceHeight: 1588, offsets: [0, 1508, 3016, 4524] },
+  { name: "desktop", width: 1440, height: 4306, sliceHeight: 1240, offsets: [0, 1022, 2044, 3066] },
+  { name: "mobile", width: 390, height: 5893, sliceHeight: 1588, offsets: [0, 1435, 2870, 4305] },
 ]) {
   test(`Skylight artboard at ${width}px`, async (t) => {
     const page = await open(t, {
@@ -455,6 +455,20 @@ for (const { name, width, height, sliceHeight, offsets } of [
         .first()
         .evaluate((el) => getComputedStyle(el, "::before").animationName),
       "none",
+    );
+    await page.mouse.move(width / 3, 200);
+    assert.deepEqual(
+      await page.locator(".sunrise .art span").evaluateAll((layers) =>
+        layers.map((layer) => [
+          getComputedStyle(layer).transform,
+          getComputedStyle(layer, "::before").animationName,
+        ]),
+      ),
+      Array.from({ length: 3 }, () => ["none", "none"]),
+    );
+    assert.equal(
+      await page.locator(".sunrise").evaluate((el) => el.getAnimations({ subtree: true }).length),
+      0,
     );
     if (width === 390) {
       assert.deepEqual(
@@ -530,6 +544,8 @@ test("mobile menu dismisses on outside tap, Escape, resize and navigation", asyn
   await page.goBack();
   await page.locator(".access:focus").waitFor();
   await page.goForward();
+  // Same-document navigation resolves before the hashchange focus handler.
+  await page.locator("#waitlist:focus").waitFor();
   await page.keyboard.press("Tab");
   assert.equal(await page.locator("#join-email:focus").count(), 1);
 });
@@ -563,6 +579,30 @@ async function switchRow(row) {
   const after = await row.boundingBox();
   assert.ok(Math.abs(after.y - before.y) < 1, "the activated heading moved under the pointer");
 }
+
+test("agent and finding selections keep the whole section stationary", async (t) => {
+  const page = await open(t);
+  await page.goto("/", { waitUntil: "networkidle" });
+  for (const width of [390, 768, 1440, 1728]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const selector of [".agent-flow", ".finding-list"]) {
+      const group = page.locator(selector);
+      await group.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const geometry = () => group.evaluate((el) => [
+        scrollY,
+        el.closest("section").getBoundingClientRect().bottom,
+        ...[...el.querySelectorAll("button")].map((row) => row.getBoundingClientRect().top),
+      ]);
+      const before = await geometry();
+      for (const row of await group.getByRole("button").all()) {
+        await row.click();
+        assert.deepEqual(await geometry(), before);
+        await row.dblclick();
+        assert.deepEqual(await geometry(), before);
+      }
+    }
+  }
+});
 
 for (const width of [1440, 390]) {
   test(`Replay clock, trace filters and calendar agree at ${width}px`, async (t) => {
@@ -697,10 +737,19 @@ for (const width of [1440, 390]) {
     await page.goto("/", { waitUntil: "networkidle" });
     const button = (name) => page.getByRole("button", { name, exact: true });
     const rows = page.locator(".agents button");
-    for (const row of await rows.all()) {
+    for (const [index, row] of (await rows.all()).entries()) {
       await switchRow(row);
       assert.equal(await row.getAttribute("aria-pressed"), "true");
-      await row.locator(".handoff").waitFor();
+      const handoff = page.locator(".handoff:visible");
+      await handoff.waitFor();
+      assert.equal(
+        await handoff.evaluate((el) => el.parentElement.id),
+        await row.getAttribute("aria-controls"),
+      );
+      assert.equal(
+        await handoff.evaluate((el) => [...el.parentElement.children].indexOf(el)),
+        index,
+      );
     }
     const findings = page.locator(".finding-toggle");
     for (const [i, request] of [
@@ -711,13 +760,15 @@ for (const width of [1440, 390]) {
       const row = findings.nth(i);
       if (i) await switchRow(row);
       assert.equal(await row.getAttribute("aria-expanded"), "true");
-      assert.equal(await page.locator(".evidence").count(), 1);
-      const evidence = await page.locator(".evidence").boundingBox();
-      if (i < 2) {
-        const next = await findings.nth(i + 1).boundingBox();
-        assert.ok(evidence.y + evidence.height <= next.y, "evidence overlaps the next finding");
-      }
-      assert.equal(await page.locator(".delta").count(), 2);
+      assert.equal(await page.locator(".evidence:visible").count(), 1);
+      const evidence = await page.locator(".evidence:visible").boundingBox();
+      const last = await findings.last().boundingBox();
+      assert.ok(last.y + last.height <= evidence.y, "evidence overlaps a finding");
+      assert.equal(
+        await page.locator(".evidence:visible").evaluate((el) => el.parentElement.id),
+        await row.getAttribute("aria-controls"),
+      );
+      assert.equal(await page.locator(".delta:visible").count(), 2);
       const bodies = await page.locator(".delta div + div code:visible").allInnerTexts();
       assert.equal(bodies.length, 2);
       assert.notDeepEqual(JSON.parse(bodies[0]), JSON.parse(bodies[1]));
@@ -739,7 +790,9 @@ for (const width of [1440, 390]) {
     }
     const lastFinding = findings.last();
     await lastFinding.click();
-    await page.locator(".delta").first().waitFor({ state: "detached" });
+    await page.locator(".outcomes").waitFor();
+    assert.equal(await page.locator(".delta:visible").count(), 0);
+    assert.equal(await button("Copy request").count(), 0);
     // Scrolling up can leave the focused disclosure below the viewport.
     await page.evaluate(() => scrollBy({ top: -innerHeight, behavior: "instant" }));
     await page.keyboard.press("Enter");

@@ -16,7 +16,7 @@ import {
   User,
 } from "lucide-react";
 import { Toggle } from "./context";
-import { useAnchoredRow } from "./interaction";
+import { revealKeyboardTarget } from "./interaction";
 
 const findings = [
   {
@@ -208,7 +208,7 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
 }
 
 export function Findings() {
-  const [current, select] = useAnchoredRow(0);
+  const [current, select] = useState(0);
   return (
     <section className="bound" id="findings" tabIndex={-1}>
       <div className="flex items-end justify-between">
@@ -228,17 +228,23 @@ export function Findings() {
           View sample review <ArrowUpRight size={16} />
         </Link>
       </div>
-      {findings.map((item, i) => {
-        const open = current === i;
-        return (
-          <div key={item.title}>
+      <div className="finding-list">
+        {findings.map((item, i) => {
+          const open = current === i;
+          return (
             <button
+              key={item.title}
+              id={`finding-${i}`}
               className="finding-toggle"
+              aria-controls={`evidence-${i}`}
               aria-expanded={open}
-              onClick={(e) => select(open ? -1 : i, e.currentTarget)}
+              onClick={(event) => {
+                revealKeyboardTarget(event.currentTarget);
+                select(open ? -1 : i);
+              }}
             >
               <span>
-                <item.Icon size={21} />
+                <item.Icon size={18} />
                 {item.type}
               </span>
               <strong>{item.title}</strong>
@@ -257,10 +263,35 @@ export function Findings() {
               </span>
               <Toggle open={open} />
             </button>
-            {open && <Evidence item={item} />}
+          );
+        })}
+      </div>
+      {/* Overlapping grid items reserve the tallest trace at each breakpoint. */}
+      <div className="traces">
+        {findings.map((item, i) => (
+          <div
+            key={item.title}
+            id={`evidence-${i}`}
+            role="region"
+            aria-labelledby={`finding-${i}`}
+            inert={current !== i}
+          >
+            <Evidence key={current === i ? "open" : "closed"} item={item} />
           </div>
-        );
-      })}
+        ))}
+        <div className="outcomes" inert={current !== -1}>
+          {findings.map(({ path, action, outcome, commit }) => (
+            <div key={path}>
+              <code>{path}</code>
+              <span>{action}</span>
+              <strong>
+                {commit ? <CircleCheck size={17} /> : <CircleAlert size={17} />}
+                {outcome}
+              </strong>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

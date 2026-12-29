@@ -18,14 +18,18 @@ function inView(element: Element) {
 export function useFragmentFocus() {
   useEffect(() => {
     const landingState = history.state;
-    const sources = new Map<string, { hash: string; trigger: HTMLElement }>();
+    const sources = new Map<string, { hash: string; trigger: HTMLElement; expanded: boolean }>();
     function remember(event: MouseEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
       if (!link || link.hash === location.hash) return;
       const menu = link.closest(".menu")?.querySelector("button");
-      sources.set(location.hash, { hash: link.hash, trigger: menu?.offsetWidth ? menu : link });
+      sources.set(location.hash, {
+        hash: link.hash,
+        trigger: menu?.offsetWidth ? menu : link,
+        expanded: !!link.closest('.viewer[data-expanded="true"]'),
+      });
     }
     function restore(event: HashChangeEvent) {
       // Native fragment entries have no state, so the App Router skips them
@@ -37,7 +41,9 @@ export function useFragmentFocus() {
         const trigger = source.trigger.isConnected
           ? source.trigger
           : Array.from(document.links).find((link) => link.hash === source.hash);
-        if (trigger && inView(trigger)) {
+        // The fullscreen link was visible when activated even if its inline
+        // counterpart is just below the restored viewport on a short screen.
+        if (trigger && (source.expanded || inView(trigger))) {
           trigger.focus({ preventScroll: true });
           return;
         }
@@ -74,6 +80,12 @@ export function useCompact(maxWidth: number) {
     () => media?.matches ?? false,
     () => false,
   );
+}
+
+// Fixed panels never compensate scroll. Only bring back a keyboard target
+// that was scrolled completely out of view before activation.
+export function revealKeyboardTarget(button: HTMLButtonElement) {
+  if (!inView(button)) button.scrollIntoView({ block: "center", behavior: "instant" });
 }
 
 // When an earlier row folds, keep the activated heading under the pointer.

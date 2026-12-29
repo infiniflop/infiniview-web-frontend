@@ -1,15 +1,15 @@
 @scope (.skylight) {
   #findings {
-    padding: 68px 0 74px;
+    padding: 52px 0 65px;
   }
   #findings p {
-    font-size: 18px;
-    line-height: 27px;
+    font-size: 17px;
+    line-height: 26px;
     letter-spacing: -0.02em;
     padding-bottom: 4px;
   }
   .samples {
-    padding: 60px 0 16px;
+    padding: 42px 0 14px;
     font-size: 15px;
     font-weight: 500;
     line-height: 21px;
@@ -18,63 +18,166 @@
   .samples a {
     color: var(--ink);
   }
-  .finding-toggle {
+  .finding-list {
     display: grid;
-    grid-template-columns: 271px 1fr 184px 22px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-block: 1px solid #d5dedb;
+  }
+  .finding-toggle {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "type toggle" "title title" "status status";
     align-items: center;
-    width: 100%;
-    border-top: 1px solid #d5dedb;
-    min-height: 92px;
-    font-size: 23px;
-    line-height: 30px;
-    letter-spacing: -0.032em;
-    font-weight: 500;
+    align-content: start;
+    gap: 9px;
+    padding: 18px;
+    font-size: 18px;
+    line-height: 23px;
+    letter-spacing: -0.025em;
+  }
+  .finding-toggle + button {
+    border-left: 1px solid var(--rule);
+  }
+  .finding-toggle::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: #158267;
+    transform: scaleX(0);
+    transition: transform 320ms var(--settle);
+  }
+  .finding-toggle[aria-expanded="true"] {
+    background: #eff9f4;
+  }
+  .finding-toggle[aria-expanded="true"]::before {
+    transform: scaleX(1);
   }
   .finding-toggle > strong {
-    font-weight: 500;
+    grid-area: title;
+    font-weight: 550;
+    text-wrap: balance;
+    min-height: 2lh;
+  }
+  @media (min-width: 1150px) {
+    .finding-toggle > strong {
+      min-height: 0;
+    }
   }
   .finding-toggle > span {
     display: flex;
     align-items: center;
-    font-size: 16px;
-    gap: 11px;
-    letter-spacing: -0.02em;
+    font-size: 14px;
+    line-height: 20px;
+    gap: 7px;
+    letter-spacing: -0.01em;
     color: var(--copy);
   }
-  .finding-toggle span:nth-child(3),
-  .finding-toggle svg,
-  .samples + div button > span:first-child {
+  .finding-toggle > span:first-child {
+    grid-area: type;
+    font-weight: 500;
+  }
+  .finding-toggle > span:last-child {
+    grid-area: toggle;
+    transition: transform 420ms var(--spring);
+  }
+  .finding-toggle > span:nth-child(3) {
+    grid-area: status;
+    font-size: 13px;
     color: var(--good);
   }
-  .finding-toggle span:nth-child(3) {
-    font-size: 14px;
-    gap: 6px;
-    letter-spacing: -0.014em;
-  }
-  .samples + div + div .finding-toggle span:nth-child(3),
-  .samples + div + div .finding-toggle span:nth-child(3) svg {
+  .finding-toggle:nth-child(2) > span:nth-child(3),
+  .outcomes .lucide-circle-alert {
     color: #aa471d;
   }
-  .finding-toggle span:last-child svg,
-  .finding-toggle span:first-child svg {
-    color: var(--copy);
+  .traces {
+    margin-top: 18px;
+    display: grid;
+  }
+  .traces > div {
+    grid-area: 1 / 1;
+    min-width: 0;
+    display: grid;
+  }
+  .traces [inert] {
+    visibility: hidden;
+  }
+  .outcomes > div {
+    display: grid;
+    grid-template-columns: 30% 34% 1fr;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 15px;
+  }
+  .outcomes strong {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .outcomes svg {
+    color: var(--good);
+  }
+  .outcomes code {
+    font-size: 14px;
+    color: var(--quiet);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .finding-toggle > span:first-child svg,
+    .finding-toggle > strong {
+      transition: transform 350ms var(--spring);
+      transform-origin: left;
+    }
+    .finding-toggle:is(:hover, :focus-visible) > span:first-child svg {
+      transform: scale(1.16);
+    }
+    .finding-toggle:is(:hover, :focus-visible) > strong {
+      transform: translateX(3px);
+    }
+    .finding-toggle:active > strong {
+      transform: scale(.98);
+    }
+    .traces > div:not([inert]) :is(.request, .delta, .assertion),
+    .outcomes:not([inert]) > div {
+      animation: inspect 460ms var(--spring) backwards;
+    }
+    .traces > div:not([inert]) .delta {
+      animation-delay: 45ms;
+    }
+    .traces > div:not([inert]) .delta + .delta {
+      animation-delay: 90ms;
+    }
+    .traces > div:not([inert]) .assertion {
+      animation-delay: 135ms;
+    }
   }
   .evidence {
     display: grid;
-    grid-template-columns: 390px minmax(0, 1fr);
+    grid-template-columns: 35% minmax(0, 1fr);
     border: 1px solid #cfdcd9;
     border-radius: 12px;
     background: white;
     overflow: clip;
-    margin-bottom: 28px;
     font-size: 14px;
     line-height: 20px;
     color: var(--copy);
     letter-spacing: -0.012em;
   }
+  .request > code + code:not(.handler) {
+    min-height: 24px;
+    margin-bottom: 6px;
+  }
+  .response {
+    display: grid;
+    grid-template-rows: auto 1fr 1fr auto;
+    min-width: 0;
+  }
   .request {
     background: #f8faf9;
     border-right: 1px solid #dee6e3;
+    min-width: 0;
     padding: 0 24px;
   }
   .request > *,
@@ -100,7 +203,7 @@
     gap: 6px;
   }
   .request > code {
-    min-height: 57px;
+    min-height: 50px;
     color: var(--ink);
     font-size: 15px;
     font-weight: 500;
@@ -125,7 +228,7 @@
     margin-left: auto;
   }
   .trace-title {
-    height: 61px;
+    height: 54px;
     border-bottom: 1px solid var(--rule);
     color: var(--ink);
     font-size: 16px;
@@ -182,7 +285,7 @@
     font-weight: 500;
   }
   .delta code {
-    font-size: 15px;
+    font-size: 14px;
     letter-spacing: -0.018em;
     color: #293735;
     font-weight: 400;
@@ -203,10 +306,6 @@
     color: var(--good);
   }
   @media (max-width: 1100px) {
-    .finding-toggle {
-      grid-template-columns: 21% 1fr 18% 22px;
-      font-size: 20px;
-    }
     .evidence {
       grid-template-columns: 34% 1fr;
     }
@@ -264,54 +363,48 @@
       font-weight: 500;
       gap: 5px;
     }
+    .finding-list {
+      grid-template-columns: 1fr;
+    }
     .finding-toggle {
-      grid-template-columns: auto 1fr 28px;
+      grid-template-columns: auto 1fr 24px;
       grid-template-areas: "type status toggle" "title title toggle";
-      gap: 6px 4px;
-      padding-block: 20px;
-      font-size: 20px;
-      line-height: 25px;
-      letter-spacing: -0.035em;
-    }
-    .finding-toggle > span:first-child {
-      grid-area: type;
-      font-size: 14px;
-      gap: 6px;
-      line-height: 20px;
-      letter-spacing: -0.014em;
-    }
-    .finding-toggle > span:first-child svg {
-      width: 17px;
-      height: 17px;
-    }
-    .finding-toggle > span:nth-child(3) {
-      grid-area: status;
-      justify-self: end;
-      font-size: 13px;
-      line-height: 20px;
-    }
-    .finding-toggle > span:nth-child(3) svg {
-      width: 14px;
-      height: 14px;
-    }
-    .finding-toggle > span:last-child {
-      grid-area: toggle;
+      gap: 5px 8px;
+      padding: 13px 10px;
+      font-size: 17px;
+      line-height: 22px;
     }
     .finding-toggle > strong {
-      grid-area: title;
-      font-weight: 550;
-      text-wrap: pretty;
+      min-height: 0;
+    }
+    .finding-toggle + button {
+      border-left: 0;
+      border-top: 1px solid var(--rule);
+    }
+    .finding-toggle > span:nth-child(3) {
+      justify-self: end;
+    }
+    .finding-toggle > span:first-child {
+      font-size: 13px;
+    }
+    .outcomes > div {
+      grid-template-columns: 1fr;
+      align-content: center;
+      gap: 12px;
+    }
+    .traces {
+      margin-top: 14px;
     }
     .evidence {
-      display: block;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
       border-radius: 16px;
       border-color: #cadbd5;
-      margin-bottom: 24px;
       letter-spacing: -0.014em;
     }
-    .request,
-    .response > * {
-      padding-inline: 16px;
+    .response {
+      grid-template-rows: auto 1fr auto auto;
     }
     .request {
       border: 0;
@@ -435,9 +528,16 @@
       height: 0;
     }
   }
-  @media (max-width: 420px) {
-    .samples + div + div .finding-toggle strong {
-      max-width: 260px;
+  @media (max-width: 360px) {
+    .finding-toggle {
+      column-gap: 3px;
+      padding-inline: 4px;
+    }
+    .finding-toggle > span {
+      gap: 4px;
     }
   }
+}
+@keyframes inspect {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
 }

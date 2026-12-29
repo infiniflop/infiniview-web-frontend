@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { MotionConfig } from "motion/react";
-import { useAnchoredRow, useCompact, useFragmentFocus } from "./interaction";
+import { MotionConfig, useInView } from "motion/react";
+import { revealKeyboardTarget, useAnchoredRow, useCompact, useFragmentFocus } from "./interaction";
 import {
   Activity,
   ArrowUpRight,
@@ -136,7 +136,10 @@ const agents = [
 ];
 
 export function Context() {
-  const [active, select] = useAnchoredRow(1);
+  const [selected, select] = useState<number | null>(null);
+  const active = selected ?? 1;
+  const panel = useRef<HTMLDivElement>(null);
+  const entered = useInView(panel, { once: true, amount: 0.35 });
   return (
     <section id="how-it-works" tabIndex={-1}>
       <div className="bound flex justify-between">
@@ -160,7 +163,7 @@ export function Context() {
             request history, and findings.
           </div>
         </div>
-        <div className="agents">
+        <div className="agents" ref={panel} data-entered={entered} data-preview={selected === null}>
           <div className="branch flex items-center justify-between">
             <span>
               <GitPullRequest size={21} />
@@ -172,35 +175,49 @@ export function Context() {
               <strong>●  Active</strong>
             </span>
           </div>
-          {agents.map(({ name, icon: Icon, description, detail }, i) => (
-            <button
-              key={name}
-              aria-pressed={active === i}
-              onClick={(e) => select(i, e.currentTarget)}
-            >
-              {active === i && <span className="agent-bar" />}
-              <span className="agent-title">
-                <Icon size={20} />
-                <b>{name}</b>
-                <span>
-                  {i < 2 ? (
-                    <>
-                      <CornerDownRight size={15} />
-                      Shared to context
-                    </>
-                  ) : i === 2 ? (
-                    "Race confirmed under load"
-                  ) : (
-                    <>
-                      ML-DSA <span>FIPS 204</span> <ArrowUpRight size={16} />
-                    </>
-                  )}
+          <div className="agent-flow">
+            <span className="agent-track" aria-hidden>
+              <span style={{ transform: `translateY(${active * 100}%)` }} />
+            </span>
+            {agents.map(({ name, icon: Icon, description }, i) => (
+              <button
+                key={name}
+                aria-pressed={active === i}
+                aria-controls="shared-context"
+                onClick={(event) => {
+                  revealKeyboardTarget(event.currentTarget);
+                  select(i);
+                }}
+              >
+                <span className="agent-title">
+                  <Icon size={19} />
+                  <b>{name}</b>
+                  <span>
+                    {i < 2 ? (
+                      <>
+                        <CornerDownRight size={15} />
+                        Shared to context
+                      </>
+                    ) : i === 2 ? (
+                      "Race confirmed under load"
+                    ) : (
+                      <>
+                        ML-DSA <span>FIPS 204</span> <ArrowUpRight size={16} />
+                      </>
+                    )}
+                  </span>
                 </span>
-              </span>
-              <span>{description}</span>
-              {active === i && <span className="handoff">{detail}</span>}
-            </button>
-          ))}
+                <span>{description}</span>
+              </button>
+            ))}
+          </div>
+          <div id="shared-context" aria-live="polite" aria-atomic="true">
+            {agents.map(({ name, detail }, i) => (
+              <div className="handoff" key={name} aria-hidden={i !== active}>
+                {detail}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
