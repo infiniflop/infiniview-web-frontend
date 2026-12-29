@@ -95,11 +95,18 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .locator('meta[name=description], meta[property^="og:"], meta[name^="twitter:"]')
       .all())
       copy(await meta.getAttribute("content"));
-    assert.equal(await page.locator("footer").count(), 1);
+    assert.equal(await page.locator("footer").count(), route.startsWith("/preview") ? 0 : 1);
     if (route.startsWith("/preview")) {
-      assert.match(text, /Read-only sample review/);
-      assert.match(text, /Interaction testing completed/);
-      assert.match(text, /Reschedule Design sync/);
+      assert.equal(await page.getByText("Sample data", { exact: true }).count(), 1);
+      assert.equal(await page.locator(".viewer, video").count(), 0);
+      if (route === "/preview") {
+        assert.match(text, /Reschedule Design sync/);
+        for (const topic of ["Stress testing", "Security testing", "Post-quantum readiness"])
+          assert.ok(text.includes(topic));
+      } else {
+        assert.match(text, /Moving a meeting leaves a duplicate/);
+        assert.match(text, /PATCH .*events.*42/);
+      }
       assert.doesNotMatch(text, /Skipped|refund|billing app/i);
       assert.doesNotMatch(text, /Reviews \/|caliber-pay/);
       const robots = await page.locator("meta[name=robots]").getAttribute("content");
@@ -375,7 +382,7 @@ test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
   await submitPending(page);
   await page.locator(".actions a[href='/preview']").click();
-  await page.locator(".workspace #summary").waitFor();
+  await page.locator(".iv-demo .review-list").waitFor();
   await page.waitForFunction(() => window.waitlistSignal.aborted);
   assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
 });
@@ -422,7 +429,7 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
       await page.locator(".actions .primary").press("Enter");
       await sample.press("Enter");
     }
-    const review = page.getByRole("heading", { name: "Reschedule Design sync" });
+    const review = page.getByRole("heading", { name: "Reviews", exact: true });
     await review.waitFor();
     assert.equal(page.url(), baseURL + "/preview");
 
@@ -437,17 +444,35 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
   });
 }
 
-test("keyboard users can continue through preview views after activating a link", async (t) => {
+test("keyboard navigation, suppression, history and reset stay local to the preview", async (t) => {
   const page = await open(t);
-  await page.goto("/preview?view=evidence", { waitUntil: "networkidle" });
-  const impact = page.locator(".tabs").getByText("Impact");
-  await impact.focus();
-  await page.keyboard.press("Enter");
-  await page.getByText(/old time still looks booked/i).waitFor();
-  assert.ok((await page.locator(".panel:visible").boundingBox()).height < 200);
-  assert.equal(await page.locator(".panel:visible").count(), 1);
-  await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
+  await page.goto("/preview", { waitUntil: "networkidle" });
+  const review = page.getByRole("link", { name: /Open review Reschedule/ });
+  const finding = page.getByRole("link", { name: /Open finding Moving/ });
+  await review.press("Enter");
+  await finding.press("Enter");
+  await page.getByRole("tab", { name: "Evidence" }).press("End");
+  await page.getByRole("heading", { name: "Suggested fix" }).waitFor();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator(":focus").innerText(), "Code");
+  const suppress = page.getByRole("button", { name: "Suppress for this repo" });
+  const undo = page.getByRole("button", { name: "Remove suppression" });
+  await suppress.press("Enter");
+  await undo.waitFor();
+  await page.goBack();
+  await finding.getByText("Suppressed").waitFor();
+  assert.ok(await finding.evaluate(el => document.activeElement === el));
+  await page.goForward();
+  await undo.press("Enter");
+  await suppress.press("Enter");
+  await page.getByRole("button", { name: "Reset demo" }).press("Enter");
+  await review.press("Enter");
+  await finding.press("Enter");
+  await suppress.waitFor();
+  await page.keyboard.press("Escape");
+  await finding.waitFor();
+  await page.keyboard.press("Escape");
+  await review.waitFor();
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
@@ -1165,16 +1190,14 @@ test("autoplay continues inside the mobile fallback dialog and after it closes",
 
   for (const height of [664, 844]) {
     await page.setViewportSize({ width: 390, height });
-    for (const path of ["/", "/preview"]) {
-      await page.goto(path, { waitUntil: "networkidle" });
-      await expectProgress();
-      await toggle.tap();
-      await dialog.waitFor();
-      await expectProgress();
-      await toggle.tap();
-      await dialog.waitFor({ state: "detached" });
-      await expectProgress();
-    }
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expectProgress();
+    await toggle.tap();
+    await dialog.waitFor();
+    await expectProgress();
+    await toggle.tap();
+    await dialog.waitFor({ state: "detached" });
+    await expectProgress();
   }
 });
 
@@ -1201,14 +1224,12 @@ test("automatic playback opens on the drag and returns to normal speed at the du
   const page = await open(t);
   for (const width of [375, 390, 1440]) {
     await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
-    for (const path of ["/", "/preview"]) {
-      await page.goto(path, { waitUntil: "networkidle" });
-      const time = () => page.getByRole("slider").evaluate((el) => el.valueAsNumber);
-      assert.ok(await time() >= 2.6);
-      await page.locator(".duplicate").waitFor({ timeout: 3100 });
-      assert.equal(await page.locator(".speed code").textContent(), "1×");
-      assert.ok(await time() >= 8);
-    }
+    await page.goto("/", { waitUntil: "networkidle" });
+    const time = () => page.getByRole("slider").evaluate((el) => el.valueAsNumber);
+    assert.ok(await time() >= 2.6);
+    await page.locator(".duplicate").waitFor({ timeout: 3100 });
+    assert.equal(await page.locator(".speed code").textContent(), "1×");
+    assert.ok(await time() >= 8);
   }
 });
 

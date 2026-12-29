@@ -24,6 +24,8 @@ try {
     if (response?.status() !== (name === "404" ? 404 : 200)) {
       throw new Error(`Cannot render ${route} (HTTP ${response?.status() ?? "no response"})`);
     }
+    // Both calendar cards use the homepage illustration. The workspace has no player.
+    if (name === "preview") await page.goto(new URL("/", url).href);
     // Reduced motion pauses the real sample at the first failed check (00:08).
     const replay = name === "home" || name === "preview";
     if (replay) await page.locator('.inspector[data-failed="true"]').waitFor();
@@ -96,6 +98,14 @@ try {
       .sunrise .transport > div:last-child { display:none }
       .sunrise .transport code { font-size:19px }
     ` });
+    // The replacement markup starts three CSS image requests on non-home routes.
+    await page.waitForFunction(() => {
+      const layers = document.querySelectorAll(".sunrise .art span");
+      return layers.length === 3 && Array.from(layers).every(layer => {
+        const url = getComputedStyle(layer, "::before").backgroundImage.slice(5, -2);
+        return performance.getEntriesByName(url, "resource").length > 0;
+      });
+    });
     await page.evaluate(() => document.fonts.ready);
     cards.set(name, await page.screenshot({ type: "jpeg", quality: 93 }));
   }

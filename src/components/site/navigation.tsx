@@ -5,7 +5,7 @@ import { Header } from "../skylight/site-links";
 
 export function Navigation() {
   const pathname = usePathname();
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname === "/preview") return null;
   return (
     <div className="skylight site-header">
       <Header pricing={pathname === "/pricing"} />
