@@ -128,7 +128,7 @@ const agents = [
         Mapped the ECDSA P-256 verifier in <code>signing/artifact.go:91</code>
       </>
     ),
-    detail: "Added the webhook verifier to the signature migration map.",
+    detail: "Added the artifact verifier to the signature migration map.",
   },
 ];
 
@@ -271,7 +271,7 @@ export function Context() {
                   }
                 }}
                 onPointerMove={(event) => {
-                  if (event.pointerType !== "touch" && !replaying && !reduced && !focused && step !== i) {
+                  if (event.pointerType !== "touch" && !complete && !replaying && !reduced && !focused && step !== i) {
                     inspect(i);
                   }
                 }}

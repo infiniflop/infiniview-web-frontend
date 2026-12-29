@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
+import "./(site)/skylight.css";
 import { headers } from "next/headers";
 import { Navigation } from "@/components/site/navigation";
 import { Analytics } from "@vercel/analytics/next";

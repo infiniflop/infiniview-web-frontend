@@ -259,7 +259,7 @@ export function Inventory({ cbom }: { cbom: string }) {
         <div>
           <Layers size={21} />
           <b>Cryptographic inventory</b>
-          <span>14 call sites  ·  6 packages</span>
+          <span>14 call sites <span>6 packages</span></span>
         </div>
         {!compact && controls}
       </div>

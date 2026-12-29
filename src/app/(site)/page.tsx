@@ -3,13 +3,12 @@ import Link from "next/link";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { WaitlistForm } from "@/components/site/waitlist-form";
 import { Arrow } from "@/components/skylight/brand";
-import { Motion, Menu, FAQ, Context } from "@/components/skylight/context";
+import { Motion, FAQ, Context } from "@/components/skylight/context";
 import { Waves } from "@/components/skylight/waves";
 import { Replay } from "@/components/skylight/replay";
 import { Findings } from "@/components/skylight/findings";
 import { Inventory } from "@/components/skylight/inventory";
-import { Brand, Footer, SiteLinks, docs } from "@/components/skylight/site-links";
-import "./skylight.css";
+import { Header, Footer, docs } from "@/components/skylight/site-links";
 
 export default function Home() {
   return (
@@ -17,18 +16,7 @@ export default function Home() {
       <Motion>
         <section className="sunrise relative text-center">
           <Waves />
-          <header className="wide relative flex items-center justify-between">
-            <Brand home />
-            <Menu
-              access={
-                <a className="access" href="#waitlist">
-                  Get early access <Arrow small />
-                </a>
-              }
-            >
-              <SiteLinks home />
-            </Menu>
-          </header>
+          <Header home />
           <h1 className="relative">See the bug happen.</h1>
           <p className="relative">
             Infiniview runs every pull request in an isolated sandbox where security, <br />

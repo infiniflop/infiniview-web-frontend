@@ -26,6 +26,16 @@
 html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
   overflow: hidden;
 }
+/* At the bottom of the page the viewport floor belongs to the shore.
+   Keep the waves and footer against the bottom while an answer closes. */
+main.skylight {
+  display: flex;
+  flex-direction: column;
+  min-height: inherit;
+}
+.skylight:is(.site-header, .sample-replay) {
+  background: transparent;
+}
 @scope (.skylight) {
   *,
   *::before,
@@ -323,7 +333,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     padding-top: 32px;
   }
   @media (min-width: 1149px) {
-    #how-it-works .bound { max-width: 1112px; }
+    #how-it-works .agents { width: 564px; }
   }
   .sandbox h2 {
     font-size: clamp(36px, 4vw, 48px);
@@ -746,6 +756,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     outline-offset: 0;
   }
   .shore {
+    flex-grow: 1;
     height: 576px;
     padding-top: 58px;
     background: linear-gradient(
@@ -849,6 +860,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     color: var(--quiet);
   }
   .waitlist-msg {
+    position: absolute;
+    inset: 100% 0 auto;
     font-size: 14px;
     color: var(--bad);
     margin-top: 8px;
@@ -1052,7 +1065,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       width: 22px;
       height: 16px;
     }
-    .sunrise {
+    .sunrise, :scope.site-header::before {
       background: radial-gradient(
         ellipse 109% 290px at 53% 285px in oklab,
         #ffdeac,
@@ -1060,6 +1073,17 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
         #fffaf0 68%,
         #fcfdfb
       );
+    }
+    :scope.site-header::before {
+      z-index: -1;
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 160px;
+      mask-image: linear-gradient(black 72px, transparent);
+      pointer-events: none;
+    }
+    .sunrise {
       padding-bottom: 42px;
     }
     .sunrise h1,
@@ -1309,6 +1333,8 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       margin-inline: auto;
     }
     .shore {
+      display: flex;
+      flex-direction: column;
       height: auto;
       padding-top: 48px;
       background: linear-gradient(
@@ -1326,11 +1352,13 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       line-height: 45px;
       letter-spacing: -0.05em;
       max-width: 460px;
-      margin: auto;
+      margin-inline: auto;
     }
     .shore > p {
       margin: 16px auto 26px;
     }
+    .shore :is(form, .done) { margin-block: 0; }
+    .shore footer { margin-top: auto; }
     .waitlist,
     .done {
       height: 116px;
@@ -1369,10 +1397,6 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     }
     .waitlist .primary {
       width: 100%;
-    }
-    .waitlist-msg {
-      position: absolute;
-      inset: 100% 0 auto;
     }
     .shore .art {
       inset: auto 0 76px;
@@ -1507,20 +1531,20 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
     .sunrise .replay-frame {
       animation: settle-replay 480ms var(--spring);
     }
-    .sunrise :is(header, .actions) :is(a, button),
+    :is(header, .actions) :is(a, button),
     .trace-title button {
       transition: transform 300ms var(--spring), opacity 140ms ease-out;
     }
-    .sunrise :is(a, button) svg,
+    :is(.sunrise, .site-header, .sample-replay) :is(a, button) svg,
     footer .wordmark svg,
     .trace-title button svg,
     .samples a svg {
       transition: transform 350ms var(--spring);
     }
-    .sunrise :is(header, .actions) a:active,
-    .sunrise .menu button:active svg,
+    :is(header, .actions) a:active,
+    .menu button:active svg,
     .samples a:active svg,
-    .sunrise .viewer :is(a, button):active svg,
+    .viewer :is(a, button):active svg,
     .trace-title button:active svg {
       transform: scale(.96);
       transition-duration: 85ms;
@@ -1550,7 +1574,7 @@ html:has(.skylight :is(dialog[open], .viewer[data-expanded="true"])) {
       transform: translateX(1px);
     }
     @media (hover: hover) {
-      .sunrise :is(.access, .actions a):hover:not(:active) {
+      :is(.access, .actions a):hover:not(:active) {
         transform: translateY(-2px);
       }
       :is(.wordmark, .actions a + a, .viewer button, .menu button, .trace-title button):is(:hover, :focus-visible):not(:active) svg {

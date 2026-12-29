@@ -348,7 +348,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .events {
-      animation: receive 260ms var(--settle);
+      animation: switch-events 220ms var(--settle);
     }
   }
   /* Size each slot at its initial weight, independent of the selected tab. */
@@ -925,6 +925,9 @@
       font-size: 11px;
     }
   }
+}
+@keyframes switch-events {
+  from { opacity: .35; }
 }
 @keyframes reveal-result {
   from { opacity: .2; transform: translateY(4px); }

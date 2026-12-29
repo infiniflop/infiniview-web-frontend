@@ -82,7 +82,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
     "/pricing",
     "/preview",
     ...["evidence", "impact", "remediation"].map(
-      (v) => "/preview?finding=duplicate-refunds&view=" + v,
+      (v) => "/preview?view=" + v,
     ),
   ]) {
     const response = await page.goto(route);
@@ -96,8 +96,10 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       copy(await meta.getAttribute("content"));
     assert.equal(await page.locator("footer").count(), 1);
     if (route.startsWith("/preview")) {
-      assert.match(text, /Billing app/);
-      assert.match(text, /Review #184/);
+      assert.match(text, /Read-only sample review/);
+      assert.match(text, /Interaction testing completed/);
+      assert.match(text, /Reschedule Design sync/);
+      assert.doesNotMatch(text, /Skipped|refund|billing app/i);
       assert.doesNotMatch(text, /Reviews \/|caliber-pay/);
       const robots = await page.locator("meta[name=robots]").getAttribute("content");
       assert.match(robots, route === "/preview" ? /^index, follow$/ : /noindex/);
@@ -377,7 +379,7 @@ test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
   await submitPending(page);
   await page.locator(".actions a[href='/preview']").click();
-  await page.locator(".workspace .summary").waitFor();
+  await page.locator(".workspace #summary").waitFor();
   await page.waitForFunction(() => window.waitlistSignal.aborted);
   assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
 });
@@ -424,7 +426,7 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
       await page.locator(".actions .primary").press("Enter");
       await sample.press("Enter");
     }
-    const review = page.getByRole("heading", { name: "Add refunds to the billing page" });
+    const review = page.getByRole("heading", { name: "Reschedule Design sync" });
     await review.waitFor();
     assert.equal(page.url(), baseURL + "/preview");
 
@@ -441,13 +443,13 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
 
 test("keyboard users can continue through preview views after activating a link", async (t) => {
   const page = await open(t);
-  await page.goto("/preview?finding=duplicate-refunds&view=evidence", { waitUntil: "networkidle" });
+  await page.goto("/preview?view=evidence", { waitUntil: "networkidle" });
   const impact = page.locator(".tabs").getByText("Impact");
   await impact.focus();
   await page.keyboard.press("Enter");
-  await page.getByText(/excess credit/).waitFor();
-  assert.ok((await page.locator(".panel").boundingBox()).height < 200);
-  assert.equal(await page.locator(".panel").count(), 1);
+  await page.getByText(/old time still looks booked/i).waitFor();
+  assert.ok((await page.locator(".panel:visible").boundingBox()).height < 200);
+  assert.equal(await page.locator(".panel:visible").count(), 1);
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
 });
@@ -679,6 +681,10 @@ test("one webhook reaches both credits at the end of the handoff", async (t) => 
   const receipt = page.locator('.agents[data-complete="true"] .credits:visible');
   await receipt.waitFor();
   assert.deepEqual(await receipt.locator("code").allInnerTexts(), ["evt_8f24", "+$50.00", "+$50.00"]);
+  for (const row of await page.locator(".agent-flow button").all()) {
+    await row.hover();
+    assert.ok(await receipt.isVisible());
+  }
   await page.locator(".agent-flow button").nth(1).click();
   assert.equal(await page.locator(".credits:visible").count(), 0);
   assert.match(await page.locator(".handoff:visible").innerText(), /Replayed evt_8f24/);
@@ -787,6 +793,8 @@ test("filters, agents and findings keep the whole section stationary", async (t)
         scrollX,
         scrollY,
         el.closest("section").getBoundingClientRect().bottom,
+        el.nextElementSibling.getBoundingClientRect().left,
+        el.nextElementSibling.getBoundingClientRect().top,
         ...[...el.querySelectorAll("button")].flatMap((row) => {
           const { left, top } = row.getBoundingClientRect();
           return [left, top];

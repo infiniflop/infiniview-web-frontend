@@ -200,9 +200,8 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
         <div className="assertion">
           {commit ? <Check size={17} /> : <CircleAlert size={17} />}
           <span>
-            {item.action}
-            <span className="separator">{"  ·  "}</span>
-            {item.outcome}
+            <span>{item.action}</span>
+            <span>{item.outcome}</span>
           </span>
         </div>
       </div>

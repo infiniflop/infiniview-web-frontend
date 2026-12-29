@@ -67,6 +67,7 @@
     padding-left: 15px;
     border-left: 1px solid #d9e3df;
   }
+  .toolbar > div > span span { margin-left: 12px; }
   .toolbar > div > svg,
   .algorithm svg {
     color: #226765;

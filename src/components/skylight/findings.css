@@ -309,6 +309,11 @@
     font-weight: 500;
     white-space: pre-wrap;
   }
+  .assertion > span {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+  }
   .assertion svg {
     color: var(--good);
   }
@@ -528,10 +533,8 @@
     .assertion svg {
       margin-top: 2px;
     }
-    .assertion .separator {
-      font-size: 0;
-      display: block;
-      height: 0;
+    .assertion > span {
+      flex-direction: column;
     }
   }
   @media (max-width: 360px) {

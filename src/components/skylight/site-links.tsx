@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Mark } from "./brand";
+import { Arrow, Mark } from "./brand";
+import { Menu } from "./context";
 
 export const docs = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.infiniview.dev/";
 
@@ -17,7 +18,7 @@ export function Brand({ home = false }: { home?: boolean }) {
   );
 }
 
-export function SiteLinks({ home = false }: { home?: boolean }) {
+function SiteLinks({ home = false }: { home?: boolean }) {
   return (
     <>
       {home ? (
@@ -34,6 +35,23 @@ export function SiteLinks({ home = false }: { home?: boolean }) {
       <Link href="/pricing">Pricing</Link>
       <Docs />
     </>
+  );
+}
+
+export function Header({ home = false, pricing = false }) {
+  return (
+    <header className="wide relative flex items-center justify-between">
+      <Brand home={home} />
+      <Menu
+        access={
+          <a className="access" href={home || pricing ? "#waitlist" : "/#waitlist"}>
+            Get early access <Arrow small />
+          </a>
+        }
+      >
+        <SiteLinks home={home} />
+      </Menu>
+    </header>
   );
 }
 

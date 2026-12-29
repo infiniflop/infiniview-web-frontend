@@ -26,12 +26,12 @@ export function Plans() {
 }
 const questions = [
   [
-    "What does confirmed mean?",
-    "Runtime or interaction evidence supports the finding. A static warning alone doesn’t qualify. Check the evidence against the behavior you intended.",
+    "How much does early access cost?",
+    "Early access is free by invitation. Joining the waitlist doesn’t commit you to a paid plan.",
   ],
   [
     "Can I review a backend service on its own?",
-    "Infiniview supports browser-based web apps. The sample payments API is part of a web app with a billing page. A repository that can’t serve a supported app can be blocked.",
+    "Infiniview supports browser-based web apps. A repository that can’t serve a supported app can be blocked.",
   ],
   [
     "Does a clean review mean the app is secure?",
@@ -43,7 +43,7 @@ const questions = [
   ],
   [
     "What happens after early access?",
-    "Your account moves to Free when pricing launches. Joining the waitlist doesn’t commit you to a paid plan.",
+    "Your account moves to the Free plan when pricing launches. We’ll publish usage limits before the change.",
   ],
 ];
 export function Faq() {
@@ -57,7 +57,6 @@ export function Faq() {
 export function Closing() {
   return (
     <section className="section closing" id="waitlist">
-      <small>Early access</small>
       <h2>Bring your next pull request.</h2>
       <div className="skylight signup">
         <WaitlistForm id="join" />

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-// A shorter answer or tab can put the current scroll offset past the end of
+// A shorter answer can put the current scroll offset past the end of
 // the document. Keep only the visible extent, releasing it as we scroll up.
 export function useViewportFloor() {
   useEffect(() => {
