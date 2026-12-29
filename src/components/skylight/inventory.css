@@ -12,7 +12,6 @@
       #e5fbe6a6 58%,
       #defaee00
     );
-    filter: blur(0.85px);
   }
   #post-quantum .art:before {
     height: 900px;
@@ -21,12 +20,12 @@
   }
   #post-quantum h2 {
     line-height: 1.0625;
-    margin-bottom: 23px;
+    margin-bottom: 18px;
   }
   .inventory {
     background: white;
-    width: min(1064px, 92%);
-    margin: 40px auto 0;
+    width: min(1000px, 92%);
+    margin: 34px auto 0;
     border: 1px solid #cadeda;
     border-radius: 16px;
     overflow: clip;
@@ -51,10 +50,10 @@
     justify-content: space-between;
   }
   .toolbar {
-    height: 74px;
+    height: 62px;
     border-bottom: 1px solid var(--rule);
     letter-spacing: -0.032em;
-    font-size: 19px;
+    font-size: 17px;
   }
   .toolbar > div {
     gap: 14px;
@@ -85,6 +84,7 @@
     border-radius: 8px;
   }
   .switch {
+    position: relative;
     padding: 3px;
     background: #eef2f1;
     border-radius: 10px;
@@ -92,7 +92,8 @@
   }
   .switch button {
     position: relative;
-    isolation: isolate;
+    width: 76px;
+    justify-content: center;
     gap: 6px;
     padding-inline: 11px;
     border: none;
@@ -102,16 +103,21 @@
   .switch button[aria-pressed="true"] {
     color: var(--ink);
   }
-  .switch span {
+  .switch::before {
+    content: "";
     position: absolute;
-    inset: 0;
+    inset: 3px auto 3px 3px;
+    width: calc((100% - 9px) / 2);
     background: white;
     box-shadow: 0 1px 3px #1837331a;
     border-radius: 7px;
-    z-index: -1;
+    transition: transform 320ms var(--spring);
+  }
+  .switch[data-list="true"]::before {
+    transform: translateX(calc(100% + 3px));
   }
   .map {
-    padding: 24px 32px 18px;
+    padding: 18px 32px 12px;
     font-size: 14px;
     color: var(--copy);
   }
@@ -147,7 +153,7 @@
     height: 80px;
     gap: 12px;
     color: var(--ink);
-    font-size: 17px;
+    font-size: 16px;
     line-height: 22px;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -178,7 +184,7 @@
   }
   .pair a {
     font-weight: 600;
-    font-size: 18px;
+    font-size: 16px;
     letter-spacing: -0.025em;
     line-height: 25px;
     color: var(--ink);
@@ -186,7 +192,7 @@
   }
   .pair a span {
     color: #435955;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
   }
   .target a {
@@ -208,7 +214,7 @@
     width: 222px;
   }
   .format {
-    height: 56px;
+    height: 48px;
     background: #f7faf9;
     border-top: 1px solid var(--rule);
     color: #394146;
@@ -235,7 +241,7 @@
     padding: 0;
     color: var(--ink);
     width: min(540px, 94%);
-    font-size: 19px;
+    font-size: 17px;
     letter-spacing: -0.02em;
     overscroll-behavior: contain;
   }
@@ -256,7 +262,62 @@
     border-radius: 8px;
   }
   .inventory dialog a {
-    font-size: 15px;
+    font-size: 14px;
+  }
+  .inventory dialog button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .strand-cover {
+    opacity: 0;
+    transform-origin: right;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .map[data-entered="true"] .strand-cover {
+      animation: draw-across 850ms var(--settle) backwards;
+    }
+    .map[data-entered="true"] .compact .strand-cover {
+      transform-origin: bottom;
+      animation-name: draw-down;
+    }
+    .map[data-entered="true"] .pair + .pair .strand-cover {
+      animation-delay: 140ms;
+    }
+    .strands > circle {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 360ms var(--spring);
+    }
+    .pair:has([data-active="true"]) .strands > circle {
+      transform: scale(1.28);
+    }
+    .inventory :is(button, a) svg,
+    .algorithm button > span {
+      transition: transform 320ms var(--spring);
+    }
+    .inventory :is(button, a):is(:hover, :focus-visible) svg {
+      transform: scale(1.14);
+    }
+    .inventory :is(button, a):active svg {
+      transform: scale(.87);
+    }
+    .algorithm button[data-active="true"] > span {
+      transform: translateX(3px);
+    }
+    .inventory dialog[open] {
+      animation: unfold 360ms var(--spring);
+    }
+    .algorithm > a {
+      animation: receive 260ms var(--settle);
+    }
+  }
+  @media (pointer: coarse), (max-width: 910px) {
+    .inventory-controls button {
+      height: 44px;
+    }
   }
   @media (max-width: 910px) {
     .toolbar > div > span {
@@ -294,8 +355,8 @@
       padding: 63px 0 72px;
     }
     #post-quantum h2 {
-      font-size: 42px;
-      line-height: 43px;
+      font-size: 38px;
+      line-height: 41px;
       letter-spacing: -0.05em;
       margin-bottom: 18px;
     }
@@ -320,7 +381,7 @@
     }
     .inventory {
       width: calc(100% - 40px);
-      margin-top: 64px;
+      margin-top: 36px;
       display: flex;
       flex-direction: column;
       border-color: #cadbd5;
@@ -333,7 +394,7 @@
       flex-wrap: wrap;
       gap: 5px 9px;
       padding: 20px 16px 18px;
-      font-size: 19px;
+      font-size: 17px;
       line-height: 25px;
       letter-spacing: -0.014em;
     }
@@ -491,4 +552,16 @@
       font-size: 11px;
     }
   }
+}
+
+@keyframes draw-across {
+  from { opacity: 1; transform: scaleX(1); }
+  to { opacity: 1; transform: scaleX(0); }
+}
+@keyframes draw-down {
+  from { opacity: 1; transform: scaleY(1); }
+  to { opacity: 1; transform: scaleY(0); }
+}
+@keyframes unfold {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
 }

@@ -150,6 +150,46 @@ export function Replay() {
   const [muted, setMuted] = useState(true);
   const range = useRef<HTMLInputElement>(null);
   const sound = useRef<AudioContext | null>(null);
+  const automatic = useRef(true);
+
+  // Keep the reproduced bug as the static poster. Only start the first run
+  // after the replay has been visible long enough to see the original state.
+  useEffect(() => {
+    const frame = range.current!.closest(".replay-frame")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let started = false;
+    let timer: number;
+    function sync() {
+      clearTimeout(timer);
+      if (!automatic.current) return;
+      if (!visible || document.hidden || reduced.matches) {
+        setPlaying(false);
+      } else if (started) {
+        setPlaying(true);
+      } else {
+        timer = window.setTimeout(() => {
+          if (!automatic.current) return;
+          started = true;
+          clock.jump(0);
+          setPlaying(true);
+        }, 1200);
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.2;
+      sync();
+    }, { threshold: 0.2 });
+    observer.observe(frame);
+    reduced.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      reduced.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [clock]);
 
   useMotionValueEvent(clock, "change", (value) => {
     if (range.current) range.current.value = String(Math.floor(value * 10) / 10);
@@ -173,7 +213,10 @@ export function Replay() {
     const run = animate(clock, 12, {
       duration: (12 - clock.get()) / speed,
       ease: "linear",
-      onComplete: () => setPlaying(false),
+      onComplete: () => {
+        automatic.current = false;
+        setPlaying(false);
+      },
     });
     return () => run.stop();
   }, [clock, playing, speed]);
@@ -183,10 +226,12 @@ export function Replay() {
     void context?.close();
   }, []);
   function seek(at: number) {
+    automatic.current = false;
     setPlaying(false);
     clock.jump(at);
   }
   function play() {
+    automatic.current = false;
     if (clock.get() >= 12) clock.jump(0);
     setPlaying(!playing);
   }
@@ -258,6 +303,7 @@ export function Replay() {
             max={12}
             step={0.1}
             defaultValue={clock.get()}
+            onPointerDown={() => seek(clock.get())}
             onChange={(e) => seek(e.target.valueAsNumber)}
           />
         </div>
@@ -324,7 +370,7 @@ export function Replay() {
                 </button>
               ))}
             </div>
-            <div className="events">
+            <div className="events" key={tab}>
               {rows.map(({ at, label, Icon, status }) => (
                 <button
                   key={at}

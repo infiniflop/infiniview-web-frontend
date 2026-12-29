@@ -139,7 +139,7 @@
     .finding-toggle:active > strong {
       transform: scale(.98);
     }
-    .traces > div:not([inert]) :is(.request, .delta, .assertion),
+    .traces[data-entered="true"] > div:not([inert]) :is(.request > :not(.trace-title), .delta, .assertion),
     .outcomes:not([inert]) > div {
       animation: inspect 460ms var(--spring) backwards;
     }

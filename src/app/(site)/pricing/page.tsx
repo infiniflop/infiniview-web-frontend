@@ -9,7 +9,7 @@ export const metadata = {
 };
 export default function Pricing() {
   return (
-    <main className="wrap" id="main">
+    <main className="wrap pricing" id="main">
       <section className="section">
         <small>Pricing</small>
         <h1>Start with early access.</h1>

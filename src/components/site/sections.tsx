@@ -1,4 +1,5 @@
-import { ArrowDown, Plus } from "lucide-react";
+import { ArrowDown } from "lucide-react";
+import { FAQ } from "../skylight/context";
 import { WaitlistForm } from "./waitlist-form";
 
 export function Plans() {
@@ -49,17 +50,7 @@ export function Faq() {
   return (
     <section className="grid section" id="faq">
       <h2>FAQ</h2>
-      <div className="answers">
-        {questions.map(([q, a]) => (
-          <details key={q}>
-            <summary>
-              {q}
-              <Plus size={19} />
-            </summary>
-            <p>{a}</p>
-          </details>
-        ))}
-      </div>
+      <FAQ items={questions} />
     </section>
   );
 }

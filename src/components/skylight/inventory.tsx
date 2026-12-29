@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useInView } from "motion/react";
 import { useCompact } from "./interaction";
 import {
   ArrowUpRight,
@@ -146,12 +147,16 @@ function Strands({
         strokeWidth={compact ? 1.4 : 1.5}
       />
       <circle cx={end[0]} cy={end[1]} r={compact ? 2.1 : 3.85} fill={colors[3]} />
+      {/* Reveal the original paths without repainting their strokes each frame. */}
+      <rect className="strand-cover" width="100%" height="100%" fill="white" pointerEvents="none" />
     </svg>
   );
 }
 
 export function Inventory({ cbom }: { cbom: string }) {
   const compact = useCompact(720);
+  const map = useRef<HTMLDivElement>(null);
+  const entered = useInView(map, { once: true, amount: 0.15 });
   const trigger = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState(false);
   const [list, setList] = useState(false);
@@ -170,7 +175,7 @@ export function Inventory({ cbom }: { cbom: string }) {
 
   const controls = (
     <div className="inventory-controls">
-      <div className="switch">
+      <div className="switch" data-list={list}>
         {["Map", "List"].map((mode, i) => (
           <button
             key={mode}
@@ -180,7 +185,6 @@ export function Inventory({ cbom }: { cbom: string }) {
               setList(!!i);
             }}
           >
-            {list === !!i && <span />}
             {i ? <List size={15} /> : <Split size={15} />}
             {mode}
           </button>
@@ -210,7 +214,7 @@ export function Inventory({ cbom }: { cbom: string }) {
         </div>
         {!compact && controls}
       </div>
-      <div className="map" data-list={list}>
+      <div className="map" ref={map} data-list={list} data-entered={entered}>
         <div className="legend">
           <span>Current use</span>
           <span>Call sites</span>

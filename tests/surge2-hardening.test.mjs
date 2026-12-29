@@ -44,7 +44,7 @@ async function assertInView(locator) {
 test("Inspect finding brings the evidence into view and preserves keyboard navigation", async (t) => {
   const page = await open(t, "/preview", { viewport: { width: 375, height: 568 } });
   await page.getByRole("link", { name: "Inspect finding" }).press("Enter");
-  await assertInView(page.getByText("Refund ID"));
+  await assertInView(page.getByRole("columnheader", { name: "Refund ID", exact: true }));
 
   await page.getByRole("link", { name: "Impact" }).press("Enter");
   await assertInView(page.getByText("$168.00 in excess credit"));
@@ -58,7 +58,7 @@ test("the finding list opens visible evidence without JavaScript", async (t) => 
     javaScriptEnabled: false,
   });
   await page.getByRole("link", { name: "Duplicate refunds on retry" }).click();
-  await assertInView(page.getByText("Refund ID"));
+  await assertInView(page.getByRole("columnheader", { name: "Refund ID", exact: true }));
 });
 
 test("Back to sample review brings the summary into view on short screens", async (t) => {

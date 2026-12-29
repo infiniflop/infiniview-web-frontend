@@ -1,0 +1,84 @@
+/* Both pages reserve the tallest answer, including when the list is closed. */
+.faq {
+  --accent: var(--good, var(--lime));
+  border-top: 1px solid var(--rule, var(--line));
+}
+.faq > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--rule, var(--line));
+  text-align: left;
+  font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 24px;
+  letter-spacing: -.023em;
+  font-weight: 500;
+}
+.faq > button:focus-visible {
+  outline-offset: 0;
+}
+.faq > button:is([aria-expanded="true"], :focus-visible, :hover) {
+  color: var(--accent);
+}
+.faq > button > span:last-child {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.faq button[aria-expanded="true"] > span:last-child {
+  transform: rotate(180deg);
+}
+.faq .minus path:last-child {
+  display: none;
+}
+.faq .responses {
+  display: grid;
+  margin-top: 22px;
+}
+.faq .responses p {
+  grid-area: 1/1;
+  align-self: start;
+  padding-left: 16px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  border-left: 2px solid var(--accent);
+}
+.faq [data-open="false"] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq > button > span {
+    transition: transform 350ms var(--spring, cubic-bezier(.22, 1.45, .34, 1));
+  }
+  .faq button:is(:hover, :focus-visible) > span:first-child {
+    transform: translateX(4px);
+  }
+  .faq button:active > span:first-child {
+    transition-duration: 80ms;
+    transform: translateX(2px) scale(.985);
+  }
+  .faq [data-open="true"] {
+    animation: answer 320ms var(--spring, ease-out);
+  }
+}
+@keyframes answer {
+  from { opacity: 0; transform: translateX(-8px); }
+}
+@media (scripting: none) {
+  .faq > button,
+  .faq > .responses {
+    display: none;
+  }
+  .faq summary {
+    display: list-item;
+    list-style: revert;
+    cursor: pointer;
+    padding-block: 16px;
+  }
+}

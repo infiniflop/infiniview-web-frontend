@@ -195,7 +195,7 @@
     transform: translateX(calc(100% + 1px));
   }
   .moving-slot[data-playing="true"][data-moved="true"] {
-    transition: transform 120ms cubic-bezier(.23, 1, .32, 1);
+    transition: transform 480ms var(--spring);
   }
   .sync {
     top: 83px;
@@ -301,7 +301,23 @@
   }
   .filters button[aria-pressed="true"] {
     color: var(--ink);
-    box-shadow: inset 0 -2px currentColor;
+  }
+  .filters button::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 280ms var(--spring);
+  }
+  .filters button[aria-pressed="true"]::before {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .events {
+      animation: receive 260ms var(--settle);
+    }
   }
   /* Size each slot at its initial weight, independent of the selected tab. */
   .filters button::after {

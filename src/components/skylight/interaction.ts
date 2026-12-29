@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 function inView(element: Element) {
   const box = element.getBoundingClientRect();
@@ -86,30 +78,4 @@ export function useCompact(maxWidth: number) {
 // that was scrolled completely out of view before activation.
 export function revealKeyboardTarget(button: HTMLButtonElement) {
   if (!inView(button)) button.scrollIntoView({ block: "center", behavior: "instant" });
-}
-
-// When an earlier row folds, keep the activated heading under the pointer.
-// Measure the actual displacement so browser scroll anchoring is counted once.
-export function useAnchoredRow(initial: number) {
-  const [active, setActive] = useState(initial);
-  const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
-
-  function select(next: number, element: HTMLElement) {
-    if (next === active) return;
-    const { top, bottom, height } = element.getBoundingClientRect();
-    // A keyboard user can scroll a focused row out of view before pressing Enter.
-    const offscreen = bottom <= 0 || top >= window.innerHeight;
-    anchor.current = { element, top: offscreen ? (window.innerHeight - height) / 2 : top };
-    setActive(next);
-  }
-
-  useLayoutEffect(() => {
-    if (!anchor.current) return;
-    const { element, top } = anchor.current;
-    anchor.current = null;
-    const delta = element.getBoundingClientRect().top - Math.max(0, top);
-    if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: "instant" });
-  }, [active]);
-
-  return [active, select] as const;
 }

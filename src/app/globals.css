@@ -1,6 +1,8 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+@import "../components/site/faq.css";
+
 /* Match the original Mona Sans ascent (109%) and descent (32%) on the linked
    pages. The adjusted advances vary with the weight of the variable font. */
 @font-face {
@@ -438,7 +440,6 @@ code {
   border-bottom: 2px solid transparent;
 }
 .tabs [aria-current] {
-  border-color: currentColor;
   color: var(--text);
 }
 .panel {
@@ -762,5 +763,133 @@ footer strong {
 .timeline b {
   color: var(--text);
   font: 500 13px var(--mono);
+}
+.pricing {
+  max-width: 1056px;
+}
+.pricing .section {
+  padding-block: clamp(48px, 6vw, 80px);
+}
+.pricing h1 {
+  font-size: clamp(42px, 5vw, 60px);
+  line-height: 1.08;
+}
+.pricing h2 {
+  font-size: clamp(36px, 4vw, 46px);
+}
+.pricing p {
+  font-size: 16px;
+  line-height: 24px;
+}
+.pricing small {
+  font: 520 14px/1.4 "Mona Sans Variable", "Mona Fallback", sans-serif;
+  text-transform: none;
+  letter-spacing: -.01em;
+}
+.pricing small + :is(h1, h2, h3) {
+  margin-top: 12px;
+}
+.pricing .plans {
+  margin-top: 40px;
+  gap: 0;
+  border-block: 1px solid var(--line);
+}
+.pricing .plans article {
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 0;
+  border: none;
+  background: none;
+}
+.pricing .plans article + article {
+  background: color-mix(in srgb, var(--lime) 6%, var(--base));
+}
+.pricing .plans h3 {
+  font-size: 30px;
+}
+.pricing .plans a {
+  min-height: 44px;
+  width: fit-content;
+}
+.pricing .closing form {
+  margin-top: 26px;
+}
+.pricing input[aria-invalid="true"] {
+  outline: 2px solid #d05844;
+}
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.panels > .panel {
+  grid-area: 1/1;
+}
+.panel[inert] {
+  visibility: hidden;
+}
+.tabs a {
+  position: relative;
+  min-height: 44px;
+}
+.tabs a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+.tabs a[aria-current]::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button, summary) svg,
+  .tabs a::after,
+  .btn {
+    transition: transform 280ms cubic-bezier(.22, 1.36, .3, 1), opacity 130ms ease-out;
+  }
+  :is(a, button, summary):is(:hover, :focus-visible) svg {
+    transform: scale(1.12);
+  }
+  .plans a:is(:hover, :focus-visible) svg {
+    transform: translateY(3px);
+  }
+  .theme svg {
+    transition: transform 280ms ease-out;
+  }
+  .theme:is(:hover, :focus-within) svg {
+    transform: rotate(-10deg) scale(1.08);
+  }
+  .theme:active svg {
+    transform: scale(.9);
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+  a.btn:active,
+  .btn:active svg {
+    transform: scale(.97);
+  }
+  .panel:not([inert]) {
+    animation: answer 240ms ease-out;
+  }
+}
+:is(a, button, summary):active {
+  opacity: .72;
+}
+@media (max-width: 900px) {
+  header summary,
+  .theme {
+    min-width: 44px;
+    justify-content: center;
+  }
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  header :is(.btn, summary, .theme),
+  .pricing input {
+    min-height: 44px;
+  }
 }
 }

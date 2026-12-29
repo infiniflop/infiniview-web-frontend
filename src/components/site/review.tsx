@@ -75,46 +75,50 @@ export function Finding({ view = "Evidence" }: { view?: View }) {
               </Link>
             ))}
           </div>
-          <div key={view} className="panel">
-            {view === "Evidence" ? (
-              <>
-                <Ledger />
+          <div className="panels">
+            {views.map((tab) => (
+              <div key={tab} className="panel" inert={tab !== view}>
+                {tab === "Evidence" ? (
+                  <>
+                    <Ledger />
 
-                <section className="timeline">
-                  <h4>Evidence timeline</h4>
-                  <ol>
-                    <li>
-                      Charge <b>{r.charge}</b> settled for {dollars(r.amount)}.
-                    </li>
-                    <li>
-                      The first refund created ledger entry <b>{r.entries[0]}</b>.
-                    </li>
-                    <li>Retries added {r.entries.length - 1} more credits to the same charge.</li>
-                  </ol>
-                  <p>The sandbox ledger contains fictional payment records.</p>
-                </section>
-              </>
-            ) : view === "Impact" ? (
-              <>
-                <strong>{dollars((r.entries.length - 1) * r.amount)} in excess credit</strong>
-                <p>
-                  The customer paid {dollars(r.amount)}. The ledger shows five separate credits
-                  against the same charge. Only the first belongs there.
-                </p>
-              </>
-            ) : (
-              <>
-                <strong>Record each refund once.</strong>
-                <p>
-                  Give the refund a stable idempotency key. Save the result atomically and return it
-                  on retries.
-                </p>
-                <p>
-                  Verify the fix by checking that a retry returns the original refund ID and leaves
-                  the balance unchanged.
-                </p>
-              </>
-            )}
+                    <section className="timeline">
+                      <h4>Evidence timeline</h4>
+                      <ol>
+                        <li>
+                          Charge <b>{r.charge}</b> settled for {dollars(r.amount)}.
+                        </li>
+                        <li>
+                          The first refund created ledger entry <b>{r.entries[0]}</b>.
+                        </li>
+                        <li>Retries added {r.entries.length - 1} more credits to the same charge.</li>
+                      </ol>
+                      <p>The sandbox ledger contains fictional payment records.</p>
+                    </section>
+                  </>
+                ) : tab === "Impact" ? (
+                  <>
+                    <strong>{dollars((r.entries.length - 1) * r.amount)} in excess credit</strong>
+                    <p>
+                      The customer paid {dollars(r.amount)}. The ledger shows five separate credits
+                      against the same charge. Only the first belongs there.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <strong>Record each refund once.</strong>
+                    <p>
+                      Give the refund a stable idempotency key. Save the result atomically and return it
+                      on retries.
+                    </p>
+                    <p>
+                      Verify the fix by checking that a retry returns the original refund ID and leaves
+                      the balance unchanged.
+                    </p>
+                  </>
+                )}
+              </div>
+            ))}
           </div>
         </div>
         <Link className="strip bottom" href="/preview#summary">

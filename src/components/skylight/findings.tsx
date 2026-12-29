@@ -1,4 +1,5 @@
 "use client";
+import { useInView } from "motion/react";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -209,6 +210,8 @@ function Evidence({ item }: { item: (typeof findings)[number] }) {
 
 export function Findings() {
   const [current, select] = useState(0);
+  const traces = useRef<HTMLDivElement>(null);
+  const entered = useInView(traces, { once: true, amount: 0.12 });
   return (
     <section className="bound" id="findings" tabIndex={-1}>
       <div className="flex items-end justify-between">
@@ -267,7 +270,7 @@ export function Findings() {
         })}
       </div>
       {/* Overlapping grid items reserve the tallest trace at each breakpoint. */}
-      <div className="traces">
+      <div className="traces" ref={traces} data-entered={entered}>
         {findings.map((item, i) => (
           <div
             key={item.title}

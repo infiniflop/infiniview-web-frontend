@@ -424,8 +424,8 @@ test("keyboard users can continue through preview views after activating a link"
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
-  { name: "desktop", width: 1440, height: 4306, sliceHeight: 1240, offsets: [0, 1022, 2044, 3066] },
-  { name: "mobile", width: 390, height: 5893, sliceHeight: 1588, offsets: [0, 1435, 2870, 4305] },
+  { name: "desktop", width: 1440, height: 4062, sliceHeight: 1240, offsets: [0, 941, 1882, 2822] },
+  { name: "mobile", width: 390, height: 5822, sliceHeight: 1588, offsets: [0, 1411, 2823, 4234] },
 ]) {
   test(`Skylight artboard at ${width}px`, async (t) => {
     const page = await open(t, {
@@ -580,12 +580,54 @@ async function switchRow(row) {
   assert.ok(Math.abs(after.y - before.y) < 1, "the activated heading moved under the pointer");
 }
 
-test("agent and finding selections keep the whole section stationary", async (t) => {
+test("replay respects visibility, reduced motion and manual playback choices", async (t) => {
+  const page = await open(t, { reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const range = page.getByRole("slider");
+  const pause = page.getByRole("button", { name: "Pause", exact: true });
+  await page.waitForTimeout(1400);
+  assert.equal(await range.inputValue(), "8");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await pause.waitFor();
+  await page.waitForFunction(() => document.querySelector("input[type=range]").valueAsNumber > 0);
+  await page.locator("#waitlist").scrollIntoViewIfNeeded();
+  await pause.waitFor({ state: "hidden" });
+  const offscreen = await range.inputValue();
+  await page.waitForTimeout(300);
+  assert.equal(await range.inputValue(), offscreen);
+  await range.scrollIntoViewIfNeeded();
+  await pause.click();
+  const paused = await range.inputValue();
+  await page.locator("#waitlist").scrollIntoViewIfNeeded();
+  await range.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
+  assert.equal(await range.inputValue(), paused);
+  await page.reload({ waitUntil: "networkidle" });
+  await pause.waitFor();
+  await range.press("Home");
+  await page.waitForTimeout(350);
+  assert.equal(await range.inputValue(), "0");
+  assert.equal(await pause.count(), 0);
+});
+
+test("pricing FAQ reserves the tallest answer and keeps the following CTA stationary", async (t) => {
+  const page = await open(t, { viewport: { width: 390, height: 844 } });
+  await page.goto("/pricing", { waitUntil: "networkidle" });
+  const group = page.locator(".faq");
+  await group.scrollIntoViewIfNeeded();
+  const before = await page.locator("#waitlist").boundingBox();
+  for (const row of await group.getByRole("button").all()) {
+    await row.click();
+    assert.deepEqual(await page.locator("#waitlist").boundingBox(), before);
+  }
+});
+
+test("filters, agents, findings and FAQ keep the whole section stationary", async (t) => {
   const page = await open(t);
   await page.goto("/", { waitUntil: "networkidle" });
   for (const width of [390, 768, 1440, 1728]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const selector of [".agent-flow", ".finding-list"]) {
+    for (const selector of [".filters", ".agent-flow", ".finding-list", ".faq"]) {
       const group = page.locator(selector);
       await group.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
       const geometry = () => group.evaluate((el) => [
@@ -873,10 +915,12 @@ for (const width of [1440, 390]) {
       const wasOpen = (await row.getAttribute("aria-expanded")) === "true";
       await switchRow(row);
       assert.equal(await row.getAttribute("aria-expanded"), String(!wasOpen));
-      assert.equal(await page.locator(".faq p").count(), wasOpen ? 0 : 1);
+      assert.equal(await page.locator(".faq .responses p:visible").count(), wasOpen ? 0 : 1);
       if (!wasOpen) {
         const question = await row.boundingBox();
-        const answer = await page.locator(".faq button[aria-expanded=true] + p").boundingBox();
+        const response = page.locator(".faq .responses p:visible");
+        assert.equal(await response.getAttribute("id"), await row.getAttribute("aria-controls"));
+        const answer = await response.boundingBox();
         assert.ok(question.y + question.height <= answer.y, "the focus ring crosses the answer");
       }
     }

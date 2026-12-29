@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useId, useState, useEffect, useRef, type ReactNode } from "react";
 import { MotionConfig, useInView } from "motion/react";
-import { revealKeyboardTarget, useAnchoredRow, useCompact, useFragmentFocus } from "./interaction";
+import { revealKeyboardTarget, useCompact, useFragmentFocus } from "./interaction";
 import {
   Activity,
   ArrowUpRight,
@@ -250,22 +250,40 @@ const questions = [
     "The run reports the startup failure. Check the install command, required environment variables, and listening port, then retry. Checks that need a running app stay incomplete.",
   ],
 ];
-export function FAQ() {
-  const [current, select] = useAnchoredRow(0);
+export function FAQ({ items = questions }: { items?: string[][] }) {
+  const [current, select] = useState(0);
+  const id = useId();
   return (
     <div className="faq">
-      {questions.map(([title, answer], i) => (
-        <div key={title}>
-          <button
-            aria-expanded={current === i}
-            onClick={(e) => select(i === current ? -1 : i, e.currentTarget)}
-          >
-            {title}
-            <Toggle open={current === i} />
-          </button>
-          {current === i && <p>{answer}</p>}
-        </div>
+      {items.map(([title], i) => (
+        <button
+          key={title}
+          aria-expanded={current === i}
+          aria-controls={`${id}-${i}`}
+          onClick={(event) => {
+            revealKeyboardTarget(event.currentTarget);
+            select(i === current ? -1 : i);
+          }}
+        >
+          <span>{title}</span>
+          <Toggle open={current === i} />
+        </button>
       ))}
+      <div className="responses" aria-live="polite">
+        {items.map(([title, answer], i) => (
+          <p id={`${id}-${i}`} key={title} data-open={current === i}>
+            {answer}
+          </p>
+        ))}
+      </div>
+      <noscript>
+        {items.map(([title, answer]) => (
+          <details key={title}>
+            <summary>{title}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </noscript>
     </div>
   );
 }
