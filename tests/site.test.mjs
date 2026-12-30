@@ -95,7 +95,7 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       .locator('meta[name=description], meta[property^="og:"], meta[name^="twitter:"]')
       .all())
       copy(await meta.getAttribute("content"));
-    assert.equal(await page.locator("footer").count(), route.startsWith("/preview") ? 0 : 1);
+    assert.equal(await page.locator("footer").count(), 1);
     if (route.startsWith("/preview")) {
       assert.equal(await page.getByText("Sample data", { exact: true }).count(), 1);
       assert.equal(await page.locator(".viewer, video").count(), 0);
@@ -1354,6 +1354,15 @@ test("all public routes have complete search and share metadata", async (t) => {
     assert.deepEqual(icons.map((href) => new URL(href).pathname), ["/favicon.ico", "/icon.svg", "/icon1.png", "/apple-icon.png"]);
     for (const href of icons) await verifyAsset(href);
     const robots = await page.locator('meta[name="robots"]').evaluateAll((els) => els.map((e) => e.content));
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const href of drafts) {
+        const link = page.locator(`footer a[href="${href}"]`);
+        assert.ok(await link.isVisible(), path + href);
+        const box = await link.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, path + href);
+      }
+    }
     if (drafts.includes(path)) {
       assert.deepEqual(robots, ["noindex, nofollow"]);
       assert.equal(await page.getByText("Draft for review · Not in effect").count(), 1);

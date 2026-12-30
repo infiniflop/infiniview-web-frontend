@@ -56,16 +56,20 @@ export function Header({ home = false, pricing = false, dashboard = false }) {
   );
 }
 
-export function Footer({ home = false }: { home?: boolean }) {
+export function Footer({ home = false, demo = false }: { home?: boolean; demo?: boolean }) {
   return (
     <footer className="wide flex justify-between items-center">
       <div className="flex items-center gap-[13px]">
         <Brand home={home} /> by Infiniflop Labs
       </div>
       <nav aria-label="Footer">
-        <Link prefetch={false} href="/preview">Demo</Link>
-        <Link href="/pricing">Pricing</Link>
-        <Docs />
+        {!demo && <>
+          <Link prefetch={false} href="/preview">Demo</Link>
+          <Link href="/pricing">Pricing</Link>
+          <Docs />
+        </>}
+        <Link prefetch={demo ? false : null} href="/terms">Terms</Link>
+        <Link prefetch={demo ? false : null} href="/privacy">Privacy</Link>
         <a href="mailto:hello@infiniflop.com">Contact <ArrowUpRight size={16} /></a>
       </nav>
     </footer>

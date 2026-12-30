@@ -598,3 +598,11 @@ html:has(.iv-demo) { color-scheme: light; background: #fcfdfb; overflow-y: scrol
     .return-bar { font-size: 11px; gap: 4px; }
   }
 }
+
+/* Keep the footer clear of the fixed workspace rail. */
+@media (min-width: 1024px) {
+  .iv-demo + footer.wide {
+    width: calc(100% - 232px - 112px);
+    margin-left: 288px;
+  }
+}

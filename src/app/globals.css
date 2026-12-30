@@ -214,7 +214,7 @@ nav a {
   gap: 4px;
   min-height: 40px;
 }
-footer.wide nav { font-size: 15px; font-weight: 500; color: var(--text); }
+footer.wide nav { flex-wrap: wrap; font-size: 15px; font-weight: 500; color: var(--text); }
 footer.wide .brand { color: var(--text); }
 .pricing .plans a { color: var(--lime); }
 .brand {
@@ -327,8 +327,10 @@ footer strong {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  body:has(> .pricing) footer.wide { justify-content: center; }
+  footer.wide { justify-content: center; }
   footer.wide nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
     width: 100%;
     gap: 4px;
     font-size: clamp(12px, 3.55vw, 14px);
