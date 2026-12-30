@@ -46,7 +46,7 @@ function SiteLinks({ home, pricing }: { home: boolean; pricing: boolean }) {
 
 export function Header({ home = false, pricing = false, dashboard = false }) {
   return (
-    <header className="wide relative flex items-center justify-between">
+    <header className="wide marketing-nav flex items-center justify-between">
       <Brand home={home} />
       <Menu
         access={

@@ -23,9 +23,9 @@ export function Homepage({ dashboard = false }) {
   return (
     <main id="main" className="skylight">
       <Motion>
+        <Header home dashboard={dashboard} />
         <section className="sunrise relative text-center">
           <Waves />
-          <Header home dashboard={dashboard} />
           <h1 className="relative">See the bug happen</h1>
           <p className="relative">
             Infiniview can run your web app in a sandbox on eligible pull requests. <br />

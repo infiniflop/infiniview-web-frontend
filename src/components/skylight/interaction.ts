@@ -88,12 +88,12 @@ export function useFragmentFocus(pathname: string) {
           : Array.from(document.links).find((link) => link.hash === source.hash);
         // The fullscreen link was visible when activated even if its inline
         // counterpart is just below the restored viewport on a short screen.
-        if (trigger && (source.expanded || inView(trigger))) {
+        if (trigger && (source.expanded || trigger.closest(".marketing-nav") || inView(trigger))) {
           trigger.focus({ preventScroll: true });
           return;
         }
       }
-      if (document.activeElement && !inView(document.activeElement)) {
+      if (document.activeElement && (document.activeElement.closest(".marketing-nav") || !inView(document.activeElement))) {
         document.getElementById(location.hash.slice(1))?.focus({ preventScroll: true });
       }
     }

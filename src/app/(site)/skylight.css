@@ -2,6 +2,15 @@
 @import "../../components/skylight/findings.css";
 @import "../../components/skylight/inventory.css";
 
+html:has(.marketing-nav) {
+  --nav-height: 72px;
+  scroll-padding-top: var(--nav-height);
+  @media (min-width: 901px) and (max-height: 860px) { --nav-height: 64px; }
+  @media (max-width: 640px) { --nav-height: 68px; }
+}
+.site-header, .sunrise {
+  padding-top: var(--nav-height);
+}
 .skylight {
   --ink: #111315;
   --copy: #303a3e;
@@ -201,9 +210,27 @@ main.skylight {
     z-index: 1;
     background: linear-gradient(in oklab, #fcfdfb00, #fcfdfb21 18%, #fcfdfbbd 45%, #fcfdfb 70%);
   }
-  header {
-    height: 72px;
-    z-index: 2;
+  .marketing-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--nav-height);
+    z-index: 8;
+    transition: translate 260ms var(--settle);
+  }
+  .marketing-nav[data-floating]::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    background: #fcfdfb;
+    box-shadow: 0 2px 12px #1113150d;
+  }
+  .marketing-nav[data-tucked]:not(:has(:focus-visible, [aria-expanded="true"])) {
+    translate: 0 calc(-100% - 12px);
+    transition: translate 220ms cubic-bezier(.65, 0, .35, 1);
+  }
+  .marketing-nav:has(:focus-visible) {
+    transition: none;
   }
   header .wordmark {
     font-size: 22px;
@@ -907,9 +934,6 @@ main.skylight {
     }
   }
   @media (min-width: 901px) and (max-height: 860px) {
-    header {
-      height: 64px;
-    }
     h1 {
       padding-top: 38px;
     }
@@ -1045,9 +1069,6 @@ main.skylight {
     form,
     .done {
       width: calc(100% - 40px);
-    }
-    header {
-      height: 68px;
     }
     .wordmark {
       font-size: 21px;
@@ -1546,7 +1567,7 @@ main.skylight {
     .trace-title button {
       transition: transform 300ms var(--spring), opacity 140ms ease-out;
     }
-    :is(.sunrise, .site-header, .sample-replay) :is(a, button) svg,
+    :is(.sunrise, .marketing-nav, .site-header, .sample-replay) :is(a, button) svg,
     footer .wordmark svg,
     .trace-title button svg,
     .samples a svg {

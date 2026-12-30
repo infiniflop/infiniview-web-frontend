@@ -13,6 +13,28 @@ export function SiteAnalytics() {
 export function Navigation() {
   const pathname = usePathname();
   useFragmentFocus(pathname);
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>(".marketing-nav");
+    if (!bar) return;
+    let pivot = Math.max(0, scrollY);
+    const update = () => {
+      const y = Math.max(0, scrollY);
+      const nearTop = y <= bar.offsetHeight;
+      const tucked = bar.hasAttribute("data-tucked");
+      bar.toggleAttribute("data-floating", y > 0);
+      // Count the reversal from the furthest point, even during slow touch scrolling.
+      if (nearTop || (tucked ? y <= pivot - 6 : y >= pivot + 6)) {
+        bar.toggleAttribute("data-tucked", !nearTop && !tucked);
+        pivot = y;
+      } else {
+        pivot = tucked ? Math.max(pivot, y) : Math.min(pivot, y);
+      }
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [pathname]);
+
   const previous = useRef(pathname);
   useEffect(() => {
     if (previous.current === pathname) return;

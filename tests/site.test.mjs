@@ -590,7 +590,7 @@ test("mobile menu dismisses on outside tap, Escape, resize and navigation", asyn
   await page.goto("/", { waitUntil: "networkidle" });
   const menu = page.locator("header nav"),
     toggle = page.getByRole("button", { name: "Navigation" });
-  const header = page.locator(".sunrise header");
+  const header = page.locator(".marketing-nav");
   const top = (await header.boundingBox()).y;
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(".skip:focus").count(), 1);
@@ -966,16 +966,18 @@ for (const width of [1440, 390]) {
     await expanded.getByRole("link", { name: "Sample findings" }).press("Enter");
     await page.waitForURL("**/#findings");
     await expanded.waitFor({ state: "detached" });
-    await page.waitForFunction(() => document.getElementById("findings").getBoundingClientRect().top === 0);
-    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.waitForFunction(() =>
+      document.getElementById("findings").getBoundingClientRect().top === document.querySelector("header").offsetHeight);
+    assert.equal((await page.locator("#findings").boundingBox()).y, (await page.locator("header").boundingBox()).height);
     await page.keyboard.press("Tab");
     assert.equal(await page.locator("#findings a:focus").count(), 1);
     // A second visit should work even though the fragment hasn't changed.
     await opener.click();
     await expanded.getByRole("link", { name: "Sample findings" }).click();
     await expanded.waitFor({ state: "detached" });
-    await page.waitForFunction(() => document.getElementById("findings").getBoundingClientRect().top === 0);
-    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.waitForFunction(() =>
+      document.getElementById("findings").getBoundingClientRect().top === document.querySelector("header").offsetHeight);
+    assert.equal((await page.locator("#findings").boundingBox()).y, (await page.locator("header").boundingBox()).height);
     await page.goBack();
     await page.waitForFunction((top) => scrollY === top, y);
     assert.equal(await expanded.count(), 0);
@@ -1432,7 +1434,7 @@ for (const [path, width, selector] of [
     await activate();
     await page.waitForFunction(() => scrollY > 10);
     const remaining = () => page.evaluate(hash => Math.min(
-      document.querySelector(hash).getBoundingClientRect().top,
+      document.querySelector(hash).getBoundingClientRect().top - document.querySelector("header").offsetHeight,
       document.documentElement.scrollHeight - innerHeight - scrollY,
     ), hash);
     assert.ok(await remaining() > 5);
@@ -1546,3 +1548,33 @@ test("native waitlist blocks unchecked consent before posting", async t => {
   await page.waitForURL("**/api/waitlist");
   assert.deepEqual(Object.fromEntries(new URLSearchParams(requests[0])), { email: "person@example.com", usConsent: "US" });
 });
+
+for (const width of [1440, 390]) {
+  test(`marketing nav follows scroll direction without moving content at ${width}px`, async (t) => {
+    const page = await open(t, { viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: "reduce" });
+    const bar = page.locator(".marketing-nav");
+    const scroll = (y) => page.evaluate(async (top) => {
+      scrollTo(0, top);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, y);
+    for (const route of ["/", "/home", "/pricing"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+      const heading = page.locator("h1").first();
+      const start = (await heading.boundingBox()).y;
+      await scroll(250);
+      assert.ok((await bar.boundingBox()).y < 0);
+      await scroll(245);
+      assert.ok((await bar.boundingBox()).y < 0);
+      await scroll(244);
+      assert.equal((await bar.boundingBox()).y, 0);
+      assert.equal((await heading.boundingBox()).y + 244, start);
+      await scroll(300);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      assert.equal(await bar.locator(":focus-visible").count(), 1);
+      assert.equal((await bar.boundingBox()).y, 0);
+    }
+    await page.goto("/preview");
+    assert.equal(await bar.count(), 0);
+  });
+}
