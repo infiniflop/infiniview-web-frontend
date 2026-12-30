@@ -10,7 +10,7 @@ export function SiteAnalytics() {
 
 export function Navigation() {
   const pathname = usePathname();
-  if (pathname === "/" || pathname === "/preview") return null;
+  if (pathname === "/" || pathname === "/home" || pathname === "/preview") return null;
   return (
     <div className="skylight site-header">
       <Header pricing={pathname === "/pricing"} />

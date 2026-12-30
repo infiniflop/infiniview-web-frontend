@@ -1240,6 +1240,53 @@ test("automatic playback opens on the drag and returns to normal speed at the du
   }
 });
 
+test("the sign-in hint only redirects the production root and keeps /home available", async (t) => {
+  const page = await open(t, { viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+  const dashboard = "https://app.infiniview.dev/";
+  const request = (path, cookie = "iv_signed_in=1", host = "infiniview.dev", method = "GET") =>
+    page.request.fetch(baseURL + path, { headers: { host, cookie }, method, maxRedirects: 0 });
+  for (const method of ["GET", "HEAD"]) {
+    const response = await request("/?source=demo", undefined, undefined, method);
+    assert.equal(response.status(), 307);
+    assert.equal(response.headers().location, dashboard);
+    assert.match(response.headers()["cache-control"], /private, no-store/);
+    assert.match(response.headers().vary, /Cookie/i);
+  }
+  for (const [path, cookie, host] of [
+    ["/", ""], ["/", "iv_signed_in=0"], ["/", "iv_signed_in=11"], ["/", "session=1"],
+    ["/", "iv_signed_in=1", "preview.infiniview.dev"], ["/home", ""],
+    ["/home", "iv_signed_in=1", "preview.infiniview.dev"], ["/pricing"], ["/preview"],
+  ]) {
+    const response = await request(path, cookie, host);
+    assert.equal(response.status(), 200, path);
+    const html = await response.text();
+    assert.ok(!html.includes('href="' + dashboard + '"'));
+    if (path === "/" || path === "/home") {
+      assert.match(html, /See the bug happen/);
+      assert.match(html, /Join the waitlist/);
+    }
+  }
+  const signedIn = await request("/home");
+  assert.equal(signedIn.status(), 200);
+  assert.match(signedIn.headers()["cache-control"], /no-store/);
+  await page.route(baseURL + "/home", route => route.fulfill({ response: signedIn }));
+  await page.goto("/home", { waitUntil: "networkidle" });
+  assert.equal(await page.locator("header").count(), 1);
+  assert.equal(await page.locator("h1").innerText(), "See the bug happen");
+  assert.equal(new URL(await page.locator('link[rel="canonical"]').getAttribute("href")).href, "https://infiniview.dev/");
+  assert.equal(new URL(await page.locator('meta[property="og:url"]').getAttribute("content")).href, "https://infiniview.dev/");
+  assert.equal(await page.locator("form").count(), 0);
+  assert.equal(await page.locator('a[href="#waitlist"]').count(), 0);
+  for (const selector of ["header .access", ".actions .primary", ".shore .primary"]) {
+    assert.equal(await page.locator(selector).getAttribute("href"), dashboard);
+  }
+  assert.equal(await page.locator('.actions a[href="/preview"]').count(), 1);
+  if (process.env.SIGNED_IN_HOME_SCREENSHOT) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: process.env.SIGNED_IN_HOME_SCREENSHOT, type: "jpeg", quality: 92 });
+  }
+});
+
 test("all public routes have complete search and share metadata", async (t) => {
   const origin = "https://infiniview.dev";
   const page = await browser.newPage({ javaScriptEnabled: false, userAgent: "Twitterbot/1.0" });
@@ -1249,6 +1296,9 @@ test("all public routes have complete search and share metadata", async (t) => {
     .filter(([key]) => key.endsWith("/page") && !["/_not-found/page", "/_global-error/page"].includes(key))
     .map(([, path]) => path).sort();
   assert.ok(paths.includes("/"));
+  // /home is an alias with the same canonical URL and share card as /.
+  assert.ok(paths.includes("/home"));
+  paths.splice(paths.indexOf("/home"), 1);
   const xml = await (await fetch(baseURL + "/sitemap.xml")).text();
   const entries = [...xml.matchAll(/<url>(.*?)<\/url>/gs)].map((m) => m[1]);
   assert.deepEqual(entries.map((entry) => {

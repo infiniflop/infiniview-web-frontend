@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DASHBOARD_URL } from "@/lib/site/url";
 import { ArrowUpRight } from "lucide-react";
 import { Arrow, Mark } from "./brand";
 import { Menu } from "./context";
@@ -38,14 +39,14 @@ function SiteLinks({ home = false }: { home?: boolean }) {
   );
 }
 
-export function Header({ home = false, pricing = false }) {
+export function Header({ home = false, pricing = false, dashboard = false }) {
   return (
     <header className="wide relative flex items-center justify-between">
       <Brand home={home} />
       <Menu
         access={
-          <a className="access" href={home || pricing ? "#waitlist" : "/#waitlist"}>
-            Get early access <Arrow small />
+          <a className="access" href={dashboard ? DASHBOARD_URL : home || pricing ? "#waitlist" : "/#waitlist"}>
+            {dashboard ? "Go to dashboard" : "Get early access"} <Arrow small />
           </a>
         }
       >
