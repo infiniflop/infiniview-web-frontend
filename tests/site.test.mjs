@@ -243,7 +243,9 @@ test("an unconfigured waitlist reports unsaved email for JSON and native forms",
     body: new URLSearchParams({ email: "preview@example.com" }),
   });
   assert.equal(native.status, 503);
-  assert.match(await native.text(), /Your email was not saved\. The waitlist is unavailable\./);
+  const html = await native.text();
+  assert.ok(html.includes('href="/home#waitlist"'));
+  assert.match(html, /Your email was not saved\. The waitlist is unavailable\./);
 });
 test("native submissions require the site origin", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
@@ -1242,7 +1244,7 @@ test("automatic playback opens on the drag and returns to normal speed at the du
 
 test("the sign-in hint only redirects the production root and keeps /home available", async (t) => {
   const page = await open(t, { viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
-  const dashboard = "https://app.infiniview.dev/";
+  const dashboard = "https://app.infiniview.dev/?from=site";
   const request = (path, cookie = "iv_signed_in=1", host = "infiniview.dev", method = "GET") =>
     page.request.fetch(baseURL + path, { headers: { host, cookie }, method, maxRedirects: 0 });
   for (const method of ["GET", "HEAD"]) {
@@ -1260,7 +1262,17 @@ test("the sign-in hint only redirects the production root and keeps /home availa
     const response = await request(path, cookie, host);
     assert.equal(response.status(), 200, path);
     const html = await response.text();
-    assert.ok(!html.includes('href="' + dashboard + '"'));
+    assert.ok(!html.includes('href="https://app.infiniview.dev/'));
+    assert.doesNotMatch(html, /<a\b[^>]*href="\/(?:#|")/);
+    if (path === "/pricing") {
+      for (const href of ["/home", "/home#how-it-works", "/home#post-quantum"]) {
+        assert.ok(html.includes(`href="${href}"`), href);
+      }
+    }
+    if (path === "/preview") {
+      assert.ok(html.includes('href="/home"'));
+      assert.ok(html.includes('href="/home#waitlist"'));
+    }
     if (path === "/" || path === "/home") {
       assert.match(html, /See the bug happen/);
       assert.match(html, /Join the waitlist/);

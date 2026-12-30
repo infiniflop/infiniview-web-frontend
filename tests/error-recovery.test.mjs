@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
@@ -37,6 +38,7 @@ for (const [boundary, target, method, shouldFail] of [
     fault.mock.restore();
     const message = boundary === "page" ? /page hit an unexpected error/ : /Something went wrong/;
     const fallback = page.getByRole("main").filter({ hasText: message });
+    if (boundary === "page") assert.equal(await fallback.getByRole("link").getAttribute("href"), "/home");
     await fallback.getByRole("button", { name: "Try again" }).click({ timeout: 5000 });
     await page.getByRole("heading", { name: /See the bug happen/ }).waitFor({ timeout: 5000 });
   });

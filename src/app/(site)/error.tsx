@@ -30,7 +30,7 @@ export default function ErrorPage({
           Try again
           <RotateCcw size={16} strokeWidth={2.4} />
         </button>
-        <Link href="/" className="textlink">
+        <Link href="/home" className="textlink">
           Back to the start
         </Link>
       </div>

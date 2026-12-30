@@ -34,6 +34,7 @@ test("404s have a distinct title and do not advertise the homepage URL or cards"
   assert.equal(response.status, 404);
   const html = await response.text();
   assert.match(html.match(/<title>([^<]*)<\/title>/)?.[1], /^Page not found\b/i);
+  assert.ok(html.includes('href="/home"'));
   assert.doesNotMatch(html, /<link rel="canonical"/);
   assert.match(html, /<meta name="robots" content="noindex/);
   assert.match(html, /<meta property="og:url" content="https:\/\/infiniview\.dev\/404"/);

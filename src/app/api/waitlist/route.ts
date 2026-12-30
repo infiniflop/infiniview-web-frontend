@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         ? WAITLIST_UNAVAILABLE
         : "We couldn’t add you to the waitlist. Please try again later.";
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/#waitlist">Back to Infiniview</a></main></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/home#waitlist">Back to Infiniview</a></main></html>`,
     {
       status: result.status,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },

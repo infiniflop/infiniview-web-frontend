@@ -206,10 +206,10 @@ export function Workspace() {
           </div>
         </header>
         <div className="column return-bar">
-          <Link prefetch={false} href="/" aria-label="Back to homepage"><ArrowLeft size={14} /><span>Home</span></Link>
+          <Link prefetch={false} href="/home" aria-label="Back to homepage"><ArrowLeft size={14} /><span>Home</span></Link>
           <span>Sample data</span>
           <button onClick={reset} aria-label="Reset demo"><RotateCcw size={13} /><span>Reset demo</span></button>
-          <Link prefetch={false} href="/#waitlist">Get early access</Link>
+          <Link prefetch={false} href="/home#waitlist">Get early access</Link>
         </div>
       </div>
 

@@ -12,7 +12,7 @@ function Docs() {
 
 export function Brand({ home = false }: { home?: boolean }) {
   return (
-    <a className="brand wordmark" href={home ? "#main" : "/"}>
+    <a className="brand wordmark" href={home ? "#main" : "/home"}>
       <Mark size={28} />
       Infiniview
     </a>
@@ -29,8 +29,8 @@ function SiteLinks({ home = false }: { home?: boolean }) {
         </>
       ) : (
         <>
-          <Link href="/#how-it-works">How it works</Link>
-          <Link href="/#post-quantum">Post-quantum</Link>
+          <Link href="/home#how-it-works">How it works</Link>
+          <Link href="/home#post-quantum">Post-quantum</Link>
         </>
       )}
       <Link href="/pricing">Pricing</Link>
@@ -45,7 +45,7 @@ export function Header({ home = false, pricing = false, dashboard = false }) {
       <Brand home={home} />
       <Menu
         access={
-          <a className="access" href={dashboard ? DASHBOARD_URL : home || pricing ? "#waitlist" : "/#waitlist"}>
+          <a className="access" href={dashboard ? DASHBOARD_URL : home || pricing ? "#waitlist" : "/home#waitlist"}>
             {dashboard ? "Go to dashboard" : "Get early access"} <Arrow small />
           </a>
         }
