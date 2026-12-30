@@ -69,6 +69,8 @@ test("robots, sitemap and manifest describe the public launch site", async () =>
     "https://infiniview.dev/",
     "https://infiniview.dev/pricing",
     "https://infiniview.dev/preview",
+    "https://infiniview.dev/privacy",
+    "https://infiniview.dev/terms",
   ]);
 
   const manifest = await (await fetch(baseURL + "/manifest.webmanifest")).json();
@@ -245,6 +247,7 @@ test("an unconfigured waitlist reports unsaved email for JSON and native forms",
   assert.equal(native.status, 503);
   const html = await native.text();
   assert.ok(html.includes('href="/home#waitlist"'));
+  assert.match(html, /<footer>.*href="\/terms".*href="\/privacy"/);
   assert.match(html, /Your email was not saved\. The waitlist is unavailable\./);
 });
 test("native submissions require the site origin", async () => {
@@ -264,7 +267,7 @@ test("social cards render through the TypeScript entry point", async (t) => {
     [resolve("scripts/render-og.mjs"), "--url", baseURL],
     { cwd },
   );
-  for (const name of ["home", "pricing", "preview", "404"]) {
+  for (const name of ["home", "pricing", "preview", "terms", "privacy", "404"]) {
     const file = `public/share/${name}.jpg`;
     const { width, height } = await sharp(join(cwd, file)).metadata();
     assert.deepEqual([width, height], [1200, 630]);
@@ -1321,6 +1324,8 @@ test("all public routes have complete search and share metadata", async (t) => {
   assert.ok(paths.includes("/home"));
   paths.splice(paths.indexOf("/home"), 1);
   const xml = await (await fetch(baseURL + "/sitemap.xml")).text();
+  const legal = ["/terms", "/privacy"];
+  for (const route of legal) assert.ok(paths.includes(route));
   const entries = [...xml.matchAll(/<url>(.*?)<\/url>/gs)].map((m) => m[1]);
   assert.deepEqual(entries.map((entry) => {
     assert.match(entry, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
@@ -1362,7 +1367,33 @@ test("all public routes have complete search and share metadata", async (t) => {
     assert.deepEqual(icons.map((href) => new URL(href).pathname), ["/favicon.ico", "/icon.svg", "/icon1.png", "/apple-icon.png"]);
     for (const href of icons) await verifyAsset(href);
     const robots = await page.locator('meta[name="robots"]').evaluateAll((els) => els.map((e) => e.content));
-    if (missing) {
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const href of legal) {
+        const link = page.locator(`footer a[href="${href}"]`);
+        assert.ok(await link.isVisible(), path + href);
+        const box = await link.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, path + href);
+      }
+    }
+    if (path === "/") assert.ok(await page.locator('.questions a[href="/privacy"]').isVisible());
+    if (legal.includes(path)) {
+      assert.deepEqual(robots, [preview ? "noindex, follow" : "index, follow"]);
+      const copy = await page.locator("main").innerText();
+      assert.doesNotMatch(copy + await page.title() + await meta("description"), /draft|not in effect|\[|\]/i);
+      assert.ok(copy.includes("Operator: Infiniflop Labs"));
+      assert.ok(copy.includes("Effective date: December 30, 2026"));
+      assert.ok(await page.locator('main a[href="mailto:hello@infiniflop.com"]').isVisible());
+      if (path === "/privacy") assert.ok(copy.includes("Infiniview's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."));
+      assert.ok(await page.locator("main").innerText().then(text => text.includes("18") && text.includes("United States")));
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      const other = legal.find(route => route !== path);
+      assert.ok(await page.locator(`main nav a[href="${other}"]`).isVisible());
+      if (path === "/privacy") await page.getByText(/survive account deletion/).waitFor();
+    } else if (missing) {
       assert.ok(robots.length && robots.every((value) => value.startsWith("noindex")));
     } else {
       assert.deepEqual(robots, [preview ? "noindex, follow" : "index, follow"]);

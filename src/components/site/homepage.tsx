@@ -61,9 +61,10 @@ export function Homepage({ dashboard = false }) {
               Before you <br />
               connect GitHub
             </h2>
-            <a href={docs}>
-              Read the docs <ArrowUpRight size={17} />
-            </a>
+            <div className="flex flex-wrap gap-x-5">
+              <a href={docs}>Read the docs <ArrowUpRight size={17} /></a>
+              <Link prefetch href="/privacy">Privacy</Link>
+            </div>
           </div>
           <FAQ />
         </section>

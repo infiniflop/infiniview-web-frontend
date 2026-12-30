@@ -29,6 +29,8 @@ const cards = {
   "/404": asset("share/404.jpg"),
   "/": asset("share/home.jpg"),
   "/preview": asset("share/preview.jpg"),
+  "/terms": asset("share/terms.jpg"),
+  "/privacy": asset("share/privacy.jpg"),
   "/pricing": asset("share/pricing.jpg"),
 };
 

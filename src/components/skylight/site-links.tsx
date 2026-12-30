@@ -77,6 +77,8 @@ export function Footer({ home = false, demo = false, pricing = false }: { home?:
           <PricingLink current={pricing} />
           <Docs />
         </>}
+        <Link prefetch={!demo} href="/terms">Terms</Link>
+        <Link prefetch={!demo} href="/privacy">Privacy</Link>
         <a href="mailto:hello@infiniflop.com">Contact <ArrowUpRight size={16} /></a>
       </nav>
     </footer>

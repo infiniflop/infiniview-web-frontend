@@ -18,6 +18,8 @@ try {
     ["/", "home", "See the bug happen"],
     ["/pricing", "pricing", "Free during\nearly access"],
     ["/preview", "preview", "Try the demo"],
+    ["/terms", "terms", "Terms of\nService"],
+    ["/privacy", "privacy", "Privacy\nNotice"],
     ["/404", "404", "Page not\nfound."],
   ]) {
     // Hydration must finish before we replace the document with the card layout.
