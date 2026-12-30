@@ -75,7 +75,7 @@ export function Homepage({ dashboard = false }) {
           {dashboard ? (
             <a className="primary relative" href={DASHBOARD_URL}>Go to dashboard <Arrow /></a>
           ) : <WaitlistForm id="join" />}
-          <Footer home />
+          <Footer home dashboard={dashboard} />
         </section>
       </Motion>
     </main>

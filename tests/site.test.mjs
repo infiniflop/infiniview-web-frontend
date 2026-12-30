@@ -584,6 +584,25 @@ for (const { name, width, height, sliceHeight, offsets } of [
   });
 }
 
+for (const width of [390, 901, 1440]) {
+  test(`Sign in is available in navigation and footer at ${width}px`, async t => {
+    const page = await open(t, { viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    if (width === 390) await page.locator(".menu button").click();
+    for (const area of ["header nav", "footer"]) {
+      const link = page.locator(area).getByRole("link", { name: "Sign in" });
+      assert.ok(await link.isVisible());
+      assert.equal(await link.getAttribute("href"), "https://app.infiniview.dev");
+    }
+    if (width !== 390) {
+      await page.evaluate(() => scrollTo(0, 30));
+      const floating = page.locator("header[data-floating]").getByRole("link", { name: "Sign in" });
+      await floating.click({ trial: true });
+      assert.equal(await floating.getAttribute("href"), "https://app.infiniview.dev");
+    }
+  });
+}
+
 test("mobile menu dismisses on outside tap, Escape, resize and navigation", async (t) => {
   const page = await open(t, {
     viewport: { width: 390, height: 844 },
@@ -1301,6 +1320,7 @@ test("the sign-in hint only redirects the production root and keeps /home availa
   assert.equal(new URL(await page.locator('meta[property="og:url"]').getAttribute("content")).href, "https://infiniview.dev/");
   assert.equal(await page.locator("form").count(), 0);
   assert.equal(await page.locator('a[href="#waitlist"]').count(), 0);
+  assert.equal(await page.getByRole("link", { name: "Sign in" }).count(), 0);
   for (const selector of ["header .access", ".actions .primary", ".shore .primary"]) {
     assert.equal(await page.locator(selector).getAttribute("href"), dashboard);
   }
