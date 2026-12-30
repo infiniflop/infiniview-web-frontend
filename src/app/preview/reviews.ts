@@ -25,7 +25,8 @@ export type Review = {
   name: string;
   branch: string;
   date: string;
-  status: "Completed" | "Stopped" | "Running";
+  status: "Completed" | "Stopped" | "Running" | "Failed";
+  rating?: string;
   stage?: number;
   manual?: boolean;
   archived?: boolean;
@@ -250,8 +251,9 @@ export const reviews: Review[] = [
     name: "Show local time in reminders",
     branch: "fix/reminder-timezone",
     date: "Sep 9",
-    status: "Stopped",
-    summary: "The scan stopped during setup. No checks ran.",
+    status: "Failed",
+    manual: true,
+    summary: "The calendar app did not start during setup.",
     findings: [],
   },
 ];

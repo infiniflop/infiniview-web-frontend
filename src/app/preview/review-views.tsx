@@ -1,10 +1,11 @@
+import { stages } from "./simulation";
 import { CryptoInventory } from "./crypto-inventory";
-import { ArrowLeft, CircleCheck, CircleStop, CircleDashed, CodeXml, ShieldCheck, Activity, AppWindow, TriangleAlert, ChevronRight, Ellipsis, GitBranch } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, CircleStop, CircleDashed, CodeXml, ShieldCheck, Activity, AppWindow, TriangleAlert, ChevronRight, Ellipsis, GitBranch } from "lucide-react";
 import { useState } from "react";
 import { agentLabel, bySeverity, openFindings, verificationLabel, categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
 
 export function Status({ review }: { review: Review }) {
-  const Icon = review.status === "Completed" ? CircleCheck : review.status === "Stopped" ? CircleStop : CircleDashed;
+  const Icon = review.status === "Completed" ? CircleCheck : review.status === "Stopped" ? CircleStop : review.status === "Failed" ? CircleX : CircleDashed;
   return <span className="status" data-state={review.status}><Icon size={17} />{review.status}</span>;
 }
 
@@ -36,7 +37,7 @@ const filters = ["All", "Done", "Running", "Queued", "Did not finish"];
 function matches(review: Review, filter: string) {
   if (filter === "All") return true;
   if (filter === "Done") return review.status === "Completed";
-  if (filter === "Did not finish") return review.status === "Stopped";
+  if (filter === "Did not finish") return review.status === "Stopped" || review.status === "Failed";
   return review.status === filter;
 }
 
@@ -106,7 +107,8 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
   );
 }
 
-export function ReviewDetail({ review, suppressed, actions, history }: {
+export function ReviewDetail({ review, suppressed, actions, history, rerun }: {
+  rerun: (item: Review) => void;
   history: boolean;
   review: Review;
   suppressed: string[];
@@ -132,7 +134,17 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
       </div>
       <section className="summary">
         {review.status === "Completed" && <h2><strong>{findings.length}</strong> {findings.length === 1 ? "finding" : "findings"}</h2>}
-        {review.id === "reschedule" ? (
+        {review.status === "Failed" || review.status === "Stopped" ? (
+          <>
+            <h2>{review.status === "Failed" ? "This scan failed." : "You stopped this scan."}</h2>
+            <p>{review.summary}</p>
+            {review.manual && <button className="button primary" onClick={() => rerun(review)}>Run again</button>}
+            <details>
+              <summary>Scan details</summary>
+              <p>{review.status === "Failed" ? "No checks ran." : `Last stage: ${stages[review.stage ?? 0]}`}</p>
+            </details>
+          </>
+        ) : review.id === "reschedule" ? (
           <div className="handoff" aria-label="How the agents worked on this review">
             <svg className="branches" viewBox="0 0 84 88" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <path d="M1 44H18C40 44 36 22 58 22H82L76 16M82 22L76 28M18 44C40 44 36 66 58 66H82L76 60M82 66L76 72" />

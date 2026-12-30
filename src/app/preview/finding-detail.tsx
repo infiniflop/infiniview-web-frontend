@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, Copy, FileCode, Package, ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { verificationLabel, type Finding, type Review } from "./reviews";
-import { Evidence } from "./evidence";
+import { Evidence, hasRecording } from "./evidence";
 
 export function FindingDetail({ review, finding, initialView, live, suppressed, toggle }: {
   review: Review;
@@ -15,7 +15,7 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
   const tabs = ["Evidence", finding.category === "Security" ? "Attack path" : "Steps", "Code", "Fix"];
   const [active, setActive] = useState(() => initialView === "remediation"
     ? "Fix"
-    : tabs.find(tab => tab.toLowerCase().replace(" ", "-") === initialView) ?? tabs[0]);
+    : tabs.find(tab => tab.toLowerCase().replace(" ", "-") === initialView) ?? (hasRecording(finding) ? "Evidence" : "Code"));
   const [copyStatus, setCopyStatus] = useState("Copy fix prompt");
   const prompt = [finding.title, finding.file, finding.fix].join("\n\n");
   const bundle = encodeURIComponent(JSON.stringify(finding, null, 2));

@@ -60,7 +60,8 @@ export function Workspace() {
   const [filter, setFilter] = useState("All");
   const [suppressed, setSuppressed] = useState<string[]>([]);
   const [overlay, setOverlay] = useState<"Search" | "Menu" | "New review" | Review | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [action, setAction] = useState<"Rename review" | "Feedback" | null>(null);
+  const [notice, setNotice] = useState(true);
   const [settings, setSettings] = useState(defaults);
   const [filters, setFilters] = useState(cleanFilters);
   const [archived, setArchived] = useState(false);
@@ -98,6 +99,11 @@ export function Workspace() {
   const previous = useRef(screen);
 
   useLayoutEffect(() => {
+    if (location.hash === "#data-and-privacy" && section === "settings") {
+      previous.current = screen;
+      document.getElementById("data-and-privacy")?.focus();
+      return;
+    }
     if (previous.current === screen) return;
     const row = document.getElementById(`row-${previous.current.replace(/^live-/, "")}`);
     previous.current = screen;
@@ -105,13 +111,13 @@ export function Workspace() {
     const target = row ?? main.current?.querySelector("h1");
     target?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: "nearest" });
-  }, [screen]);
+  }, [screen, section]);
 
   useEffect(() => {
     if (!overlay) return;
     dialog.current?.showModal();
-    dialog.current?.querySelector("input")?.focus();
-  }, [overlay, editing]);
+    dialog.current?.querySelector<HTMLElement>("input, .feedback button")?.focus();
+  }, [overlay, action]);
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -140,8 +146,11 @@ export function Workspace() {
         event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     dialog.current?.close();
+    if (link.hash && link.search === location.search) {
+      document.getElementById(link.hash.slice(1))?.focus();
+    }
     if (link.href !== location.href) history.pushState(null, "", link.href);
-    else window.scrollTo(0, 0);
+    else if (!link.hash) window.scrollTo(0, 0);
   }
 
   function start(config: Scan, source?: Review) {
@@ -155,16 +164,21 @@ export function Workspace() {
     history.pushState(null, "", `/preview?review=${run.id}&live=1`);
   }
 
+  function rerun(item: Review) {
+    start({ branch: item.branch, paths: item.paths ?? [], timezone: settings.timezone }, item);
+  }
+
   function update(item: Review, patch: Partial<Review>) {
     setItems(current => current.map(entry => entry.id === item.id ? { ...entry, ...patch } : entry));
   }
 
   function actions(item: Review) {
-    setEditing(false);
+    setAction(null);
     setOverlay(item);
   }
 
   function reset() {
+    setNotice(true);
     setItems(reviews);
     setFilter("All");
     setSuppressed([]);
@@ -186,7 +200,6 @@ export function Workspace() {
               <button className="search" aria-label="Search reviews" onClick={() => setOverlay("Search")}>
                 <Search size={15} /><span>Search</span><kbd>Ctrl K</kbd>
               </button>
-              {(review || section !== "reviews") && <button className="button quick-create" onClick={() => setOverlay("New review")} aria-label="New review"><Plus size={16} /><span>New review</span></button>}
               <a className="avatar" href="/preview?view=settings" aria-label="Guest settings">G</a>
               <button className="mobile-menu" aria-label="Open menu" onClick={() => setOverlay("Menu")}><Menu size={18} /></button>
             </div>
@@ -201,6 +214,15 @@ export function Workspace() {
       </div>
 
       <main id="main" className="column" tabIndex={-1} ref={main}>
+        {notice && (
+          <div className="early-access" role="region" aria-label="Infiniview early access notice">
+            <span>Early access · Check findings before use.</span>
+            <span className="notice-links">
+              <a href="https://docs.infiniview.dev">Limitations</a> · <a href="/preview?view=settings#data-and-privacy">Data handling</a> · <a href="mailto:support@infiniview.dev?subject=Infiniview%20early%20access%20feedback">Feedback</a>
+            </span>
+            <button aria-label="Hide the early access notice" onClick={() => setNotice(false)}><X size={14} /></button>
+          </div>
+        )}
         {!review && section === "reviews" && (
           <button className="button primary create" onClick={() => setOverlay("New review")}>
             <Plus size={17} />New review
@@ -213,9 +235,9 @@ export function Workspace() {
             toggle={() => setSuppressed(ids => ids.includes(finding.id)
               ? ids.filter(id => id !== finding.id) : [...ids, finding.id])} />
         ) : review && live ? (
-          <LiveRun suppressed={suppressed} run={review} history={section === "history"} stop={() => update(review, { status: "Stopped", findings: [], summary: "You stopped this scan before it finished." })} />
+          <LiveRun suppressed={suppressed} run={review} history={section === "history"} stop={() => update(review, { status: "Stopped", findings: [], summary: "Checks that had not run were skipped." })} />
         ) : review ? (
-          <ReviewDetail key={review.id} review={review} suppressed={suppressed} actions={actions} history={section === "history"} />
+          <ReviewDetail key={review.id} review={review} rerun={rerun} suppressed={suppressed} actions={actions} history={section === "history"} />
         ) : section === "findings" ? (
           <Findings items={available} suppressed={suppressed} filters={filters} change={setFilters} />
         ) : section === "history" ? (
@@ -234,18 +256,29 @@ export function Workspace() {
         {overlay && (
           <>
             <div className="dialog-heading">
-              <h2 id="dialog-heading">{typeof overlay === "string" ? overlay : editing ? "Rename review" : overlay.name}</h2>
+              <h2 id="dialog-heading">{typeof overlay === "string" ? overlay : action ?? overlay.name}</h2>
               <button onClick={() => dialog.current?.close()} aria-label="Close"><X size={16} /></button>
             </div>
             {overlay === "Menu" ? <Navigation current={section} count={count} /> : overlay === "Search" ? <SearchReviews items={active} />
               : overlay === "New review" ? <NewReview settings={settings} start={start} close={() => dialog.current?.close()} />
-              : !editing ? (
+              : action === "Feedback" ? (
+                <div className="feedback">
+                  <h2>Was this scan useful?</h2>
+                  <div role="group" aria-label="Rate this scan">
+                    {["Useful", "Not useful"].map(label => (
+                      <button key={label} className="button" aria-pressed={review?.rating === label} onClick={() => {
+                        update(overlay, { rating: review?.rating === label ? undefined : label });
+                      }}>{label}</button>
+                    ))}
+                  </div>
+                  <p>Demo only. Your rating stays in this tab. No scan data is sent.</p>
+                </div>
+              ) : !action ? (
                 <div className="row-actions">
                   <a href={reviewHref(overlay)}>Open review</a>
-                  <button onClick={() => setEditing(true)}>Rename review</button>
-                  {overlay.manual && overlay.status !== "Running" && <button onClick={() => start({
-                    branch: overlay.branch, paths: overlay.paths ?? [], timezone: settings.timezone,
-                  }, overlay)}>Run again</button>}
+                  {review && <button onClick={() => setAction("Feedback")}>Feedback</button>}
+                  <button onClick={() => setAction("Rename review")}>Rename review</button>
+                  {overlay.manual && overlay.status !== "Running" && <button onClick={() => rerun(overlay)}>Run again</button>}
                   <button onClick={() => {
                     update(overlay, { archived: !overlay.archived });
                     dialog.current?.close();

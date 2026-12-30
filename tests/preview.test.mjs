@@ -86,7 +86,7 @@ for (const engine of [chromium, webkit]) {
       };
       async function navigate(name) {
         if (width === 390) await button("Open menu").press("Enter");
-        await link(name).press("Enter");
+        await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name, exact: true }).press("Enter");
       }
       const severities = rows => rows.locator(".severity").allInnerTexts();
       const reviewRows = page.locator("a.finding-row");
@@ -104,6 +104,21 @@ for (const engine of [chromium, webkit]) {
       const highCount = () => page.locator(".stats > div").last().innerText().then(text => text.replace(/\s+/g, " "));
       await check(".review-list");
       await assertCounts(5, 0);
+      const notice = page.getByRole("region", { name: "Infiniview early access notice" });
+      assert.equal(await notice.locator("span").first().evaluate(el => el.offsetHeight === parseFloat(getComputedStyle(el).lineHeight)), true);
+      assert.equal(await page.locator('a[href*="app.infiniview.dev"]').count(), 0);
+      assert.equal(await notice.getByRole("link", { name: "Limitations" }).isVisible(), width === 1440);
+      await button("Hide the early access notice").click();
+      assert.equal(await notice.count(), 0);
+      await link(/Open review Show local time/).click();
+      await check(".summary");
+      assert.equal(await page.locator(".summary h2").innerText(), "This scan failed.");
+      assert.ok(await page.getByText("No checks ran.").isHidden());
+      await page.locator(".summary summary").click();
+      assert.ok(await page.getByText("No checks ran.").isVisible());
+      assert.ok(await button("Run again").isVisible());
+      await navigate("Reviews");
+      await check(".review-list");
       assert.equal(await page.locator(".review-grid.labels span").first().textContent(), "Review");
       assert.equal(await highCount(), "4 critical or high findings");
       for (const colorScheme of ["dark", "light"]) {
@@ -124,6 +139,7 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(await severities(reviewRows), leadSeverities);
       await link(/Open finding Moving/).press("Enter");
       await check(".interaction");
+      assert.ok(await page.getByRole("tab", { name: "Evidence", selected: true }).isVisible());
       const scrubber = page.getByRole("slider", { name: "Replay time" });
       await scrubber.press("Home");
       assert.equal(await page.locator(".meeting").count(), 1);
@@ -131,6 +147,16 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.locator(".meeting").count(), 2);
       assert.equal(await page.locator(".states span").nth(1).innerText(), "Reproduced");
       await link("Back to review").press("Enter");
+      assert.equal(await button("New review").count(), 0);
+      await button(/Open actions for Let people drag/).click();
+      await button("Feedback").click();
+      await button("Useful").click();
+      await page.keyboard.press("Escape");
+      await button(/Open actions for Let people drag/).click();
+      await button("Feedback").click();
+      assert.equal(await button("Useful").getAttribute("aria-pressed"), "true");
+      await page.keyboard.press("Escape");
+      await navigate("Reviews");
       await button("New review").press("Enter");
       await page.getByLabel("Search repositories").fill("calendar");
       await button(/examples\/calendar/).press("Enter");
@@ -187,13 +213,17 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(await severities(reviewRows), ["Critical", ...Array(5).fill("High"), ...Array(4).fill("Medium"), ...Array(4).fill("Low")]);
       await page.getByRole("combobox", { name: "Severity" }).selectOption("High");
       await page.getByRole("combobox", { name: "Category" }).selectOption("Security");
-      await page.getByPlaceholder("Title, file or branch").fill("demo-calendar");
+      await page.getByRole("combobox", { name: "Verification" }).selectOption("Reproduced");
+      await page.getByPlaceholder("Title, file or rule").fill("demo-calendar");
       const rows = page.locator("a.finding-row");
       assert.equal(await rows.count(), 1);
       await rows.press("Enter");
       await check(".evidence-grid");
       assert.equal(await page.locator(".states span").nth(1).innerText(), "Reproduced");
       assert.ok(await page.getByRole("tab", { name: "Evidence" }).isVisible());
+      assert.ok(await page.getByRole("tab", { name: "Code", selected: true }).isVisible());
+      await page.getByRole("tab", { name: "Fix" }).click();
+      assert.equal(await button("Copy fix prompt").count(), 1);
       const evidence = await download(page, "Download evidence bundle");
       assert.equal(evidence.id, "organizer");
       await button("Copy fix prompt").click();
@@ -207,6 +237,9 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.locator(".stats strong").last().innerText(), "4");
       await navigate("Findings");
       await button(/^Suppressed/).click();
+      assert.equal(await page.getByLabel("Search suppressions").inputValue(), "");
+      await page.getByLabel("Search suppressions").fill("examples/calendar");
+      assert.equal(await rows.count(), 1);
       await rows.press("Enter");
       await button("Remove suppression").press("Enter");
       await page.keyboard.press("Escape");
@@ -214,6 +247,12 @@ for (const engine of [chromium, webkit]) {
       await rows.waitFor();
       await navigate("History");
       await check(".history-row");
+      await button("Compare Calendar on demo-calendar").click();
+      await check(".comparison");
+      await page.getByRole("combobox", { name: "Compare with" }).selectOption("reschedule");
+      assert.deepEqual(await page.locator(".comparison h3").allInnerTexts(), ["Compared with a chosen run", "How it ran"]);
+      assert.match(await page.locator(".comparison").innerText(), /4 recurring/);
+      await button("Close Calendar on demo-calendar").click();
       await link(/Calendar on demo-calendar/).press("Enter");
       await check(".summary");
       await page.keyboard.press("Control+k");
@@ -257,6 +296,8 @@ for (const engine of [chromium, webkit]) {
       await page.getByText("180 days", {exact:true}).waitFor();
       assert.equal(await page.getByLabel("CALENDAR_TZ").inputValue(), "UTC");
       await check(".preferences");
+      assert.equal(await button("New review").count(), 0);
+      await navigate("Reviews");
       await button("New review").click();
       await button(/examples\/calendar/).click();
       await button("Start scan").click();

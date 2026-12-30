@@ -45,8 +45,12 @@ function InteractionReplay() {
   </section>;
 }
 
+export function hasRecording(finding: Finding) {
+  return finding.id === "duplicate";
+}
+
 export function Evidence({ finding }: { finding: Finding }) {
-  if (finding.id === "duplicate") return <InteractionReplay />;
+  if (hasRecording(finding)) return <InteractionReplay />;
   if (finding.category === "Security") {
     const response = finding.evidence.findIndex(line => line.startsWith("Response "));
     const expected = finding.evidence.find(line => line.startsWith("Expected:"));
