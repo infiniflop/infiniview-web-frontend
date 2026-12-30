@@ -136,7 +136,6 @@ svg {
 }
 .section {
   padding: clamp(68px, 9vw, 140px) 0;
-  border-top: 1px solid var(--line);
 }
 h1,
 h2,
@@ -177,7 +176,7 @@ nav, .brand, .btn, .textlink, footer, .plans a {
   align-items: center;
   gap: 10px;
 }
-body:has(> :is(.pricing, .workspace)) {
+body:has(> .pricing) {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -188,7 +187,7 @@ body:has(> :is(.pricing, .workspace)) {
     linear-gradient(transparent calc(100% - 300px), color-mix(in srgb, #80e6c9 14%, transparent)),
     var(--base);
 }
-body:has(> :is(.pricing, .workspace))::before {
+body:has(> .pricing)::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -202,11 +201,7 @@ body:has(> :is(.pricing, .workspace))::before {
   overflow-anchor: none;
   pointer-events: none;
 }
-body:has(> .workspace)::before {
-  opacity: .42;
-  background-size: clamp(96px, 16vw, 360px) 100%;
-}
-body > main:is(.wrap, .workspace) {
+body > main.wrap {
   margin-block: 0 auto;
 }
 footer.wide {
@@ -219,9 +214,8 @@ nav a {
   gap: 4px;
   min-height: 40px;
 }
-footer.wide nav { font-size: 15px; font-weight: 500; color: var(--text); }
+footer.wide nav { flex-wrap: wrap; font-size: 15px; font-weight: 500; color: var(--text); }
 footer.wide .brand { color: var(--text); }
-.pricing > .section:first-child, .pricing #faq { border-top: 0; }
 .pricing .plans a { color: var(--lime); }
 .brand {
   font-size: 22px;
@@ -283,7 +277,6 @@ footer {
   text-align: center;
 }
 footer {
-  border-top: 1px solid var(--line);
   padding: 36px 0;
   flex-wrap: wrap;
   font-size: 14px;
@@ -335,6 +328,8 @@ footer strong {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   footer.wide nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
     width: 100%;
     gap: 4px;
     font-size: clamp(12px, 3.55vw, 14px);
@@ -373,9 +368,7 @@ footer strong {
   text-transform: none;
   letter-spacing: -.01em;
 }
-.pricing small + h3 {
-  margin-top: 12px;
-}
+.pricing .plans article > div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .pricing > section:first-child { text-align: center; }
 .pricing .plans {
   display: grid;
@@ -389,11 +382,9 @@ footer strong {
 }
 .pricing .plans article {
   padding: clamp(26px, 3.2vw, 46px);
-  border-radius: 0;
-  border: none;
   background: #ffffffee;
 }
-.pricing .plans article + article {
+.pricing .plans article:first-child {
   background: linear-gradient(135deg, #f6fffa, #e4f7ee);
 }
 .pricing .plans small {
@@ -413,14 +404,11 @@ footer strong {
 }
 @media (max-width: 900px) {
   .pricing #faq br { display: none; }
-  body:has(> .workspace)::before { opacity: .2; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:has(> :is(.pricing, .workspace))::before {
+  body:has(> .pricing)::before {
     animation: skylight-breeze 9s ease-in-out infinite alternate;
   }
-  .plans small svg { transition: transform 360ms cubic-bezier(.2,.86,.28,1.18); }
-  .plans article:is(:hover, :focus-within) small svg { transform: translateY(-3px) rotate(12deg); }
 }
 @media (max-width: 640px) {
   .pricing .plans { grid-template-columns: 1fr; }
@@ -448,7 +436,9 @@ footer strong {
 }
 }
 
+.pricing .closing > p { margin-inline: auto; }
 .pricing .signup {
+  padding-bottom: 44px;
   background: none;
   margin-top: 28px;
 }
@@ -459,4 +449,22 @@ footer strong {
 @keyframes skylight-breeze {
   from { transform: translateY(-12px); }
   to { transform: translateY(14px); }
+}
+
+footer.wide > div { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 640px) {
+  footer.wide { justify-content: center; }
+  footer.wide .brand { margin-right: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  footer nav a, .faq button, .plans a, .menu nav a {
+    transition: color 150ms ease, opacity 120ms ease;
+  }
+  .menu button[aria-expanded] svg { animation: menu-icon-in 160ms ease-out; }
+  .faq button:is(:hover, :focus-visible) .cross { transform: scale(1.1); }
+  .faq button:active .cross { transform: scale(.9); }
+  .plans a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@keyframes menu-icon-in {
+  from { opacity: .5; transform: rotate(-18deg) scale(.9); }
 }

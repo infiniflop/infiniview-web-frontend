@@ -32,7 +32,6 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-block: 1px solid #d5dedb;
   }
   .finding-toggle {
     position: relative;
@@ -93,9 +92,8 @@
   .finding-toggle > span:nth-child(3) {
     grid-area: status;
     font-size: 13px;
-    color: var(--good);
+    color: var(--bad);
   }
-  .finding-toggle:nth-of-type(2) > span:nth-child(3),
   .assertion .lucide-circle-alert {
     color: var(--bad);
   }
@@ -129,18 +127,6 @@
     .traces[data-entered="true"] > div:not([inert]) {
       .request > code:first-of-type, .delta > div, .assertion > span {
         animation: update-detail 260ms var(--settle);
-      }
-      /* Close the exposed response at the patch boundary. A reproduced
-         finding has no patch, so it never gets the verification sweep. */
-      [data-patched="true"] {
-        .delta[data-good="false"]::after {
-          content: "";
-          position: absolute;
-          inset: auto 0 0;
-          height: 2px;
-          background: #29a37c;
-          animation: seal 780ms 110ms var(--settle) both;
-        }
       }
       .assertion > svg, .trace-title > span > svg, .verification svg {
         animation: connect 420ms var(--spring);

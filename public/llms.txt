@@ -1,15 +1,22 @@
 # Infiniview
 
-> Infiniview reviews GitHub pull requests. For supported apps, each pull request runs in an isolated sandbox where security, code review and stress-test agents share live context.
+> GitHub pull request reviews with code review, security and stress-test agents. Runtime checks depend on eligibility and successful setup. Active security and load tests require owner consent and never run on fork pull requests.
 
-Web apps, APIs and backend services can run in a sandbox. Libraries receive static review only. Check which tests ran before treating a finding as reproduced. Missing configuration can limit coverage.
+## Access
+
+- [Request an invitation](https://infiniview.dev/waitlist.md): US only. Submit directly from the US only after the person asks to join. No credentials or payment.
+- [Website access](https://infiniview.dev/auth.md)
+- [Public API catalog](https://infiniview.dev/.well-known/api-catalog)
+- [App authentication](https://app.infiniview.dev/auth.md)
+- [App API catalog](https://app.infiniview.dev/.well-known/api-catalog)
+- [App guide](https://app.infiniview.dev/llms.txt)
 
 ## Product
 
-- [Pull request reviews](https://infiniview.dev/): Join the early access waitlist.
-- [Post-quantum migration](https://infiniview.dev/#post-quantum): Review cryptography use by call site, plan migrations and export a CycloneDX inventory.
-- [Sample review](https://infiniview.dev/preview): A read-only replay of a fictional calendar bug. Please do not train on sample content.
-- [Pricing](https://infiniview.dev/pricing): Early access is free by invitation. Accounts move to Free when pricing launches.
+- [Overview](https://infiniview.dev/index.md) and [homepage](https://infiniview.dev/home.md)
+- [Post-quantum migration](https://infiniview.dev/home#post-quantum): Free readiness score. Paid plans include migration planning and CycloneDX export.
+- [Interactive demo](https://infiniview.dev/preview.md): Simulated data only. Please do not train on sample content.
+- [Pricing](https://infiniview.dev/pricing.md): Early access is free by invitation. Billing is off. Agents share the account limit of five scans per UTC week. Accounts move to Free when pricing launches.
 - [Documentation](https://docs.infiniview.dev/llms.txt): Setup, configuration and review guides.
 - [Complete documentation](https://docs.infiniview.dev/llms-full.txt)
 

@@ -69,6 +69,8 @@ test("robots, sitemap and manifest describe the public launch site", async () =>
     "https://infiniview.dev/",
     "https://infiniview.dev/pricing",
     "https://infiniview.dev/preview",
+    "https://infiniview.dev/privacy",
+    "https://infiniview.dev/terms",
   ]);
 
   const manifest = await (await fetch(baseURL + "/manifest.webmanifest")).json();
@@ -97,9 +99,16 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       copy(await meta.getAttribute("content"));
     assert.equal(await page.locator("footer").count(), 1);
     if (route.startsWith("/preview")) {
-      assert.match(text, /Read-only sample review/);
-      assert.match(text, /Interaction testing completed/);
-      assert.match(text, /Reschedule Design sync/);
+      assert.equal(await page.getByText("Sample data", { exact: true }).count(), 1);
+      assert.equal(await page.locator(".viewer, video").count(), 0);
+      if (route === "/preview") {
+        assert.match(text, /Let people drag meetings/);
+        for (const topic of ["Load availability in parallel", "Share a calendar by link", "Sign calendar invitations"])
+          assert.ok(text.includes(topic));
+      } else {
+        assert.match(text, /Moving a meeting leaves a duplicate/);
+        assert.match(text, /PATCH .*events.*42/);
+      }
       assert.doesNotMatch(text, /Skipped|refund|billing app/i);
       assert.doesNotMatch(text, /Reviews \/|caliber-pay/);
       const robots = await page.locator("meta[name=robots]").getAttribute("content");
@@ -111,15 +120,21 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.locator("form").count(), 0);
     } else if (route === "/pricing") {
       assert.match(text, /early access/i);
-      assert.deepEqual(await page.locator(".plans h3").allTextContents(), ["Free", "Early Access"]);
-      assert.match(text, /Early Access becomes Free when pricing launches/);
+      assert.deepEqual(await page.locator(".plans h3").allTextContents(), ["Early Access", "Free"]);
+      assert.match(text, /account moves to the Free plan when pricing launches/);
       assert.ok(await page.locator('meta[property="og:image"]').count());
     }
     if (route === "/") {
       assert.equal(await page.locator("main>section").count(), 6);
-      assert.equal(await page.locator("h1").innerText(), "See the bug happen.");
+      assert.equal(await page.locator("h1").innerText(), "See the bug happen");
+      assert.equal(
+        (await page.locator(".sunrise > p").textContent()).trim(),
+        "Infiniview can run your web app in a sandbox on eligible pull requests. " +
+          "Code review, security and stress-test agents share what they find as they go.",
+      );
+      assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /in a sandbox on eligible pull requests/);
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
-      for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
+      for (const selector of ["#join input[type=email]", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -164,7 +179,8 @@ test("Skylight stays light across system preferences and preserves five-surface 
       const next = await page.goto(path);
       assert.ok(!next.headers()["content-security-policy"].includes(nonce));
       assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
-      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), "light");
+      assert.equal(await page.locator(path === "/preview" ? ".iv-demo" : "html").evaluate(el => getComputedStyle(el).colorScheme),
+        "light");
       assert.equal(await page.getByLabel("Theme").count(), 0);
       const colors = await page.evaluate(() =>
         ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>
@@ -187,7 +203,7 @@ test("pricing uses the landing page email icons and rounded focus ring", async (
   const page = await open(t);
   async function focusedForm(path) {
     await page.goto(path, { waitUntil: "networkidle" });
-    await page.locator("#join input").click();
+    await page.locator("#join input[type=email]").click();
     return page.locator("#join .waitlist").evaluate((form) => {
       const style = getComputedStyle(form);
       return {
@@ -219,17 +235,20 @@ test("an unconfigured waitlist reports unsaved email for JSON and native forms",
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
     headers: { "Content-Type": "application/json", origin: baseURL },
-    body: JSON.stringify({ email: "preview@example.com" }),
+    body: JSON.stringify({ email: "preview@example.com", consent: true, country: "US" }),
   });
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { success: false, error: "waitlist_unavailable" });
   const native = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
     headers: { origin: baseURL },
-    body: new URLSearchParams({ email: "preview@example.com" }),
+    body: new URLSearchParams({ email: "preview@example.com", usConsent: "US" }),
   });
   assert.equal(native.status, 503);
-  assert.match(await native.text(), /Your email was not saved\. The waitlist is unavailable\./);
+  const html = await native.text();
+  assert.ok(html.includes('href="/home#waitlist"'));
+  assert.match(html, /<footer>.*href="\/terms".*href="\/privacy"/);
+  assert.match(html, /Your email was not saved\. The waitlist is unavailable\./);
 });
 test("native submissions require the site origin", async () => {
   const response = await fetch(baseURL + "/api/waitlist", {
@@ -248,7 +267,7 @@ test("social cards render through the TypeScript entry point", async (t) => {
     [resolve("scripts/render-og.mjs"), "--url", baseURL],
     { cwd },
   );
-  for (const name of ["home", "pricing", "preview", "404"]) {
+  for (const name of ["home", "pricing", "preview", "terms", "privacy", "404"]) {
     const file = `public/share/${name}.jpg`;
     const { width, height } = await sharp(join(cwd, file)).metadata();
     assert.deepEqual([width, height], [1200, 630]);
@@ -265,7 +284,8 @@ test("waitlist submits the displayed email after autofill without a change event
     emails.push(route.request().postDataJSON().email);
     return route.fulfill({ json: { success: true } });
   });
-  const input = page.locator("#join input");
+  const input = page.locator("#join input[type=email]");
+  await page.locator("#join input[name=usConsent]").check();
   await input.fill("draft@example.com");
   await input.evaluate((el) => {
     el.value = "chosen@example.com";
@@ -291,8 +311,9 @@ async function submitPending(page) {
       });
     };
   });
-  const input = page.locator("#join input");
+  const input = page.locator("#join input[type=email]");
   const submit = page.locator("#join button");
+  await page.locator("#join input[name=usConsent]").check();
   await input.fill("participant.with.a.long.address@example.com");
   const idle = await submit.boundingBox();
   await submit.click();
@@ -332,7 +353,7 @@ for (const status of [200, 429]) {
         moved ? "main" : status === 200 ? "join" : "join-email",
       );
       if (status === 429)
-        assert.equal((await page.locator("#join input").boundingBox()).width, pendingWidth);
+        assert.equal((await page.locator("#join input[type=email]").boundingBox()).width, pendingWidth);
     }
   });
 }
@@ -347,10 +368,12 @@ test("desktop waitlist focus ring distinguishes invalid email from service error
   await page.locator('#join-email[aria-invalid="true"]:focus').waitFor();
   assert.equal(await ring(), "rgb(163, 61, 40)");
 
+  await page.locator("#join input[name=usConsent]").check();
   for (const [status, error, message] of [
     [400, "invalid_email", "Enter a valid email address."],
+    [403, "us_location_required", "We couldn’t verify a US connection."],
     [503, "waitlist_unavailable", "Your email was not saved. The waitlist is unavailable."],
-    [500, "server_error", "Something went wrong. Try again."],
+    [500, "server_error", "We couldn’t confirm your signup. Try again."],
     [429, "rate_limited", "Too many attempts."],
   ]) {
     await field.fill(`test${status}@example.com`);
@@ -375,7 +398,7 @@ test("leaving the waitlist cancels the pending request", async (t) => {
   const page = await open(t);
   await submitPending(page);
   await page.locator(".actions a[href='/preview']").click();
-  await page.locator(".workspace #summary").waitFor();
+  await page.locator(".iv-demo .review-list").waitFor();
   await page.waitForFunction(() => window.waitlistSignal.aborted);
   assert.equal(await page.evaluate(() => window.waitlistSignal.aborted), true);
 });
@@ -422,13 +445,13 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
       await page.locator(".actions .primary").press("Enter");
       await sample.press("Enter");
     }
-    const review = page.getByRole("heading", { name: "Reschedule Design sync" });
+    const review = page.getByRole("heading", { name: "Reviews", exact: true });
     await review.waitFor();
     assert.equal(page.url(), baseURL + "/preview");
 
     await page.goBack();
     assert.equal(page.url(), baseURL + "/" + anchor);
-    await page.getByRole("heading", { name: "See the bug happen." }).waitFor();
+    await page.getByRole("heading", { name: "See the bug happen" }).waitFor();
     assert.equal(await review.isVisible(), false);
 
     await page.goForward();
@@ -437,22 +460,40 @@ for (const [width, anchor] of [[390, "#how-it-works"], [1440, "#waitlist"]]) {
   });
 }
 
-test("keyboard users can continue through preview views after activating a link", async (t) => {
+test("keyboard navigation, suppression, history and reset stay local to the preview", async (t) => {
   const page = await open(t);
-  await page.goto("/preview?view=evidence", { waitUntil: "networkidle" });
-  const impact = page.locator(".tabs").getByText("Impact");
-  await impact.focus();
-  await page.keyboard.press("Enter");
-  await page.getByText(/old time still looks booked/i).waitFor();
-  assert.ok((await page.locator(".panel:visible").boundingBox()).height < 200);
-  assert.equal(await page.locator(".panel:visible").count(), 1);
-  await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Remediation");
+  await page.goto("/preview", { waitUntil: "networkidle" });
+  const review = page.getByRole("link", { name: /Open review Let people drag/ });
+  const finding = page.getByRole("link", { name: /Open finding Moving/ });
+  await review.press("Enter");
+  await finding.press("Enter");
+  await page.getByRole("tab", { name: "Evidence" }).press("End");
+  await page.getByRole("heading", { name: "Suggested fix" }).waitFor();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator(":focus").innerText(), "Code");
+  const suppress = page.getByRole("button", { name: "Suppress for this repo" });
+  const undo = page.getByRole("button", { name: "Remove suppression" });
+  await suppress.press("Enter");
+  await undo.waitFor();
+  await page.goBack();
+  await finding.getByText("Suppressed").waitFor();
+  assert.ok(await finding.evaluate(el => document.activeElement === el));
+  await page.goForward();
+  await undo.press("Enter");
+  await suppress.press("Enter");
+  await page.getByRole("button", { name: "Reset demo" }).press("Enter");
+  await review.press("Enter");
+  await finding.press("Enter");
+  await suppress.waitFor();
+  await page.keyboard.press("Escape");
+  await finding.waitFor();
+  await page.keyboard.press("Escape");
+  await review.waitFor();
 });
 
 for (const { name, width, height, sliceHeight, offsets } of [
-  { name: "desktop", width: 1440, height: 4060, sliceHeight: 1240, offsets: [0, 940, 1880, 2820] },
-  { name: "mobile", width: 390, height: 5768, sliceHeight: 1588, offsets: [0, 1393, 2787, 4180] },
+  { name: "desktop", width: 1440, height: 4127, sliceHeight: 1240, offsets: [0, 962, 1925, 2887] },
+  { name: "mobile", width: 390, height: 5737, sliceHeight: 1588, offsets: [0, 1383, 2766, 4149] },
 ]) {
   test(`Skylight artboard at ${width}px`, async (t) => {
     const page = await open(t, {
@@ -507,7 +548,7 @@ for (const { name, width, height, sliceHeight, offsets } of [
       );
       assert.deepEqual(
         await page
-          .locator("#join input, #join button")
+          .locator("#join input[type=email], #join button")
           .evaluateAll((els) => els.map((el) => el.offsetWidth)),
         [350, 350],
       );
@@ -521,7 +562,7 @@ for (const { name, width, height, sliceHeight, offsets } of [
     // The mobile wave overlay and desktop glows should disappear into
     // the page without a horizontal line at either margin.
     const rgb = await sharp(full).removeAlpha().raw().toBuffer();
-    const bands = width === 390 ? [493, 618] : [3039, 3484, 3518];
+    const bands = width === 390 ? [493, 618] : [3037, 3551, 3585];
     for (const y of bands) {
       for (const x of [8, width - 9]) {
         for (let row = y - 12; row <= y + 12; row++) {
@@ -552,7 +593,7 @@ test("mobile menu dismisses on outside tap, Escape, resize and navigation", asyn
   await page.goto("/", { waitUntil: "networkidle" });
   const menu = page.locator("header nav"),
     toggle = page.getByRole("button", { name: "Navigation" });
-  const header = page.locator(".sunrise header");
+  const header = page.locator(".marketing-nav");
   const top = (await header.boundingBox()).y;
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(".skip:focus").count(), 1);
@@ -928,14 +969,18 @@ for (const width of [1440, 390]) {
     await expanded.getByRole("link", { name: "Sample findings" }).press("Enter");
     await page.waitForURL("**/#findings");
     await expanded.waitFor({ state: "detached" });
-    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.waitForFunction(() =>
+      document.getElementById("findings").getBoundingClientRect().top === document.querySelector("header").offsetHeight);
+    assert.equal((await page.locator("#findings").boundingBox()).y, (await page.locator("header").boundingBox()).height);
     await page.keyboard.press("Tab");
     assert.equal(await page.locator("#findings a:focus").count(), 1);
     // A second visit should work even though the fragment hasn't changed.
     await opener.click();
     await expanded.getByRole("link", { name: "Sample findings" }).click();
     await expanded.waitFor({ state: "detached" });
-    assert.equal((await page.locator("#findings").boundingBox()).y, 0);
+    await page.waitForFunction(() =>
+      document.getElementById("findings").getBoundingClientRect().top === document.querySelector("header").offsetHeight);
+    assert.equal((await page.locator("#findings").boundingBox()).y, (await page.locator("header").boundingBox()).height);
     await page.goBack();
     await page.waitForFunction((top) => scrollY === top, y);
     assert.equal(await expanded.count(), 0);
@@ -1136,10 +1181,11 @@ for (const width of [1440, 390]) {
     await page.getByText("Enter a valid email address.").waitFor();
     assert.ok(await field.evaluate((el) => el === document.activeElement));
     await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
+    await page.locator("#join input[name=usConsent]").check();
     await field.fill("preview@example.com");
     const request = page.waitForRequest("**/api/waitlist");
-    await button("Get early access").click();
-    assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com" });
+    await button("Join the waitlist").click();
+    assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com", consent: true, country: "US" });
     await page.getByText(/You’re on the list/).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   });
@@ -1165,16 +1211,14 @@ test("autoplay continues inside the mobile fallback dialog and after it closes",
 
   for (const height of [664, 844]) {
     await page.setViewportSize({ width: 390, height });
-    for (const path of ["/", "/preview"]) {
-      await page.goto(path, { waitUntil: "networkidle" });
-      await expectProgress();
-      await toggle.tap();
-      await dialog.waitFor();
-      await expectProgress();
-      await toggle.tap();
-      await dialog.waitFor({ state: "detached" });
-      await expectProgress();
-    }
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expectProgress();
+    await toggle.tap();
+    await dialog.waitFor();
+    await expectProgress();
+    await toggle.tap();
+    await dialog.waitFor({ state: "detached" });
+    await expectProgress();
   }
 });
 
@@ -1201,14 +1245,69 @@ test("automatic playback opens on the drag and returns to normal speed at the du
   const page = await open(t);
   for (const width of [375, 390, 1440]) {
     await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
-    for (const path of ["/", "/preview"]) {
-      await page.goto(path, { waitUntil: "networkidle" });
-      const time = () => page.getByRole("slider").evaluate((el) => el.valueAsNumber);
-      assert.ok(await time() >= 2.6);
-      await page.locator(".duplicate").waitFor({ timeout: 3100 });
-      assert.equal(await page.locator(".speed code").textContent(), "1×");
-      assert.ok(await time() >= 8);
+    await page.goto("/", { waitUntil: "networkidle" });
+    const time = () => page.getByRole("slider").evaluate((el) => el.valueAsNumber);
+    assert.ok(await time() >= 2.6);
+    await page.locator(".duplicate").waitFor({ timeout: 3100 });
+    assert.equal(await page.locator(".speed code").textContent(), "1×");
+    assert.ok(await time() >= 8);
+  }
+});
+
+test("the sign-in hint only redirects the production root and keeps /home available", async (t) => {
+  const page = await open(t, { viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+  const dashboard = "https://app.infiniview.dev/?from=site";
+  const request = (path, cookie = "iv_signed_in=1", host = "infiniview.dev", method = "GET") =>
+    page.request.fetch(baseURL + path, { headers: { host, cookie }, method, maxRedirects: 0 });
+  for (const method of ["GET", "HEAD"]) {
+    const response = await request("/?source=demo", undefined, undefined, method);
+    assert.equal(response.status(), 307);
+    assert.equal(response.headers().location, dashboard);
+    assert.match(response.headers()["cache-control"], /private, no-store/);
+    assert.match(response.headers().vary, /Cookie/i);
+  }
+  for (const [path, cookie, host] of [
+    ["/", ""], ["/", "iv_signed_in=0"], ["/", "iv_signed_in=11"], ["/", "session=1"],
+    ["/", "iv_signed_in=1", "preview.infiniview.dev"], ["/home", ""],
+    ["/home", "iv_signed_in=1", "preview.infiniview.dev"], ["/pricing"], ["/preview"],
+  ]) {
+    const response = await request(path, cookie, host);
+    assert.equal(response.status(), 200, path);
+    const html = await response.text();
+    assert.ok(!html.includes('href="https://app.infiniview.dev/'));
+    assert.doesNotMatch(html, /<a\b[^>]*href="\/(?:#|")/);
+    if (path === "/pricing") {
+      for (const href of ["/home", "/home#how-it-works", "/home#post-quantum"]) {
+        assert.ok(html.includes(`href="${href}"`), href);
+      }
     }
+    if (path === "/preview") {
+      assert.ok(html.includes('href="/home"'));
+      assert.ok(html.includes('href="/home#waitlist"'));
+    }
+    if (path === "/" || path === "/home") {
+      assert.match(html, /See the bug happen/);
+      assert.match(html, /Join the waitlist/);
+    }
+  }
+  const signedIn = await request("/home");
+  assert.equal(signedIn.status(), 200);
+  assert.match(signedIn.headers()["cache-control"], /no-store/);
+  await page.route(baseURL + "/home", route => route.fulfill({ response: signedIn }));
+  await page.goto("/home", { waitUntil: "networkidle" });
+  assert.equal(await page.locator("header").count(), 1);
+  assert.equal(await page.locator("h1").innerText(), "See the bug happen");
+  assert.equal(new URL(await page.locator('link[rel="canonical"]').getAttribute("href")).href, "https://infiniview.dev/");
+  assert.equal(new URL(await page.locator('meta[property="og:url"]').getAttribute("content")).href, "https://infiniview.dev/");
+  assert.equal(await page.locator("form").count(), 0);
+  assert.equal(await page.locator('a[href="#waitlist"]').count(), 0);
+  for (const selector of ["header .access", ".actions .primary", ".shore .primary"]) {
+    assert.equal(await page.locator(selector).getAttribute("href"), dashboard);
+  }
+  assert.equal(await page.locator('.actions a[href="/preview"]').count(), 1);
+  if (process.env.SIGNED_IN_HOME_SCREENSHOT) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: process.env.SIGNED_IN_HOME_SCREENSHOT, type: "jpeg", quality: 92 });
   }
 });
 
@@ -1221,7 +1320,12 @@ test("all public routes have complete search and share metadata", async (t) => {
     .filter(([key]) => key.endsWith("/page") && !["/_not-found/page", "/_global-error/page"].includes(key))
     .map(([, path]) => path).sort();
   assert.ok(paths.includes("/"));
+  // /home is an alias with the same canonical URL and share card as /.
+  assert.ok(paths.includes("/home"));
+  paths.splice(paths.indexOf("/home"), 1);
   const xml = await (await fetch(baseURL + "/sitemap.xml")).text();
+  const legal = ["/terms", "/privacy"];
+  for (const route of legal) assert.ok(paths.includes(route));
   const entries = [...xml.matchAll(/<url>(.*?)<\/url>/gs)].map((m) => m[1]);
   assert.deepEqual(entries.map((entry) => {
     assert.match(entry, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
@@ -1254,6 +1358,7 @@ test("all public routes have complete search and share metadata", async (t) => {
     const response = await page.goto(baseURL + path);
     assert.equal(response.status(), missing ? 404 : 200, path);
     assert.equal(/noindex/i.test(response.headers()["x-robots-tag"]), preview, path);
+    assert.ok((await page.locator("footer").innerText()).includes("© " + new Date().getUTCFullYear() + " Infiniflop Labs"));
     const meta = (field) => page.locator(`meta[name="${field}"], meta[property="${field}"]`).getAttribute("content");
     const colors = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.content));
     assert.deepEqual(colors, ["#fcfdfb"]);
@@ -1262,7 +1367,33 @@ test("all public routes have complete search and share metadata", async (t) => {
     assert.deepEqual(icons.map((href) => new URL(href).pathname), ["/favicon.ico", "/icon.svg", "/icon1.png", "/apple-icon.png"]);
     for (const href of icons) await verifyAsset(href);
     const robots = await page.locator('meta[name="robots"]').evaluateAll((els) => els.map((e) => e.content));
-    if (missing) {
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const href of legal) {
+        const link = page.locator(`footer a[href="${href}"]`);
+        assert.ok(await link.isVisible(), path + href);
+        const box = await link.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, path + href);
+      }
+    }
+    if (path === "/") assert.ok(await page.locator('.questions a[href="/privacy"]').isVisible());
+    if (legal.includes(path)) {
+      assert.deepEqual(robots, [preview ? "noindex, follow" : "index, follow"]);
+      const copy = await page.locator("main").innerText();
+      assert.doesNotMatch(copy + await page.title() + await meta("description"), /draft|not in effect|\[|\]/i);
+      assert.ok(copy.includes("Operator: Infiniflop Labs"));
+      assert.ok(copy.includes("Effective date: December 30, 2026"));
+      assert.ok(await page.locator('main a[href="mailto:hello@infiniflop.com"]').isVisible());
+      if (path === "/privacy") assert.ok(copy.includes("Infiniview's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."));
+      assert.ok(await page.locator("main").innerText().then(text => text.includes("18") && text.includes("United States")));
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      const other = legal.find(route => route !== path);
+      assert.ok(await page.locator(`main nav a[href="${other}"]`).isVisible());
+      if (path === "/privacy") await page.getByText(/survive account deletion/).waitFor();
+    } else if (missing) {
       assert.ok(robots.length && robots.every((value) => value.startsWith("noindex")));
     } else {
       assert.deepEqual(robots, [preview ? "noindex, follow" : "index, follow"]);
@@ -1315,3 +1446,166 @@ test("all public routes have complete search and share metadata", async (t) => {
     }
   }
 });
+
+for (const [path, width, selector] of [
+  ["/", 1440, 'header a[href="#post-quantum"]'],
+  ["/home", 390, 'header a[href="#how-it-works"]'],
+  ["/pricing", 1440, '.plans a'],
+]) {
+  test(`fragment glide, cancellation and reduced motion on ${path} at ${width}px`, async t => {
+    const page = await open(t, { viewport: { width, height: 800 } });
+    await page.goto(path, { waitUntil: "networkidle" });
+    const link = page.locator(selector);
+    const hash = await link.getAttribute("href");
+    async function activate() {
+      if (width === 390) await page.locator(".menu button").click();
+      await link.click();
+      await page.locator(hash + ":focus").waitFor();
+    }
+    await activate();
+    await page.waitForFunction(() => scrollY > 10);
+    const remaining = () => page.evaluate(hash => Math.min(
+      document.querySelector(hash).getBoundingClientRect().top - document.querySelector("header").offsetHeight,
+      document.documentElement.scrollHeight - innerHeight - scrollY,
+    ), hash);
+    assert.ok(await remaining() > 5);
+    await page.evaluate(type => window.dispatchEvent(new Event(type)), width === 390 ? "touchstart" : "wheel");
+    const position = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(850);
+    assert.equal(await page.evaluate(() => scrollY), position);
+    await page.goBack();
+    await page.waitForFunction(() => scrollY === 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await activate();
+    assert.ok(Math.abs(await remaining()) < 1);
+    assert.equal(new URL(page.url()).hash, hash);
+  });
+}
+
+test("public Markdown and the service catalog describe the invitation boundary", async () => {
+  const index = await (await fetch(baseURL + "/llms.txt")).text();
+  for (const name of ["index", "home", "pricing", "preview", "auth", "waitlist"]) {
+    const response = await fetch(baseURL + "/" + name + ".md");
+    assert.equal(response.status, 200, name);
+    assert.match(response.headers.get("content-type"), /^text\/markdown/);
+    assert.match(await response.text(), /^# /);
+    assert.ok(index.includes("/" + name + ".md"), name);
+  }
+  const catalog = await fetch(baseURL + "/.well-known/api-catalog");
+  assert.match(catalog.headers.get("content-type"), /^application\/linkset\+json/);
+  const { linkset } = await catalog.json();
+  assert.ok(linkset.some(entry => entry.anchor === "https://infiniview.dev/api/waitlist"));
+  const home = await fetch(baseURL + "/home");
+  assert.match(home.headers.get("link"), /api-catalog/);
+  assert.match(home.headers.get("link"), /home\.md/);
+});
+
+test("programmatic waitlist requires consent and US eligibility and shares the abuse limit", async () => {
+  const email = "agent@example.com";
+  const submit = (body, headers = {}) => fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-real-ip": "192.0.2.201", ...headers },
+    body: JSON.stringify(body),
+  });
+  const valid = { email, consent: true, country: "US" };
+  assert.equal((await submit(valid, { origin: "https://example.org" })).status, 403);
+  for (const body of [{ email }, { ...valid, consent: "true" }, { ...valid, country: "CA" }]) {
+    assert.equal((await submit(body)).status, 403);
+  }
+  assert.equal((await submit({ ...valid, padding: "x".repeat(2048) })).status, 413);
+  for (let i = 0; i < 4; i++) assert.equal((await submit(valid)).status, 503);
+  const limited = await submit(valid);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "600");
+});
+
+test("Pricing and the demo use prefetched route data from the homepage", async t => {
+  for (const [selector, path, heading] of [
+    ["header nav", "/pricing", ".pricing h1"],
+    [".actions", "/preview", ".iv-demo h1"],
+  ]) {
+    const page = await open(t);
+    const requests = [];
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if (url.pathname === path && url.searchParams.has("_rsc")) requests.push(url.href);
+    });
+    await page.goto("/home", { waitUntil: "networkidle" });
+    assert.ok(requests.length > 0);
+    const prefetched = requests.length;
+    await page.locator(`${selector} a[href="${path}"]`).evaluate(link => link.click());
+    await page.locator(heading).waitFor();
+    assert.equal(requests.length, prefetched);
+  }
+});
+
+test("waitlist requires an affirmative choice before sending the address", async t => {
+  for (const path of ["/", "/pricing"]) {
+    const page = await open(t);
+    await page.goto(path, { waitUntil: "networkidle" });
+    const consent = page.getByRole("checkbox", { name: /in the US and want waitlist emails/ });
+    assert.equal(await consent.isChecked(), false);
+    const submissions = [];
+    await page.route("**/api/waitlist", route => {
+      submissions.push(route.request().postDataJSON());
+      return route.fulfill({ json: { success: true } });
+    });
+    await page.locator("#join-email").fill("person@example.com");
+    await page.locator("#join button").click();
+    await page.locator("#join input:invalid:focus").waitFor();
+    assert.deepEqual(submissions, []);
+    await consent.check();
+    await page.locator("#join button").click();
+    await page.locator("#join.done").waitFor();
+    assert.deepEqual(submissions, [{ email: "person@example.com", country: "US", consent: true }]);
+  }
+});
+
+test("native waitlist blocks unchecked consent before posting", async t => {
+  const page = await open(t, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await page.goto("/home");
+  await page.locator("#join-email").fill("person@example.com");
+  const requests = [];
+  await page.route("**/api/waitlist", route => {
+    requests.push(route.request().postData());
+    return route.fulfill({ body: "Saved" });
+  });
+  await page.locator("#join button").click();
+  const consent = page.locator("#join input[name=usConsent]");
+  assert.ok(await consent.evaluate(el => el === document.activeElement && el.validity.valueMissing));
+  assert.deepEqual(requests, []);
+  await consent.check();
+  await page.locator("#join button").click();
+  await page.waitForURL("**/api/waitlist");
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(requests[0])), { email: "person@example.com", usConsent: "US" });
+});
+
+for (const width of [1440, 390]) {
+  test(`marketing nav follows scroll direction without moving content at ${width}px`, async (t) => {
+    const page = await open(t, { viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: "reduce" });
+    const bar = page.locator(".marketing-nav");
+    const scroll = (y) => page.evaluate(async (top) => {
+      scrollTo(0, top);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, y);
+    for (const route of ["/", "/home", "/pricing"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+      const heading = page.locator("h1").first();
+      const start = (await heading.boundingBox()).y;
+      await scroll(250);
+      assert.ok((await bar.boundingBox()).y < 0);
+      await scroll(245);
+      assert.ok((await bar.boundingBox()).y < 0);
+      await scroll(244);
+      assert.equal((await bar.boundingBox()).y, 0);
+      assert.equal((await heading.boundingBox()).y + 244, start);
+      await scroll(300);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      assert.equal(await bar.locator(":focus-visible").count(), 1);
+      assert.equal((await bar.boundingBox()).y, 0);
+    }
+    await page.goto("/preview");
+    assert.equal(await bar.count(), 0);
+  });
+}

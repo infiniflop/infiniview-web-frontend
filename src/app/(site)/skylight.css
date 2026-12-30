@@ -2,6 +2,15 @@
 @import "../../components/skylight/findings.css";
 @import "../../components/skylight/inventory.css";
 
+html:has(.marketing-nav) {
+  --nav-height: 72px;
+  scroll-padding-top: var(--nav-height);
+  @media (min-width: 901px) and (max-height: 860px) { --nav-height: 64px; }
+  @media (max-width: 640px) { --nav-height: 68px; }
+}
+.site-header, .sunrise {
+  padding-top: var(--nav-height);
+}
 .skylight {
   --ink: #111315;
   --copy: #303a3e;
@@ -201,9 +210,27 @@ main.skylight {
     z-index: 1;
     background: linear-gradient(in oklab, #fcfdfb00, #fcfdfb21 18%, #fcfdfbbd 45%, #fcfdfb 70%);
   }
-  header {
-    height: 72px;
-    z-index: 2;
+  .marketing-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--nav-height);
+    z-index: 8;
+    transition: translate 260ms var(--settle);
+  }
+  .marketing-nav[data-floating]::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    background: #fcfdfb;
+    box-shadow: 0 2px 12px #1113150d;
+  }
+  .marketing-nav[data-tucked]:not(:has(:focus-visible, [aria-expanded="true"])) {
+    translate: 0 calc(-100% - 12px);
+    transition: translate 220ms cubic-bezier(.65, 0, .35, 1);
+  }
+  .marketing-nav:has(:focus-visible) {
+    transition: none;
   }
   header .wordmark {
     font-size: 22px;
@@ -343,23 +370,9 @@ main.skylight {
     line-height: 1.05;
   }
   .sandbox p {
-    margin: 20px 0 32px;
+    max-width: 370px;
+    margin: 20px 0 0;
   }
-  .sandbox > div {
-    width: min(350px, 100%);
-    border-top: 1px solid #cddbd5;
-    padding-top: 20px;
-    color: var(--copy);
-    font-size: 16px;
-    line-height: 24px;
-    letter-spacing: -0.021em;
-  }
-  .sandbox code {
-    font: 500 16px/23px var(--mono);
-    color: var(--ink);
-    margin-bottom: 11px;
-  }
-  .sandbox svg,
   .branch svg {
     color: var(--good);
   }
@@ -867,9 +880,29 @@ main.skylight {
   .waitlist input::placeholder {
     color: var(--quiet);
   }
-  .waitlist-msg {
+  .waitlist-consent {
     position: absolute;
     inset: 100% 0 auto;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--copy);
+    cursor: pointer;
+  }
+  .waitlist-consent input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--good);
+  }
+  .waitlist-msg {
+    position: absolute;
+    inset: calc(100% + 40px) 0 auto;
     font-size: 14px;
     color: var(--bad);
     margin-top: 8px;
@@ -901,9 +934,6 @@ main.skylight {
     }
   }
   @media (min-width: 901px) and (max-height: 860px) {
-    header {
-      height: 64px;
-    }
     h1 {
       padding-top: 38px;
     }
@@ -958,7 +988,7 @@ main.skylight {
       padding-top: 0;
     }
     .sandbox p {
-      margin: 18px 0 24px;
+      margin: 18px 0 0;
     }
     .questions br {
       display: none;
@@ -1039,9 +1069,6 @@ main.skylight {
     form,
     .done {
       width: calc(100% - 40px);
-    }
-    header {
-      height: 68px;
     }
     .wordmark {
       font-size: 21px;
@@ -1133,14 +1160,15 @@ main.skylight {
       text-wrap: wrap;
     }
     .sunrise > p {
+      text-wrap: balance;
       margin-top: 15px;
       max-width: 480px;
     }
     .actions {
       margin: 21px auto 78px;
-      gap: 8px;
+      gap: clamp(10px, 5vw, 20px);
       max-width: 380px;
-      justify-content: space-between;
+      justify-content: center;
     }
     .actions .primary,
     .waitlist .primary {
@@ -1204,26 +1232,7 @@ main.skylight {
       display: inline;
     }
     .sandbox p {
-      margin: 17px 0 26px;
-    }
-    .sandbox > div {
-      width: auto;
-      border: 0;
-      padding: 0;
-      font-size: 15px;
-      line-height: 22px;
-      letter-spacing: -0.014em;
-    }
-    .sandbox code {
-      font-size: 14px;
-      line-height: 20px;
-      gap: 8px;
-      margin-bottom: 8px;
-      letter-spacing: 0;
-    }
-    .sandbox svg {
-      width: 17px;
-      height: 17px;
+      margin: 17px 0 0;
     }
     .rerun {
       position: absolute;
@@ -1372,6 +1381,8 @@ main.skylight {
       margin: 16px auto 26px;
     }
     .shore :is(form, .done) { margin-block: 0; }
+    /* The consent row extends into the decorative space above the footer. */
+    .shore form { z-index: 1; }
     .shore footer { margin-top: auto; }
     .waitlist,
     .done {
@@ -1436,7 +1447,7 @@ main.skylight {
       position: relative;
       inset: auto;
       gap: 12px;
-      padding: 187px 0 26px;
+      padding: 137px 0 26px;
       height: auto;
       font-size: 14px;
       letter-spacing: -0.014em;
@@ -1445,6 +1456,8 @@ main.skylight {
       gap: 10px;
     }
     footer nav {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
       width: 100%;
       justify-content: space-between;
       gap: 6px;
@@ -1556,7 +1569,7 @@ main.skylight {
     .trace-title button {
       transition: transform 300ms var(--spring), opacity 140ms ease-out;
     }
-    :is(.sunrise, .site-header, .sample-replay) :is(a, button) svg,
+    :is(.sunrise, .marketing-nav, .site-header, .sample-replay) :is(a, button) svg,
     footer .wordmark svg,
     .trace-title button svg,
     .samples a svg {

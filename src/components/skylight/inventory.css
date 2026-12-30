@@ -72,6 +72,7 @@
   .algorithm svg {
     color: #226765;
   }
+  .inventory-controls .paid-note { color: #455653; font-size: 12px; margin-left: 8px; white-space: nowrap; }
   .inventory-controls button {
     height: 36px;
     padding-inline: 13px;

@@ -5,10 +5,10 @@ import { Arrow } from "../skylight/brand";
 import { Mail, Check } from "lucide-react";
 import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 
-type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" | "limited" | "unavailable";
+type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" | "limited" | "unavailable" | "location";
 
 /**
- * Waitlist form. Same API contract as before: POST /api/waitlist {email}. The confirmation is only
+ * Waitlist form. The same eligibility notice applies to native and JSON submissions. The confirmation is only
  * shown once the server has said yes (a "You're on the list" that can turn out false is worse than
  * a half-second of "Joining…"); every failure puts the visitor back in the field with a reason.
  */
@@ -39,6 +39,9 @@ export function WaitlistForm({ id }: { id: string }) {
       return;
     }
 
+    const consent = form.elements.namedItem("usConsent");
+    if (!(consent instanceof HTMLInputElement) || !consent.reportValidity() || !consent.checked) return;
+
     setStatus("loading");
     const abort = new AbortController();
     request.current = abort;
@@ -47,7 +50,7 @@ export function WaitlistForm({ id }: { id: string }) {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, consent: consent.checked, country: consent.value }),
         signal: abort.signal,
       });
       if (res.ok) {
@@ -58,6 +61,10 @@ export function WaitlistForm({ id }: { id: string }) {
         return;
       }
       const body = await res.json().catch(() => null);
+      if (res.status === 403 && body?.error === "us_location_required") {
+        setStatus("location");
+        return;
+      }
       if (res.status === 503 && body?.error === "waitlist_unavailable") {
         setStatus("unavailable");
         return;
@@ -78,7 +85,7 @@ export function WaitlistForm({ id }: { id: string }) {
   };
 
   const hasError =
-    status === "invalid" || status === "error" || status === "limited" || status === "unavailable";
+    status === "location" || status === "invalid" || status === "error" || status === "limited" || status === "unavailable";
 
   // A late response must not pull focus away from another field or link.
   useEffect(() => {
@@ -109,7 +116,8 @@ export function WaitlistForm({ id }: { id: string }) {
     <form
       id={id}
       onSubmit={handleSubmit}
-      noValidate
+      // Leave native validation enabled until the submit handler is attached.
+      ref={form => { if (form) form.noValidate = true; }}
       // before the script has loaded (or without it) a native submit must not put the address in the URL
       method="post"
       action="/api/waitlist"
@@ -144,17 +152,22 @@ export function WaitlistForm({ id }: { id: string }) {
           aria-disabled={status === "loading"}
         >
           <span className="waitlist-label">
-            Get early access
+            Join the waitlist
             <Arrow />
           </span>
           {status === "loading" && <span className="waitlist-loading">Joining…</span>}
         </button>
       </div>
+      <label className="waitlist-consent">
+        <input type="checkbox" name="usConsent" value="US" required disabled={status === "loading"} />
+        I’m in the US and want waitlist emails.
+      </label>
       <p id={`${id}-msg`} aria-live="polite" className="waitlist-msg">
         {status === "loading" && <span className="sr-only">Joining the waitlist…</span>}
         {status === "invalid" && "Enter a valid email address."}
-        {status === "error" && "Something went wrong. Try again."}
+        {status === "error" && "We couldn’t confirm your signup. Try again."}
         {status === "unavailable" && WAITLIST_UNAVAILABLE}
+        {status === "location" && "We couldn’t verify a US connection. Your email wasn’t saved."}
         {status === "limited" && "Too many attempts. Please try again in a few minutes."}
       </p>
     </form>

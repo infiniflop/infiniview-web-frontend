@@ -1,0 +1,12 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://infiniview.dev/api/waitlist",
+      "service-doc": [{ "href": "https://infiniview.dev/waitlist.md", "type": "text/markdown" }]
+    },
+    {
+      "anchor": "https://infiniview.dev/.well-known/api-catalog",
+      "api-catalog": [{ "href": "https://app.infiniview.dev/.well-known/api-catalog", "type": "application/linkset+json" }]
+    }
+  ]
+}

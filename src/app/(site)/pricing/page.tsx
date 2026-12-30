@@ -3,16 +3,16 @@ import { pageMetadata } from "@/lib/site/metadata";
 
 export const metadata = pageMetadata(
   "/pricing",
-  "Pricing and free early access for Infiniview reviews",
-  "Join the waitlist for free, invitation-only access to Infiniview. Your account moves to the Free plan when pricing launches, with no payment details required.",
-  "Infiniview: Start with early access.",
+  "Infiniview pricing · Free early access and plan details",
+  "Join the waitlist for free early access to Infiniview. Your account moves to the Free plan at launch. Paid plans include CycloneDX export.",
+  "Infiniview pricing. Free during early access",
 );
 
 export default function Pricing() {
   return (
     <main className="wrap pricing" id="main">
       <section className="section">
-        <h1>Start with early access.</h1>
+        <h1>Free during early access</h1>
         <Plans />
       </section>
       <Faq />

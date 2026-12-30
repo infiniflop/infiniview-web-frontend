@@ -39,40 +39,50 @@ async function assertInView(locator) {
   );
 }
 
-test("the calendar replay leads to the same finding and preserves keyboard navigation", async (t) => {
-  const page = await open(t, "/preview", { viewport: { width: 375, height: 568 } });
-  await page.locator(".scrub input").press("End");
-  await page.locator(".inspector[data-failed=true]").waitFor();
-  assert.equal(await page.getByText("Design sync", { exact: true }).count(), 2);
-  await page.getByRole("link", { name: "View finding" }).press("Enter");
-  await assertInView(page.locator(".panel:visible"));
-  await page.getByRole("link", { name: "Impact" }).press("Enter");
-  await assertInView(page.getByText(/old time still looks booked/i));
-  await page.keyboard.press("Tab");
-  assert.equal(await page.locator(":focus").innerText(), "Remediation");
-});
-
 test("the sample exposes calendar evidence and remediation without JavaScript", async (t) => {
   const page = await open(t, "/preview", {
     javaScriptEnabled: false,
     viewport: { width: 375, height: 568 },
   });
-  await page.getByRole("link", { name: "View finding" }).click();
-  await assertInView(page.getByText(/PATCH .* returns 200/));
-  await page.getByRole("link", { name: "Remediation" }).click();
+  await page.getByRole("link", { name: /Open review Let people drag/ }).click();
+  await page.getByRole("link", { name: /Open finding Moving/ }).click();
+  await assertInView(page.getByText("PATCH /events/42"));
+  await assertInView(page.getByText("Response 200 OK"));
+  await page.getByRole("tab", { name: "Fix" }).click();
   await assertInView(page.getByText(/Replace the original calendar entry/));
 });
 
-test("Back to sample review brings the summary into view on short screens", async (t) => {
-  const page = await open(t, "/preview#findings", { viewport: { width: 320, height: 480 } });
-  await page.getByRole("link", { name: "Back to sample review" }).press("Enter");
-  await assertInView(page.getByRole("heading", { name: "Reschedule Design sync" }));
+test("Back to review restores focus on short screens", async (t) => {
+  const page = await open(t, "/preview?review=reschedule&finding=duplicate", { viewport: { width: 320, height: 480 } });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: "Back to review" }).press("Enter");
+  const row = page.getByRole("link", { name: /Open finding Moving/ });
+  await assertInView(row);
+  assert.ok(await row.evaluate(el => el === document.activeElement));
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").press("Enter");
+  await assertInView(page.getByRole("link", { name: /Open review Let people drag/ }));
 });
 
-test("the mobile header uses the same controls and geometry across the site", async (t) => {
+test("mobile review filters, search and menu work without leaving the workspace", async (t) => {
+  const page = await open(t, "/preview", { viewport: { width: 390, height: 844 }, hasTouch: true });
+  await page.waitForLoadState("networkidle");
+  const status = page.getByRole("group", { name: "Filter reviews by status" });
+  await status.getByRole("button", { name: /^Did not finish/ }).tap();
+  assert.equal(await page.getByRole("link", { name: /Open review/ }).count(), 1);
+  await page.getByRole("button", { name: "Reset demo" }).tap();
+  assert.equal(await status.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "Open menu" }).tap();
+  await page.getByRole("dialog").getByRole("link", { name: "Reviews" }).tap();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox").fill("free-busy");
+  await page.getByRole("dialog").getByRole("link", { name: /Load availability/ }).press("Enter");
+  await assertInView(page.getByRole("heading", { name: /Load availability/ }));
+});
+
+test("the marketing pages share mobile header controls and geometry", async (t) => {
   const page = await open(t, "/", { viewport: { width: 390, height: 844 } });
   let home, header;
-  for (const path of ["/", "/pricing", "/preview"]) {
+  for (const path of ["/", "/pricing"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     const geometry = await page.locator("header, header .wordmark, header .access, .menu button")
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
@@ -85,7 +95,7 @@ test("the mobile header uses the same controls and geometry across the site", as
   }
 });
 
-test("pricing and sample review share navigation and content gutters", async (t) => {
+test("pricing and the workspace use their respective navigation and content gutters", async (t) => {
   const page = await open(t, "/pricing", { reducedMotion: "reduce" });
   for (const path of ["/pricing", "/preview"]) {
     await page.goto(path, { waitUntil: "networkidle" });
@@ -93,13 +103,29 @@ test("pricing and sample review share navigation and content gutters", async (t)
       await page.setViewportSize({ width, height: 900 });
       const left = async (selector) => (await page.locator(selector).boundingBox()).x;
       const nav = await left("header .wordmark");
-      const content = width <= 768 ? nav : (width - (path === "/pricing" ? 1056 : 1000)) / 2;
+      if (path === "/preview") {
+        const rail = width >= 1024 ? 232 : 0;
+        const gutter = width === 390 ? 20 : width === 768 ? 32 : 56;
+        const leftEdge = rail + gutter + Math.max(0, (width - rail - 1392) / 2);
+        for (const selector of ["h1", ".review-row #row-reschedule"]) assert.equal(await left(selector), leftEdge);
+        const bar = await page.locator(".topbar").boundingBox();
+        if (rail) assert.equal(bar.width, rail - 1);
+        else assert.equal(bar.height, 66);
+        const access = await page.locator(".return-bar a:last-child").boundingBox();
+        assert.equal(access.x + access.width, rail ? rail - 27 : width - gutter);
+        continue;
+      }
+      const content = width <= 768 ? nav : (width - 1056) / 2;
       const gutter = width === 390 ? 20 : Math.max(width * 0.04, (width - 1152) / 2);
       assert.ok(Math.abs(nav - gutter) < 0.02);
-      for (const selector of ["footer", "footer .wordmark"]) {
+      if (width === 390) {
+        const brand = await page.locator("footer > div").boundingBox();
+        assert.ok(Math.abs(brand.x + brand.width / 2 - width / 2) < 1);
+      }
+      for (const selector of width === 390 ? ["footer"] : ["footer", "footer .wordmark"]) {
         assert.equal(await left(selector), nav, path + " " + width + " " + selector);
       }
-      const sections = path === "/pricing" ? [".plans", "#faq", "#waitlist"] : ["#findings", ".back"];
+      const sections = [".plans", "#faq", "#waitlist"];
       for (const selector of ["h1", ...sections]) {
         assert.equal(await left(selector), content, path + " " + width + " " + selector);
       }
@@ -124,11 +150,11 @@ test("closing an answer at the bottom keeps the footer against the viewport", as
   }
 });
 
-test("sample views reserve the longest answer and keep the Back link and footer stationary", async (t) => {
-  const page = await open(t, "/preview");
+test("evidence tabs reserve the tallest panel and keep finding actions stationary", async (t) => {
+  const page = await open(t, "/preview?view=evidence", { reducedMotion: "reduce" });
+  await page.waitForLoadState("networkidle");
   for (const width of [390, 768, 1440, 1728]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/preview#findings", { waitUntil: "networkidle" });
     const geometry = () => page.evaluate(() => {
       const box = (el) => {
         const { x, y, width, height } = el.getBoundingClientRect();
@@ -136,22 +162,21 @@ test("sample views reserve the longest answer and keep the Back link and footer 
       };
       return {
         scrollX, scrollY,
-        layout: Array.from(document.querySelectorAll(".tabs a, .panels, .back, footer"), box),
+        layout: Array.from(document.querySelectorAll('[role="tab"], .panels, .back, aside, .suppress button'), box),
         height: document.querySelector(".panels").offsetHeight,
-        tallest: Math.max(...Array.from(document.querySelectorAll(".panel"), (el) => el.offsetHeight)),
       };
     });
-    // Make the inactive answer taller than both alternatives, even at desktop widths.
-    const style = await page.addStyleTag({ content: ".panels .panel:last-child { min-height: 190px }" });
+    const style = await page.addStyleTag({ content: "#panel-Fix { min-height: 570px }" });
     const initial = await geometry();
-    assert.equal(initial.height, 190);
-    for (const index of [1, 2, 0]) {
-      const tab = page.locator(".tabs a").nth(index);
+    assert.equal(initial.height, 570 + (width < 640 ? 16 : 24));
+    for (const name of ["Steps", "Code", "Fix", "Evidence"]) {
+      const tab = page.getByRole("tab", { name });
       await tab.click();
-      await page.locator('.tabs a[aria-current="page"]').filter({ hasText: await tab.innerText() }).waitFor();
+      await page.getByRole("tabpanel", { name }).waitFor();
+      assert.equal(await tab.getAttribute("aria-selected"), "true");
       assert.deepEqual(await geometry(), initial);
     }
-    await style.evaluate((el) => el.remove());
+    await style.evaluate(el => el.remove());
   }
 });
 
@@ -183,4 +208,15 @@ test("mobile navigation dismisses without cutting off the exit transition", asyn
     el.inert && el.getAnimations().some((a) => a.transitionProperty === "opacity"),
   ));
   await menu.waitFor({ state: "hidden" });
+});
+
+test("switching to an empty demo filter keeps the controls stationary", async t => {
+  const page = await open(t, "/preview", { viewport: { width: 390, height: 844 } });
+  await page.waitForLoadState("networkidle");
+  const running = page.getByRole("button", { name: /^Running/ });
+  await running.evaluate(el => el.scrollIntoView({ block: "start" }));
+  const before = await running.boundingBox();
+  await running.click();
+  await page.getByRole("button", { name: "Clear filter" }).waitFor();
+  assert.deepEqual(await running.boundingBox(), before);
 });

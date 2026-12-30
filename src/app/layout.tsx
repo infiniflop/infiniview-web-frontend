@@ -5,8 +5,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import "./(site)/skylight.css";
 import { headers } from "next/headers";
-import { Navigation } from "@/components/site/navigation";
-import { Analytics } from "@vercel/analytics/next";
+import { Navigation, SiteAnalytics } from "@/components/site/navigation";
 import { jsonLd } from "@/lib/site/jsonld";
 import { SITE_URL } from "@/lib/site/url";
 
@@ -46,7 +45,11 @@ const structuredData = {
       name: "Infiniview",
       applicationCategory: "DeveloperApplication",
       publisher: { "@id": `${SITE_URL}/#organization` },
-      featureList: ["Pull request review", "Sandbox testing", "Post-quantum migration planning"],
+      featureList: ["Sandbox testing by default on eligible pull requests", "Source-only reviews", "Web app and API testing", "Active security and stress testing with owner consent", "Post-quantum readiness score", "Post-quantum migration planning", "CycloneDX export on paid plans"],
+      softwareHelp: "https://docs.infiniview.dev/",
+      screenshot: SITE_URL + "/share/preview.jpg",
+      offers: { "@type": "Offer", name: "Early Access", price: "0", priceCurrency: "USD", url: SITE_URL + "/pricing" },
+      potentialAction: { "@type": "ViewAction", name: "Try the demo", target: SITE_URL + "/preview" },
       operatingSystem: "Web",
       url: SITE_URL,
       description,
@@ -72,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Navigation />
         {children}
         {/* the script lives at /_vercel/insights, which only exists on Vercel: elsewhere it would 404 */}
-        {process.env.VERCEL ? <Analytics /> : null}
+        {process.env.VERCEL ? <SiteAnalytics /> : null}
       </body>
     </html>
   );

@@ -1,4 +1,4 @@
-import { ArrowDown, Sunrise, Sun } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { FAQ } from "../skylight/context";
 import { WaitlistForm } from "./waitlist-form";
 
@@ -6,44 +6,39 @@ export function Plans() {
   return (
     <div className="plans">
       <article>
-        <small><Sun size={20} /> At launch</small>
-        <h3>Free</h3>
-        <p>
-          Keep reviewing on the free plan when pricing launches. We’ll publish usage limits before the
-          change.
-        </p>
-      </article>
-      <article>
-        <small><Sunrise size={20} /> By invitation</small>
-        <h3>Early Access</h3>
-        <p>Try Infiniview at no cost. Early Access becomes Free when pricing launches.</p>
+        <div><h3>Early Access</h3><small>By invitation</small></div>
+        <p>Free by invitation in the US. Billing is off. Agents share your limit of five scans per UTC week.</p>
         <a href="#waitlist">
           Join the waitlist <ArrowDown size={15} />
         </a>
+      </article>
+      <article>
+        <div><h3>Free</h3><small>At launch</small></div>
+        <p>Your account moves to this plan when pricing launches. We’ll publish the usage limits first.</p>
       </article>
     </div>
   );
 }
 const questions = [
   [
-    "How much does early access cost?",
-    "Early access is free by invitation. Joining the waitlist doesn’t commit you to a paid plan.",
+    "Does joining the waitlist commit me to a paid plan?",
+    "No. Early access is free, and your account moves to the Free plan when pricing launches.",
   ],
   [
     "Can I review a backend service on its own?",
-    "Infiniview supports browser-based web apps. A repository that can’t serve a supported app can be blocked.",
+    "Yes. Eligible services can run in a sandbox when setup succeeds. Check the report for what actually ran.",
+  ],
+  [
+    "Can I export the cryptography inventory?",
+    "Paid plans include the detailed inventory and CycloneDX export. The post-quantum readiness score is free.",
   ],
   [
     "Does a clean review mean the app is secure?",
-    "No. A review covers the checks that ran and the paths they reached. Look for skipped checks and missing configuration before you merge.",
+    "No. Attack and load tests require the repository owner’s active testing consent and never run on forked pull request code. Look for skipped checks and missing configuration before you merge.",
   ],
   [
-    "Does the sample connect to GitHub?",
-    "No. The sample uses fictional data. You can inspect the review without signing in or connecting a repository.",
-  ],
-  [
-    "What happens after early access?",
-    "Your account moves to the Free plan when pricing launches. We’ll publish usage limits before the change.",
+    "Does the demo connect to GitHub?",
+    "No. It uses made-up data, and you don’t need to sign in.",
   ],
 ];
 export function Faq() {
@@ -57,7 +52,8 @@ export function Faq() {
 export function Closing() {
   return (
     <section className="section closing" id="waitlist">
-      <h2>Bring your next pull request.</h2>
+      <h2>Join the waitlist</h2>
+      <p>Free early access by invitation.</p>
       <div className="skylight signup">
         <WaitlistForm id="join" />
       </div>

@@ -15,17 +15,34 @@ try {
   await page.route("**/*", (route) => new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
   const cards = new Map<string, Buffer>();
   for (const [route, name, headline] of [
-    ["/", "home", "See the bug happen."],
-    ["/pricing", "pricing", "Start with\nearly access."],
-    ["/preview", "preview", "Sample review"],
+    ["/", "home", "See the bug happen"],
+    ["/pricing", "pricing", "Free during\nearly access"],
+    ["/preview", "preview", "Try the demo"],
+    ["/terms", "terms", "Terms of\nService"],
+    ["/privacy", "privacy", "Privacy\nNotice"],
     ["/404", "404", "Page not\nfound."],
   ]) {
-    const response = await page.goto(new URL(route, url).href);
+    // Hydration must finish before we replace the document with the card layout.
+    const response = await page.goto(new URL(route, url).href, { waitUntil: "networkidle" });
     if (response?.status() !== (name === "404" ? 404 : 200)) {
       throw new Error(`Cannot render ${route} (HTTP ${response?.status() ?? "no response"})`);
     }
-    // Reduced motion pauses the real sample at the first failed check (00:08).
-    const replay = name === "home" || name === "preview";
+    if (name === "preview") {
+      await page.addStyleTag({ content: `
+        .iv-demo .return-bar { display: none }
+        .iv-demo main.column { padding-inline: 24px }
+        .iv-demo main.column { padding-block: 24px 0 }
+        .iv-demo .filters { margin-block: 16px 10px }
+        .iv-demo .review-grid { grid-template-columns: minmax(0,1fr) 114px 250px 80px }
+        .iv-demo a.review-grid { padding-block: 10px }
+        .iv-demo .overview h1 { font-size: 40px; line-height: 50px }
+      ` });
+      await page.locator("h1").evaluate((title, text) => { title.textContent = text; }, headline);
+      await page.evaluate(() => document.fonts.ready);
+      cards.set(name, await page.screenshot({ type: "jpeg", quality: 93 }));
+      continue;
+    }
+    const replay = name === "home";
     if (replay) await page.locator('.inspector[data-failed="true"]').waitFor();
     await page.evaluate(({ name, headline, replay }) => {
       const brand = document.querySelector(".brand");
@@ -47,6 +64,7 @@ try {
         const calendar = viewer.querySelector(".calendar")!;
         const transport = viewer.querySelector(".transport")!;
         if (!calendar.querySelector(".duplicate")) throw new Error("Expected a duplicate meeting");
+        calendar.querySelector(".duplicate span")!.textContent = "Duplicate";
         const label = document.createElement("div");
         label.className = "sample-label";
         label.append(sample, status);
@@ -69,10 +87,8 @@ try {
       .skylight .sunrise h1 { position:relative; margin:48px 0 0; padding:0;
         font:600 100px/.99 var(--font-geist-sans); letter-spacing:-.065em }
       .sunrise.pricing h1 { font-size:94px }
-      .sunrise:is(.home,.preview) .brand { margin-top:31px; font-size:43px }
-      .sunrise:is(.home,.preview) h1 { font-size:62px; margin:16px 0 24px }
-      .sunrise.preview h1 { font-size:72px; margin-bottom:14px }
-      .sunrise.preview .art { transform:scaleX(-1) }
+      .sunrise.home .brand { margin-top:31px; font-size:43px }
+      .sunrise.home h1 { font-size:62px; margin:16px 0 24px }
       .sunrise .viewer { position:relative; width:748px; margin:auto }
       .sunrise .screen { display:flex; flex-direction:column; align-items:stretch }
       .sample-label, .sample-label strong { display:flex; align-items:center; justify-content:center; gap:10px }
@@ -96,7 +112,17 @@ try {
       .sunrise .transport > div:last-child { display:none }
       .sunrise .transport code { font-size:19px }
     ` });
-    await page.evaluate(() => document.fonts.ready);
+    // Wait for the artwork itself. Cached CSS images need not produce new timing entries.
+    await page.evaluate(async () => {
+      const layers = document.querySelectorAll(".sunrise .art span");
+      if (layers.length !== 3) throw new Error("Missing sunrise layers");
+      await Promise.all(Array.from(layers, layer => {
+        const image = new Image();
+        image.src = getComputedStyle(layer, "::before").backgroundImage.slice(5, -2);
+        return image.decode();
+      }));
+      await document.fonts.ready;
+    });
     cards.set(name, await page.screenshot({ type: "jpeg", quality: 93 }));
   }
   await mkdir("public/share", { recursive: true });
