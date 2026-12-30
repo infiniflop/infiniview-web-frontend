@@ -196,7 +196,7 @@ export function Context() {
             your pull request
           </h2>
           <p>
-            With runtime checks enabled, Infiniview starts your branch in a temporary sandbox. When code review flags an issue, security and load tests can check it on the running app.
+            Infiniview starts your branch in a temporary sandbox. With the owner’s consent, security and load tests check what code review flags on the running app.
           </p>
         </div>
         <div
@@ -340,15 +340,15 @@ const questions = [
   ],
   [
     "How are secrets handled during a run?",
-    "Use limited staging credentials. Infiniview encrypts variables you save for a repository. The app can use them during scans, but Settings shows only their names. They stay until you remove them or delete your account.",
+    "Use limited staging credentials. Infiniview encrypts variables you save for a repository. Pull request code never receives saved values. Settings shows only their names. They stay until you remove them or delete your account.",
   ],
   [
     "Can I review an API or a library?",
-    "Web apps, APIs and backend services can run in a sandbox. Libraries get static code and security review only.",
+    "Web apps, APIs and backend services run in a sandbox by default. Libraries get static code and security review only. A maintainer can request a source-only review by commenting @infiniview review --no-runtime on the pull request.",
   ],
   [
     "What happens if my app can’t start?",
-    "The run reports the startup failure. Check the install command, required environment variables, and listening port, then retry. Checks that need a running app stay incomplete.",
+    "Code review still completes. The GitHub comment and check explain why the app couldn’t start. Checks that require a running app are skipped.",
   ],
 ];
 export function FAQ({ items = questions }: { items?: string[][] }) {

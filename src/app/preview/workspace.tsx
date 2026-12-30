@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Menu, Plus, RotateCcw, Search, X } from "lucide-react";
+import { ArrowLeft, History as HistoryIcon, ListChecks, Settings as Gear, Diamond, Menu, Plus, RotateCcw, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { Findings, History, Settings, cleanFilters } from "./screens";
@@ -13,22 +13,20 @@ import { findingsBySeverity, reviewHref, repository, reviews, type Review } from
 function Wordmark() {
   return (
     <a className="wordmark" href="/preview" aria-label="Infiniview reviews">
-      <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect x="2" y="2" width="28" height="28" rx="9" stroke="currentColor" strokeWidth="2.2" />
-        <rect x="8.5" y="8.5" width="15" height="15" rx="4.5" stroke="currentColor" strokeWidth="2.2" opacity=".8" />
-        <rect x="13" y="13" width="6" height="6" rx="1.8" fill="currentColor" />
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <image href="/icon.svg" width="32" height="32" />
       </svg>
-      infiniview
+      Infiniview
     </a>
   );
 }
 
-function Navigation({ current }: { current: string }) {
+function Navigation({ current, count }: { current: string; count: number }) {
   return (
     <nav aria-label="Workspace">
-      {["Reviews", "Findings", "History", "Settings"].map(label => (
+      {Object.entries({ Reviews: ListChecks, Findings: Diamond, History: HistoryIcon, Settings: Gear }).map(([label, Icon]) => (
         <a key={label} href={label === "Reviews" ? "/preview" : `/preview?view=${label.toLowerCase()}`}
-          aria-current={current === label.toLowerCase() ? "page" : undefined}>{label}</a>
+          aria-current={current === label.toLowerCase() ? "page" : undefined}><Icon size={18} />{label}{label === "Findings" && <small aria-hidden="true">{count}</small>}</a>
       ))}
     </nav>
   );
@@ -46,11 +44,12 @@ function SearchReviews({ items }: { items: Review[] }) {
     <>
       <input type="search" placeholder="Search reviews and findings" aria-label="Search reviews and findings"
         value={query} onChange={event => setQuery(event.target.value)} />
+      {!!results.length && <h2>Reviews</h2>}
       {results.map(item => <a key={item.id} href={reviewHref(item)}>{item.name}<code>{item.branch}</code></a>)}
       {matches.length > 0 && <h2>Findings</h2>}
       {matches.map(({ item, review }) => <a key={review.id + item.id}
         href={`/preview?view=findings&review=${review.id}&finding=${item.id}`}>{item.title}<code>{review.branch}</code></a>)}
-      {!results.length && !matches.length && <p role="status">No matches</p>}
+      {!results.length && !matches.length && <p role="status">No reviews or findings match your search.</p>}
     </>
   );
 }
@@ -68,6 +67,7 @@ export function Workspace() {
   const sequence = useRef(0);
   const active = items.filter(item => !item.archived);
   const available = active.filter(item => item.status === "Completed");
+  const count = available.flatMap(item => item.findings).filter(item => !suppressed.includes(item.id)).length;
   const running = items.some(item => item.status === "Running");
 
   useEffect(() => {
@@ -122,6 +122,7 @@ export function Workspace() {
         else setOverlay("Search");
       } else if (event.key === "Escape") {
         if (dialog.current?.open) {
+          // Capture Escape before the search input consumes it to clear its value.
           event.preventDefault();
           dialog.current.close();
           return;
@@ -129,8 +130,8 @@ export function Workspace() {
         main.current?.querySelector<HTMLAnchorElement>("[data-back]")?.click();
       }
     }
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    window.addEventListener("keydown", handleKey, true);
+    return () => window.removeEventListener("keydown", handleKey, true);
   }, []);
 
   function navigate(event: MouseEvent<HTMLDivElement>) {
@@ -180,14 +181,12 @@ export function Workspace() {
         <header>
           <div className="column topbar">
             <Wordmark />
-            <Navigation current={section} />
+            <Navigation current={section} count={count} />
             <div className="tools">
               <button className="search" aria-label="Search reviews" onClick={() => setOverlay("Search")}>
                 <Search size={15} /><span>Search</span><kbd>Ctrl K</kbd>
               </button>
-              <button className={`button create ${section === "reviews" ? "primary" : ""}`} onClick={() => setOverlay("New review")} aria-label="New review">
-                <Plus size={16} /><span>New review</span>
-              </button>
+              {(review || section !== "reviews") && <button className="button quick-create" onClick={() => setOverlay("New review")} aria-label="New review"><Plus size={16} /><span>New review</span></button>}
               <a className="avatar" href="/preview?view=settings" aria-label="Guest settings">G</a>
               <button className="mobile-menu" aria-label="Open menu" onClick={() => setOverlay("Menu")}><Menu size={18} /></button>
             </div>
@@ -202,6 +201,11 @@ export function Workspace() {
       </div>
 
       <main id="main" className="column" tabIndex={-1} ref={main}>
+        {!review && section === "reviews" && (
+          <button className="button primary create" onClick={() => setOverlay("New review")}>
+            <Plus size={17} />New review
+          </button>
+        )}
         {review && finding ? (
           <FindingDetail key={screen} review={review} finding={finding}
             initialView={view} live={Boolean(live)}
@@ -223,7 +227,7 @@ export function Workspace() {
         )}
       </main>
 
-      <dialog ref={dialog} aria-labelledby="dialog-heading" onClose={event => {
+      <dialog ref={dialog} aria-labelledby="dialog-heading" data-kind={typeof overlay === "string" ? overlay : "actions"} onClose={event => {
         // A queued close event can arrive after the next dialog has opened.
         if (!event.currentTarget.open) setOverlay(null);
       }}>
@@ -233,7 +237,7 @@ export function Workspace() {
               <h2 id="dialog-heading">{typeof overlay === "string" ? overlay : editing ? "Rename review" : overlay.name}</h2>
               <button onClick={() => dialog.current?.close()} aria-label="Close"><X size={16} /></button>
             </div>
-            {overlay === "Menu" ? <Navigation current={section} /> : overlay === "Search" ? <SearchReviews items={active} />
+            {overlay === "Menu" ? <Navigation current={section} count={count} /> : overlay === "Search" ? <SearchReviews items={active} />
               : overlay === "New review" ? <NewReview settings={settings} start={start} close={() => dialog.current?.close()} />
               : !editing ? (
                 <div className="row-actions">
@@ -256,7 +260,7 @@ export function Workspace() {
                 dialog.current?.close();
               }}>
                 <input aria-label="Review name" name="name" defaultValue={overlay.name} maxLength={80} required />
-                <button className="button primary">Save</button>
+                <button className="button primary" >Save</button>
               </form>
             )}
           </>

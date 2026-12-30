@@ -28,11 +28,12 @@ try {
     if (name === "preview") {
       await page.addStyleTag({ content: `
         .iv-demo .return-bar { display: none }
-        .iv-demo .column { padding-inline: 52px }
-        .iv-demo main { padding-block: 24px 0 }
+        .iv-demo main.column { padding-inline: 24px }
+        .iv-demo main.column { padding-block: 24px 0 }
         .iv-demo .filters { margin-block: 16px 10px }
-        .iv-demo a.review-grid { padding-block: 8px }
-        .iv-demo h1 { font-size: 48px; line-height: 54px }
+        .iv-demo .review-grid { grid-template-columns: minmax(0,1fr) 114px 250px 80px }
+        .iv-demo a.review-grid { padding-block: 10px }
+        .iv-demo .overview h1 { font-size: 40px; line-height: 50px }
       ` });
       await page.locator("h1").evaluate((title, text) => { title.textContent = text; }, headline);
       await page.evaluate(() => document.fonts.ready);

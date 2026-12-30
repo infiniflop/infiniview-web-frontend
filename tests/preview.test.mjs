@@ -8,7 +8,7 @@ import { chromium, webkit } from "playwright";
 const availability = "Overlapping availability searches load the same week twice";
 const format = "Exported invitations omit the signature format version";
 const leadSeverities = ["High", "High", "Medium", "Low"];
-const leadStatuses = ["Verified exploit", "Verified exploit", "Not runtime-tested", "Not runtime-tested"];
+const leadStatuses = ["Reproduced", "Reproduced", "Reproduced", "Not runtime-tested"];
 
 let baseURL, server;
 before(async () => {
@@ -91,29 +91,24 @@ for (const engine of [chromium, webkit]) {
       const severities = rows => rows.locator(".severity").allInnerTexts();
       const reviewRows = page.locator("a.finding-row");
       async function filterReviews(label) {
-        if (width === 390) await page.locator(".filters select").selectOption(label);
-        else await button(new RegExp("^" + label)).press("Enter");
+        await button(new RegExp("^" + label)).press("Enter");
       }
       async function assertCounts(done, running) {
         const total = done + running + 1;
-        assert.equal(await page.locator(".overview p").innerText(), total + " reviews in examples/calendar.");
+        assert.equal(await page.locator(".overview p").innerText(), total + " reviews");
         const counts = [done, running, 0, 1];
         const labels = ["Done", "Running", "Queued", "Did not finish"];
-        if (width === 390) {
-          assert.deepEqual(await page.locator(".filters option").allTextContents(),
-            ["All", ...labels.map((label, i) => label + " (" + counts[i] + ")")]);
-        } else {
-          assert.deepEqual(await page.locator(".filters button").allTextContents(),
-            ["All", ...labels.map((label, i) => label + (counts[i] || ""))]);
-        }
+        assert.deepEqual(await page.locator(".filters button").allTextContents(),
+          ["All" + total, ...labels.map((label, i) => label + counts[i])]);
       }
       const highCount = () => page.locator(".stats > div").last().innerText().then(text => text.replace(/\s+/g, " "));
       await check(".review-list");
       await assertCounts(5, 0);
+      assert.equal(await page.locator(".review-grid.labels span").first().textContent(), "Review");
       assert.equal(await highCount(), "4 critical or high findings");
       for (const colorScheme of ["dark", "light"]) {
         await page.emulateMedia({ colorScheme });
-        assert.equal(await page.locator(".iv-demo").evaluate(el => getComputedStyle(el).colorScheme), colorScheme);
+        assert.equal(await page.locator(".iv-demo").evaluate(el => getComputedStyle(el).colorScheme), "light");
       }
       await button(/Open actions for Let people drag/).click();
       assert.equal(await button("Run again").count(), 0);
@@ -129,7 +124,12 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(await severities(reviewRows), leadSeverities);
       await link(/Open finding Moving/).press("Enter");
       await check(".interaction");
-      assert.equal(await page.locator(".states span").nth(1).innerText(), "Not runtime-tested");
+      const scrubber = page.getByRole("slider", { name: "Replay time" });
+      await scrubber.press("Home");
+      assert.equal(await page.locator(".meeting").count(), 1);
+      await scrubber.press("End");
+      assert.equal(await page.locator(".meeting").count(), 2);
+      assert.equal(await page.locator(".states span").nth(1).innerText(), "Reproduced");
       await link("Back to review").press("Enter");
       await button("New review").press("Enter");
       await page.getByLabel("Search repositories").fill("calendar");
@@ -153,17 +153,17 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await results.count(), 0);
       await results.first().waitFor();
       assert.ok(await results.count() < 4);
-      assert.equal(await results.first().locator("small").innerText(), "Unverified");
+      assert.equal(await results.first().locator("small").innerText(), "Testing");
       assert.deepEqual(await geometry(), initial);
       await page.locator('.stages [aria-current="step"]').filter({ hasText: "Testing" }).waitFor();
       assert.deepEqual(await severities(results), ["High", "High", "Low", "Medium"]);
-      assert.deepEqual(await results.locator("small").allInnerTexts(), leadStatuses);
+      assert.deepEqual(await results.locator("small").allInnerTexts(), ["Reproduced", "Reproduced", "Not runtime-tested", "Reproduced"]);
       await page.getByText("Scan complete", { exact: true }).waitFor({ timeout: 10000 });
       assert.equal(await page.locator(".live-columns p:visible").count(), 8);
       assert.equal(await results.count(), 4);
       assert.deepEqual(await severities(results), leadSeverities);
       assert.deepEqual(await results.locator("small").allInnerTexts(), leadStatuses);
-      assert.equal(await page.locator(".live-columns").getByText("Unverified", { exact: true }).count(), 0);
+      assert.equal(await page.locator(".live-columns").getByText("Testing", { exact: true }).count(), 0);
       assert.deepEqual(await geometry(), initial);
       await check(".live");
       await link("Open review").press("Enter");
@@ -186,8 +186,8 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await rows.count(), 1);
       await rows.press("Enter");
       await check(".evidence-grid");
-      assert.equal(await page.locator(".states span").nth(1).innerText(), "Verified exploit");
-      assert.ok(await page.getByRole("tab", { name: "Proof" }).isVisible());
+      assert.equal(await page.locator(".states span").nth(1).innerText(), "Reproduced");
+      assert.ok(await page.getByRole("tab", { name: "Evidence" }).isVisible());
       const evidence = await download(page, "Download evidence bundle");
       assert.equal(evidence.id, "organizer");
       await button("Copy fix prompt").click();

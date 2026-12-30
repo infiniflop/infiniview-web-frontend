@@ -13,7 +13,7 @@ import { Header, Footer, docs } from "@/components/skylight/site-links";
 
 export const metadata = pageMetadata(
   "/",
-  "Infiniview · Sandbox testing for GitHub pull requests",
+  "Infiniview · Code review and testing for pull requests",
   description,
   "See the bug happen: the calendar shows Design sync twice after a move.",
 );
@@ -27,7 +27,7 @@ export default function Home() {
           <Header home />
           <h1 className="relative">See the bug happen</h1>
           <p className="relative">
-            With runtime checks enabled, Infiniview runs your web app in its own sandbox for a pull request. <br />
+            Infiniview runs your web app in its own sandbox for every pull request. <br />
             Code review, security and stress-test agents share what they find as they go.
           </p>
           <div className="actions relative flex items-center justify-center">

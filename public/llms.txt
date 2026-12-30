@@ -2,7 +2,7 @@
 
 > Infiniview reviews GitHub pull requests. Code review, security and stress-test agents share findings during a sandbox run. A new push can trigger another review, but it does not guarantee a specific finding will be retested.
 
-Web apps, APIs and backend services can run in a sandbox. Libraries receive static review only. Check which tests ran before treating a finding as reproduced. Missing configuration can limit coverage.
+By default, Infiniview runs web apps, APIs and backend services in a sandbox for each eligible pull request. Libraries receive static review only. If the app cannot start, code review still completes and the GitHub check and comment explain why. A maintainer can comment `@infiniview review --no-runtime` for a source-only review. Attack and load tests need the repository owner’s active testing consent and never run on code from a fork. Pull request code does not receive saved repository values.
 
 ## Product
 

@@ -45,7 +45,7 @@ const structuredData = {
       name: "Infiniview",
       applicationCategory: "DeveloperApplication",
       publisher: { "@id": `${SITE_URL}/#organization` },
-      featureList: ["Pull request review", "Web app and API testing", "Security and stress testing", "Post-quantum readiness score", "Post-quantum migration planning", "CycloneDX export on paid plans"],
+      featureList: ["Sandbox testing by default on eligible pull requests", "Source-only reviews", "Web app and API testing", "Active security and stress testing with owner consent", "Post-quantum readiness score", "Post-quantum migration planning", "CycloneDX export on paid plans"],
       softwareHelp: "https://docs.infiniview.dev/",
       screenshot: SITE_URL + "/share/preview.jpg",
       offers: { "@type": "Offer", name: "Early Access", price: "0", priceCurrency: "USD", url: SITE_URL + "/pricing" },

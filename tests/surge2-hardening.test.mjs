@@ -66,11 +66,11 @@ test("Back to review restores focus on short screens", async (t) => {
 test("mobile review filters, search and menu work without leaving the workspace", async (t) => {
   const page = await open(t, "/preview", { viewport: { width: 390, height: 844 }, hasTouch: true });
   await page.waitForLoadState("networkidle");
-  const status = page.getByRole("combobox", { name: "Status" });
-  await status.selectOption("Did not finish");
+  const status = page.getByRole("group", { name: "Filter reviews by status" });
+  await status.getByRole("button", { name: /^Did not finish/ }).tap();
   assert.equal(await page.getByRole("link", { name: /Open review/ }).count(), 1);
   await page.getByRole("button", { name: "Reset demo" }).tap();
-  assert.equal(await status.inputValue(), "All");
+  assert.equal(await status.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: "Open menu" }).tap();
   await page.getByRole("dialog").getByRole("link", { name: "Reviews" }).tap();
   await page.keyboard.press("Control+k");
@@ -104,12 +104,15 @@ test("pricing and the workspace use their respective navigation and content gutt
       const left = async (selector) => (await page.locator(selector).boundingBox()).x;
       const nav = await left("header .wordmark");
       if (path === "/preview") {
-        const gutter = width === 390 ? 16 : width === 768 ? 24 : 32 + (width - 1280) / 2;
-        assert.equal(nav, gutter);
-        for (const selector of ["h1", ".return-bar a:first-child", ".review-row #row-reschedule"]) assert.equal(await left(selector), gutter);
-        assert.equal((await page.locator(".topbar").boundingBox()).height, 56);
+        const rail = width >= 1024 ? 232 : 0;
+        const gutter = width === 390 ? 20 : width === 768 ? 32 : 56;
+        const leftEdge = rail + gutter + Math.max(0, (width - rail - 1392) / 2);
+        for (const selector of ["h1", ".review-row #row-reschedule"]) assert.equal(await left(selector), leftEdge);
+        const bar = await page.locator(".topbar").boundingBox();
+        if (rail) assert.equal(bar.width, rail - 1);
+        else assert.equal(bar.height, 66);
         const access = await page.locator(".return-bar a:last-child").boundingBox();
-        assert.equal(access.x + access.width, width - gutter);
+        assert.equal(access.x + access.width, rail ? rail - 27 : width - gutter);
         continue;
       }
       const content = width <= 768 ? nav : (width - 1056) / 2;
@@ -163,10 +166,10 @@ test("evidence tabs reserve the tallest panel and keep finding actions stationar
         height: document.querySelector(".panels").offsetHeight,
       };
     });
-    const style = await page.addStyleTag({ content: "#panel-Fix { min-height: 370px }" });
+    const style = await page.addStyleTag({ content: "#panel-Fix { min-height: 570px }" });
     const initial = await geometry();
-    assert.equal(initial.height, 370 + (width < 640 ? 32 : 48));
-    for (const name of ["Attack path", "Code", "Fix", "Evidence"]) {
+    assert.equal(initial.height, 570 + (width < 640 ? 16 : 24));
+    for (const name of ["Steps", "Code", "Fix", "Evidence"]) {
       const tab = page.getByRole("tab", { name });
       await tab.click();
       await page.getByRole("tabpanel", { name }).waitFor();

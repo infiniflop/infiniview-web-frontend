@@ -57,9 +57,17 @@ export function hasVerifiedProof(finding: Finding) {
   return finding.category === "Security" || finding.source === "Stress testing";
 }
 
+export function agentLabel(finding: Finding) {
+  if (finding.id === "organizer") return "Code review → Security";
+  if (finding.id === "moves" || finding.id === "reads") return "Code review → Stress";
+  if (finding.source === "Browser test") return "Browser QA";
+  return finding.source;
+}
+
 export function verificationLabel(finding: Finding, pending = false) {
+  if (finding.source === "Browser test") return "Reproduced";
   if (!hasVerifiedProof(finding)) return "Not runtime-tested";
-  return pending ? "Unverified" : "Verified exploit";
+  return pending ? "Testing" : "Reproduced";
 }
 
 export const reviews: Review[] = [

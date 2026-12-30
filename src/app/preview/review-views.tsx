@@ -1,10 +1,11 @@
 import { CryptoInventory } from "./crypto-inventory";
-import { ChevronRight, Ellipsis, GitBranch } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleStop, CircleDashed, CodeXml, ShieldCheck, Activity, AppWindow, TriangleAlert, ChevronRight, Ellipsis, GitBranch } from "lucide-react";
 import { useState } from "react";
-import { bySeverity, openFindings, verificationLabel, categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
+import { agentLabel, bySeverity, openFindings, verificationLabel, categories, repository, reviewHref, severities, type Finding, type Review } from "./reviews";
 
 export function Status({ review }: { review: Review }) {
-  return <span className="status" data-state={review.status}>{review.status}</span>;
+  const Icon = review.status === "Completed" ? CircleCheck : review.status === "Stopped" ? CircleStop : CircleDashed;
+  return <span className="status" data-state={review.status}><Icon size={17} />{review.status}</span>;
 }
 
 function severityCounts(findings: Finding[]) {
@@ -14,10 +15,10 @@ function severityCounts(findings: Finding[]) {
   })).filter(item => item.count > 0);
 }
 
-function Counts({ findings }: { findings: Finding[] }) {
+export function Counts({ findings }: { findings: Finding[] }) {
   if (!findings.length) return <span>No findings</span>;
   return severityCounts(findings).map(({ severity, count }) => (
-    <span className="severity" data-tone={severity} key={severity}>{count} {severity.toLowerCase()}</span>
+    <span className="severity" data-tone={severity} key={severity}>{count} {severity}</span>
   ));
 }
 
@@ -47,19 +48,16 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
 } & Actions) {
   const visible = items.filter(item => matches(item, filter));
   const open = (item: Review) => item.status === "Completed" ? openFindings(item, suppressed) : [];
-  const high = items.flatMap(open).filter(item => item.severity === "High" || item.severity === "Critical").length;
+  const findings = items.flatMap(open);
+  const high = findings.filter(item => item.severity === "High" || item.severity === "Critical").length;
   return (
     <>
       <div className="overview">
-        <div>
-          <h1 tabIndex={-1}>Reviews</h1>
-          <p>{items.length} {items.length === 1 ? "review" : "reviews"} in {repository}.</p>
-        </div>
+        <h1 tabIndex={-1}>Reviews</h1>
         <div className="stats">
-          <div><strong>{items.length}</strong>scan runs</div>
-          <div>
-            <strong>{high}</strong>critical or high {high === 1 ? "finding" : "findings"}
-          </div>
+          <p>{items.length} {items.length === 1 ? "review" : "reviews"}</p>
+          <div>{findings.length} {findings.length === 1 ? "finding" : "findings"} in completed reviews</div>
+          <div><TriangleAlert size={16} /><strong>{high}</strong> critical or high {high === 1 ? "finding" : "findings"}</div>
         </div>
       </div>
       <div className="filters">
@@ -68,25 +66,15 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
             const count = items.filter(item => matches(item, label)).length;
             return (
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>
-                {label}{label !== "All" && count > 0 && <span>{count}</span>}
+                {label}<span>{count}</span>
               </button>
             );
           })}
         </div>
-        <label>Status
-          <select value={filter} onChange={event => setFilter(event.target.value)}>
-            {filters.map(label => (
-              <option key={label} value={label}>
-                {label}{label !== "All" && ` (${items.filter(item => matches(item, label)).length})`}
-              </option>
-            ))}
-          </select>
-        </label>
-        {filter !== "All" && <span role="status">{visible.length} of {items.length} reviews</span>}
       </div>
       <div className="review-list">
         <div className="review-grid labels" aria-hidden="true">
-          <span>Review</span><span>Last scan</span><span>Findings</span><span>Updated</span>
+          <span>Review</span><span>Status</span><span>Findings</span><span>Updated</span>
         </div>
         {visible.map(review => (
           <div key={review.id} className="review-row action">
@@ -94,7 +82,7 @@ export function Reviews({ items, suppressed, filter, setFilter, actions }: {
               aria-label={`Open review ${review.name}`}>
               <span className="identity">
                 <b>{review.name}</b>
-                <span><code><GitBranch size={12} />{review.branch}</code><code>{repository}</code></span>
+                <span><span>{repository}</span><code><GitBranch size={13} />{review.branch}</code></span>
               </span>
               <span className="state">
                 <Status review={review} />
@@ -131,8 +119,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
   return (
     <>
       <nav className="crumb" aria-label="Breadcrumb">
-        <a data-back href={history ? "/preview?view=history" : "/preview"}>{history ? "History" : "Reviews"}</a><ChevronRight size={13} />
-        <span aria-current="page">{review.name}</span>
+        <a data-back href={history ? "/preview?view=history" : "/preview"}><ArrowLeft size={16} />{history ? "History" : "Reviews"}</a>
       </nav>
       <div className="title-line">
         <h1 tabIndex={-1}>{review.name}</h1>
@@ -143,27 +130,20 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
         <code>{repository}</code><code><GitBranch size={13} />{review.branch}</code>
         <span>Last scan started {review.date}</span>
       </div>
-      <section className="scans">
-        <h2>Scans</h2>
-        <div className="scan-row">
-          <Status review={review} />
-          <span>{review.date}{!review.started && ", 2026"}</span>
-          {review.status === "Completed" && <span>{findings.length} {findings.length === 1 ? "finding" : "findings"}</span>}
-        </div>
-      </section>
       <section className="summary">
-        {findings.length > 0 && (
-          <>
-            <h2><strong>{findings.length}</strong> {findings.length === 1 ? "finding" : "findings"}</h2>
-            <div className="distribution" aria-hidden="true">
-              {severityCounts(findings).map(({ severity, count }) => (
-                <span key={severity} data-tone={severity} style={{ flex: count }} />
-              ))}
-            </div>
-            <div className="counts"><Counts findings={findings} /></div>
-          </>
-        )}
-        <p>{review.summary}</p>
+        {review.status === "Completed" && <h2><strong>{findings.length}</strong> {findings.length === 1 ? "finding" : "findings"}</h2>}
+        {review.id === "reschedule" ? (
+          <div className="handoff" aria-label="How the agents worked on this review">
+            <svg className="branches" viewBox="0 0 84 88" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M1 44H18C40 44 36 22 58 22H82L76 16M82 22L76 28M18 44C40 44 36 66 58 66H82L76 60M82 66L76 72" />
+            </svg>
+            <div><b><CodeXml />Code review</b>Flagged a missing organizer check and a possible duplicate write.</div>
+            <div><b><ShieldCheck />Security</b>A viewer moved the meeting and received a 200 response.</div>
+            <div><b><Activity />Stress</b>Concurrent submissions created two move records.</div>
+            <span>Independent drag test</span>
+            <div><b><AppWindow />Browser QA</b>Dragging Design sync left a copy in the original slot.</div>
+          </div>
+        ) : <p>{review.summary}</p>}
         {hidden > 0 && <p>{hidden} suppressed</p>}
       </section>
       {review.findings.length > 0 && (
@@ -187,7 +167,7 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
           }}>
             {visible.length ? (
               <div className="finding-row labels" aria-hidden="true">
-                <span>Severity</span><span>Finding</span><span>Verification and source</span>
+                <span>Severity</span><span>Finding</span><span className="wide">Agents</span><span className="wide">Verification</span><span>Verification and source</span>
               </div>
             ) : <p>No findings of this kind.</p>}
             {visible.map(item => (
@@ -195,9 +175,9 @@ export function ReviewDetail({ review, suppressed, actions, history }: {
                 href={`/preview?review=${review.id}&finding=${item.id}${history ? "&view=history" : ""}`} aria-label={`Open finding ${item.title}`}>
                 <span className="severity" data-tone={item.severity}>{item.severity}</span>
                 <b>{item.title}</b>
-                <span className="verification">
+                <span className="verification" data-confirmed={!suppressed.includes(item.id) && verificationLabel(item) === "Reproduced"}>
                   <span>{suppressed.includes(item.id) ? "Suppressed" : verificationLabel(item)}</span>
-                  <span>{item.source}</span>
+                  <span className="agent">{agentLabel(item)}</span>
                 </span>
                 <code>{item.file}</code>
                 <ChevronRight size={14} />

@@ -1119,6 +1119,7 @@ main.skylight {
       text-wrap: wrap;
     }
     .sunrise > p {
+      text-wrap: balance;
       margin-top: 15px;
       max-width: 480px;
     }

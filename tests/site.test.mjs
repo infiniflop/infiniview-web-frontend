@@ -127,10 +127,10 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.locator("h1").innerText(), "See the bug happen");
       assert.equal(
         (await page.locator(".sunrise > p").textContent()).trim(),
-        "With runtime checks enabled, Infiniview runs your web app in its own sandbox for a pull request. " +
+        "Infiniview runs your web app in its own sandbox for every pull request. " +
           "Code review, security and stress-test agents share what they find as they go.",
       );
-      assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /With runtime checks enabled/);
+      assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /in its own sandbox for every pull request/);
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
       for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
@@ -178,7 +178,7 @@ test("Skylight stays light across system preferences and preserves five-surface 
       assert.ok(!next.headers()["content-security-policy"].includes(nonce));
       assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
       assert.equal(await page.locator(path === "/preview" ? ".iv-demo" : "html").evaluate(el => getComputedStyle(el).colorScheme),
-        path === "/preview" ? theme : "light");
+        "light");
       assert.equal(await page.getByLabel("Theme").count(), 0);
       const colors = await page.evaluate(() =>
         ["base", "panel", "raised", "hover", "selected", "text", "muted", "lime"].map((name) =>

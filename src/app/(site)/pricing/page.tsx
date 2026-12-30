@@ -3,8 +3,8 @@ import { pageMetadata } from "@/lib/site/metadata";
 
 export const metadata = pageMetadata(
   "/pricing",
-  "Infiniview pricing · Free during early access by invitation",
-  "Join the waitlist for free early access to Infiniview. Accounts move to Free at launch. Paid plans include CycloneDX export.",
+  "Infiniview pricing · Free early access and plan details",
+  "Join the waitlist for free early access to Infiniview. Your account moves to the Free plan at launch. Paid plans include CycloneDX export.",
   "Infiniview pricing. Free during early access",
 );
 

@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, Copy, FileCode, Package, ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
-import { hasVerifiedProof, verificationLabel, type Finding, type Review } from "./reviews";
+import { verificationLabel, type Finding, type Review } from "./reviews";
 import { Evidence } from "./evidence";
 
 export function FindingDetail({ review, finding, initialView, live, suppressed, toggle }: {
@@ -11,8 +11,8 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
   suppressed: boolean;
   toggle: () => void;
 }) {
-  const verified = hasVerifiedProof(finding);
-  const tabs = [verified ? "Proof" : "Evidence", "Attack path", "Code", "Fix"];
+  const verified = verificationLabel(finding) === "Reproduced";
+  const tabs = ["Evidence", finding.category === "Security" ? "Attack path" : "Steps", "Code", "Fix"];
   const [active, setActive] = useState(() => initialView === "remediation"
     ? "Fix"
     : tabs.find(tab => tab.toLowerCase().replace(" ", "-") === initialView) ?? tabs[0]);
@@ -82,7 +82,7 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
                 <section key={tab} role="tabpanel" tabIndex={0} id={`panel-${tab.replace(" ", "-")}`}
                   aria-labelledby={`tab-${tab.replace(" ", "-")}`} inert={active !== tab} aria-hidden={active !== tab}>
                   {tab === tabs[0] && <Evidence finding={finding} />}
-                  {tab === "Attack path" && <ol>{finding.steps.map(step => <li key={step}>{step}</li>)}</ol>}
+                  {(tab === "Attack path" || tab === "Steps") && <ol>{finding.steps.map(step => <li key={step}>{step}</li>)}</ol>}
                   {tab === "Code" && <><h2>Current code</h2><pre><code>{finding.code}</code></pre></>}
                   {tab === "Fix" && <><h2>Suggested fix</h2><p>{finding.fix}</p></>}
                 </section>
@@ -93,11 +93,11 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
 
         <aside aria-label="Verification and actions">
           <section>
-            <h2>Evidence bundle</h2>
+            <h2>Actions</h2>
+            <button className="button primary" aria-label={copyStatus} onClick={copy}><Copy size={16} /><span role="status">{copyStatus}</span></button>
             <a className="button" download={`${finding.id}.json`} href={`data:application/json;charset=utf-8,${bundle}`}>
               <Package size={16} />Download evidence bundle
             </a>
-            <button className="button" aria-label={copyStatus} onClick={copy}><Copy size={16} /><span role="status">{copyStatus}</span></button>
           </section>
           <section>
             <h2>Details</h2>
@@ -111,8 +111,6 @@ export function FindingDetail({ review, finding, initialView, live, suppressed, 
             </dl>
           </section>
           <section className="suppress">
-            <h2>{suppressed ? "Finding suppressed" : "False positive?"}</h2>
-            <p>{suppressed ? "This finding is marked as suppressed." : "Suppress this finding for this repository."}</p>
             <button className="button" onClick={toggle}>
               {suppressed ? <ShieldCheck size={14} /> : <ShieldOff size={14} />}
               {suppressed ? "Remove suppression" : "Suppress for this repo"}

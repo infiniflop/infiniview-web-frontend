@@ -1,3 +1,4 @@
+import { CalendarFrame } from "./evidence";
 import { useState } from "react";
 import { ArrowLeft, Check, GitBranch } from "lucide-react";
 import { bySeverity, openFindings, hasVerifiedProof, verificationLabel, categories, repository, reviews, type Review } from "./reviews";
@@ -9,7 +10,7 @@ export const defaults = {
 export type Preferences = typeof defaults;
 export type Scan = { branch: string; paths: string[]; timezone: string };
 
-export const stages = ["Setup", "Graph Build", "Scanning", "Analysis", "Review", "Testing", "Report", "Complete"];
+export const stages = ["Setup", "Index", "Scanning", "Analysis", "Review", "Testing", "Report", "Complete"];
 
 export function makeRun(id: string, config: Scan, settings: Preferences, source?: Review): Review {
   const { branch, paths } = config;
@@ -44,11 +45,11 @@ export function NewReview({ settings, start, close }: {
   const invalid = paths.some(path => !/^src(\/[\w.-]+)*$/.test(path) || path.includes(".."));
   if (!chosen) return (
     <div className="picker">
-      <p>Choose a repository.</p>
+      <p>Repository</p>
       <input type="search" aria-label="Search repositories" placeholder="Search repositories" value={query} onChange={e => search(e.target.value)} />
       {repository.includes(query.trim().toLowerCase())
         ? <button className="action" onClick={() => choose(true)}>{repository}<code><GitBranch size={13} /> main</code></button>
-        : <p>No matching repositories</p>}
+        : <p>No repositories match your search.</p>}
     </div>
   );
   return (
@@ -135,14 +136,19 @@ export function LiveRun({ run, stop, history, suppressed }: {
           : <button className="button" onClick={stop}>Stop scan</button>}
       </div>
       <div className="stages">{stages.map((label, index) =>
-        <span key={label} aria-current={index === stage ? "step" : undefined} data-past={index <= stage}>{label}</span>)}</div>
+        <span key={label} aria-current={index === stage ? "step" : undefined} data-past={index <= stage}><Check size={15} />{label}</span>)}</div>
       <div className="live-columns">
         <section><h2>Activity</h2>
           <div role="log">{log.map((line, index) => (
             <p key={index} aria-hidden={stage < index}><Check size={14} />{line}</p>
           ))}</div>
         </section>
-        <section><h2>Findings <span>{findings.filter((_, i) => stage >= arrival(i)).length}</span></h2>
+        <section>
+          {has("duplicate") && <div className="monitor">
+            <h2>Browser QA</h2>
+            <CalendarFrame moved={stage >= 5} />
+          </div>}
+          <h2>Findings <span>{findings.filter((_, i) => stage >= arrival(i)).length}</span></h2>
           <div role="log">{rows.map((item, index) => {
             const pending = hasVerifiedProof(item) && stage < 5;
             return <a className="action" key={item.id} inert={pending || stage < arrival(index)} aria-hidden={stage < arrival(index)}

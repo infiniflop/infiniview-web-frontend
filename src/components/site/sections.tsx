@@ -26,7 +26,7 @@ const questions = [
   ],
   [
     "Can I review a backend service on its own?",
-    "Yes. Web apps, APIs and backend services can run in a sandbox. Libraries get static review only.",
+    "Yes. Web apps, APIs and backend services run in a sandbox by default. Libraries get static review only.",
   ],
   [
     "Can I export the cryptography inventory?",
@@ -34,7 +34,7 @@ const questions = [
   ],
   [
     "Does a clean review mean the app is secure?",
-    "No. A review covers the checks that ran and the paths they reached. Look for skipped checks and missing configuration before you merge.",
+    "No. Attack and load tests require the repository owner’s active testing consent and never run on forked pull request code. Look for skipped checks and missing configuration before you merge.",
   ],
   [
     "Does the demo connect to GitHub?",
