@@ -41,6 +41,7 @@ export default function GlobalError({ retry }: { error: Error; retry: () => void
             Try again
           </button>
         </main>
+        <footer>© {new Date().getUTCFullYear()} Infiniflop Labs</footer>
       </body>
     </html>
   );

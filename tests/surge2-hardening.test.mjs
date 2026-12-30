@@ -209,3 +209,14 @@ test("mobile navigation dismisses without cutting off the exit transition", asyn
   ));
   await menu.waitFor({ state: "hidden" });
 });
+
+test("switching to an empty demo filter keeps the controls stationary", async t => {
+  const page = await open(t, "/preview", { viewport: { width: 390, height: 844 } });
+  await page.waitForLoadState("networkidle");
+  const running = page.getByRole("button", { name: /^Running/ });
+  await running.evaluate(el => el.scrollIntoView({ block: "start" }));
+  const before = await running.boundingBox();
+  await running.click();
+  await page.getByRole("button", { name: "Clear filter" }).waitFor();
+  assert.deepEqual(await running.boundingBox(), before);
+});

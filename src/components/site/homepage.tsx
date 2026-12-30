@@ -28,14 +28,14 @@ export function Homepage({ dashboard = false }) {
           <Header home dashboard={dashboard} />
           <h1 className="relative">See the bug happen</h1>
           <p className="relative">
-            Infiniview runs your web app in its own sandbox for every pull request. <br />
+            Infiniview can run your web app in a sandbox on eligible pull requests. <br />
             Code review, security and stress-test agents share what they find as they go.
           </p>
           <div className="actions relative flex items-center justify-center">
             <a className="primary" href={dashboard ? DASHBOARD_URL : "#waitlist"}>
               {dashboard ? "Go to dashboard" : "Get early access"} <Arrow />
             </a>
-            <Link prefetch={false} href="/preview">
+            <Link prefetch href="/preview">
               <CirclePlay size={21} />
               Try the demo
             </Link>
@@ -70,7 +70,7 @@ export function Homepage({ dashboard = false }) {
         <section className="shore relative text-center" id="waitlist" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
           <h2 className="relative">See your own code run</h2>
-          <p className="relative">{dashboard ? "Pick up where you left off." : "Early access is free and by invitation."}</p>
+          <p className="relative">{dashboard ? "Pick up where you left off." : "Free US early access. Join for invite emails."}</p>
           {dashboard ? (
             <a className="primary relative" href={DASHBOARD_URL}>Go to dashboard <Arrow /></a>
           ) : <WaitlistForm id="join" />}

@@ -454,7 +454,6 @@ html:has(.iv-demo) { color-scheme: light; background: #fcfdfb; overflow-y: scrol
   .preferences input:checked { background: var(--accent); }
   .preferences input:disabled { opacity: .6; cursor: not-allowed; }
   .preferences input::after { content: ""; display: block; background: var(--ground); width: 16px; height: 16px; border-radius: 50%; }
-  .preferences input:checked::after { margin-left: auto; }
   .history-list > p { margin-top: 24px; }
   .history-labels { font-size: 13px; color: var(--faint); }
   .history-labels, .history-row { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(0, 310px) 85px; gap: 12px; align-items: center; padding-block: 16px; }
@@ -597,4 +596,33 @@ html:has(.iv-demo) { color-scheme: light; background: #fcfdfb; overflow-y: scrol
     .wordmark { font-size: 16px; gap: 6px; }
     .return-bar { font-size: 11px; gap: 4px; }
   }
+}
+
+/* Keep the footer clear of the fixed workspace rail. */
+@media (min-width: 1024px) {
+  .iv-demo + footer.wide {
+    width: calc(100% - 232px - 112px);
+    margin-left: 288px;
+  }
+}
+
+@scope (.iv-demo) {
+  .preferences input[role=switch] { flex: none; }
+  .preferences input:checked::after { margin-left: 0; transform: translateX(14px); }
+  :is(button:enabled, a, summary):active { opacity: .76; }
+  @media (hover: hover) {
+    :is(.mobile-menu, .early-access button, .dialog-heading button, summary):hover { color: var(--accent); }
+    .preferences input[role=switch]:enabled:hover { box-shadow: 0 0 0 4px var(--hover); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: demo-menu-in 170ms ease-out; }
+    .preferences input[role=switch] { transition: background-color 150ms, box-shadow 150ms; }
+    .preferences input::after { transition: transform 180ms cubic-bezier(.2,.8,.3,1); }
+    :is(nav a, .mobile-menu, .early-access button, .dialog-heading button, dialog > a, summary) {
+      transition: color 140ms, background-color 140ms, opacity 100ms;
+    }
+  }
+}
+@keyframes demo-menu-in {
+  from { opacity: 0; transform: translateY(5px) scale(.99); }
 }

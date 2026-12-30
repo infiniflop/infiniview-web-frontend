@@ -1,5 +1,6 @@
 "use client";
 
+import { glideTo } from "@/components/skylight/interaction";
 import Link from "next/link";
 import { ArrowLeft, History as HistoryIcon, ListChecks, Settings as Gear, Diamond, Menu, Plus, RotateCcw, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -101,10 +102,14 @@ export function Workspace() {
   useLayoutEffect(() => {
     if (location.hash === "#data-and-privacy" && section === "settings") {
       previous.current = screen;
-      document.getElementById("data-and-privacy")?.focus();
+      const target = document.getElementById("data-and-privacy");
+      if (target) glideTo(target);
       return;
     }
     if (previous.current === screen) return;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      main.current?.animate([{ opacity: .7 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
+    }
     const row = document.getElementById(`row-${previous.current.replace(/^live-/, "")}`);
     previous.current = screen;
     window.scrollTo(0, 0);
@@ -147,10 +152,11 @@ export function Workspace() {
     event.preventDefault();
     dialog.current?.close();
     if (link.hash && link.search === location.search) {
-      document.getElementById(link.hash.slice(1))?.focus();
+      const target = document.getElementById(link.hash.slice(1));
+      if (target) glideTo(target);
     }
     if (link.href !== location.href) history.pushState(null, "", link.href);
-    else if (!link.hash) window.scrollTo(0, 0);
+    else if (!link.hash && main.current) glideTo(main.current);
   }
 
   function start(config: Scan, source?: Review) {

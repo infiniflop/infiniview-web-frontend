@@ -1,3 +1,4 @@
+import { Footer } from "@/components/skylight/site-links";
 import { pageMetadata } from "@/lib/site/metadata";
 import { Workspace } from "./workspace";
 import "./preview.css";
@@ -22,8 +23,11 @@ export async function generateMetadata({ searchParams }: PreviewProps) {
 
 export default function Preview() {
   return (
-    <div className="iv-demo">
-      <Workspace />
-    </div>
+    <>
+      <div className="iv-demo">
+        <Workspace />
+      </div>
+      <Footer demo />
+    </>
   );
 }

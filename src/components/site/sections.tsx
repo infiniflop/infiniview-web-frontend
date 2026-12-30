@@ -7,7 +7,7 @@ export function Plans() {
     <div className="plans">
       <article>
         <div><h3>Early Access</h3><small>By invitation</small></div>
-        <p>Use Infiniview at no cost. Invitations go to people on the waitlist.</p>
+        <p>Free by invitation in the US. Billing is off. Agents share your limit of five scans per UTC week.</p>
         <a href="#waitlist">
           Join the waitlist <ArrowDown size={15} />
         </a>
@@ -26,7 +26,7 @@ const questions = [
   ],
   [
     "Can I review a backend service on its own?",
-    "Yes. Web apps, APIs and backend services run in a sandbox by default. Libraries get static review only.",
+    "Yes. Eligible services can run in a sandbox when setup succeeds. Check the report for what actually ran.",
   ],
   [
     "Can I export the cryptography inventory?",
@@ -53,6 +53,7 @@ export function Closing() {
   return (
     <section className="section closing" id="waitlist">
       <h2>Join the waitlist</h2>
+      <p>US only. Join to receive waitlist emails.</p>
       <div className="skylight signup">
         <WaitlistForm id="join" />
       </div>

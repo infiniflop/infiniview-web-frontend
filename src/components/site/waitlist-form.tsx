@@ -8,7 +8,7 @@ import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 type Status = "idle" | "loading" | "success" | "already" | "error" | "invalid" | "limited" | "unavailable";
 
 /**
- * Waitlist form. Same API contract as before: POST /api/waitlist {email}. The confirmation is only
+ * Waitlist form. The same eligibility notice applies to native and JSON submissions. The confirmation is only
  * shown once the server has said yes (a "You're on the list" that can turn out false is worse than
  * a half-second of "Joining…"); every failure puts the visitor back in the field with a reason.
  */
@@ -47,7 +47,7 @@ export function WaitlistForm({ id }: { id: string }) {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, consent: true, country: "US" }),
         signal: abort.signal,
       });
       if (res.ok) {
@@ -115,6 +115,8 @@ export function WaitlistForm({ id }: { id: string }) {
       action="/api/waitlist"
       aria-busy={status === "loading"}
     >
+      <input type="hidden" name="country" value="US" />
+      <input type="hidden" name="consent" value="true" />
       <div className="waitlist">
         <label htmlFor={`${id}-email`} className="sr-only">
           Email

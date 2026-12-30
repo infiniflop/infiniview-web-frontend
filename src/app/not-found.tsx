@@ -1,3 +1,4 @@
+import { Footer } from "@/components/skylight/site-links";
 import { pageMetadata } from "@/lib/site/metadata";
 import Link from "next/link";
 
@@ -10,9 +11,12 @@ export const metadata = pageMetadata(
 
 export default function NotFound() {
   return (
-    <main id="main" className="wrap section">
-      <h1>Page not found</h1>
-      <Link href="/home">Back to Infiniview</Link>
-    </main>
+    <>
+      <main id="main" className="wrap section">
+        <h1>Page not found</h1>
+        <Link href="/home">Back to Infiniview</Link>
+      </main>
+      <Footer />
+    </>
   );
 }
