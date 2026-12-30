@@ -136,7 +136,7 @@ export function LiveRun({ run, stop, history, suppressed }: {
           : <button className="button" onClick={stop}>Stop scan</button>}
       </div>
       <div className="stages">{stages.map((label, index) =>
-        <span key={label} aria-current={index === stage ? "step" : undefined} data-past={index <= stage}><Check size={15} />{label}</span>)}</div>
+        <span key={label} aria-current={!done && index === stage ? "step" : undefined} data-past={done || index < stage}><Check size={15} />{label}</span>)}</div>
       <div className="live-columns">
         <section><h2>Activity</h2>
           <div role="log">{log.map((line, index) => (
@@ -146,7 +146,9 @@ export function LiveRun({ run, stop, history, suppressed }: {
         <section>
           {has("duplicate") && <div className="monitor">
             <h2>Browser QA</h2>
-            <CalendarFrame moved={stage >= 5} />
+            <div aria-hidden={stage < 2} style={{ visibility: stage < 2 ? "hidden" : "visible" }}>
+              <CalendarFrame moved={stage >= 5} />
+            </div>
           </div>}
           <h2>Findings <span>{findings.filter((_, i) => stage >= arrival(i)).length}</span></h2>
           <div role="log">{rows.map((item, index) => {

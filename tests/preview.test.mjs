@@ -149,9 +149,14 @@ for (const engine of [chromium, webkit]) {
       const geometry = () => page.locator(".live h1, .live .button, .stages, .live-columns h2, .live-columns").evaluateAll(nodes =>
         nodes.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]));
       const initial = await geometry();
+      const frame = page.locator(".monitor .calendar-frame");
+      assert.equal(await frame.count(), 1);
+      assert.ok(await frame.isHidden());
+      assert.equal(await page.locator('.stages [aria-current="step"]').getAttribute("data-past"), "false");
       const results = page.locator(".live-columns a:visible");
       assert.equal(await results.count(), 0);
       await results.first().waitFor();
+      assert.ok(await frame.isVisible());
       assert.ok(await results.count() < 4);
       assert.equal(await results.first().locator("small").innerText(), "Testing");
       assert.deepEqual(await geometry(), initial);
@@ -160,6 +165,7 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(await results.locator("small").allInnerTexts(), ["Reproduced", "Reproduced", "Not runtime-tested", "Reproduced"]);
       await page.getByText("Scan complete", { exact: true }).waitFor({ timeout: 10000 });
       assert.equal(await page.locator(".live-columns p:visible").count(), 8);
+      assert.equal(await page.locator('.stages [data-past="true"]').count(), 8);
       assert.equal(await results.count(), 4);
       assert.deepEqual(await severities(results), leadSeverities);
       assert.deepEqual(await results.locator("small").allInnerTexts(), leadStatuses);

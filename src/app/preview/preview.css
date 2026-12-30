@@ -538,7 +538,8 @@ html:has(.iv-demo) { color-scheme: light; background: #fcfdfb; overflow-y: scrol
   .stages [data-past=true] { color: var(--text); }
   .stages svg { color: transparent; background: white; border: 1px solid var(--border); border-radius: 50%; }
   .stages [data-past=true] svg { color: white; background: #158267; border-color: #158267; }
-  .stages [aria-current] { font-weight: 600; }
+  .stages [aria-current] { color: var(--text); font-weight: 600; }
+  .stages [aria-current] svg { border: 2px solid var(--accent); }
   .live-columns [role=log] p { align-items: start; font-size: 14px; padding-block: 9px; }
   .live-columns [role=log] p svg { margin-top: 4px; }
   @media (width < 1100px) {
