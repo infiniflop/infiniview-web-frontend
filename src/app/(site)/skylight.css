@@ -853,9 +853,29 @@ main.skylight {
   .waitlist input::placeholder {
     color: var(--quiet);
   }
-  .waitlist-msg {
+  .waitlist-consent {
     position: absolute;
     inset: 100% 0 auto;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--copy);
+    cursor: pointer;
+  }
+  .waitlist-consent input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--good);
+  }
+  .waitlist-msg {
+    position: absolute;
+    inset: calc(100% + 40px) 0 auto;
     font-size: 14px;
     color: var(--bad);
     margin-top: 8px;
@@ -1340,6 +1360,8 @@ main.skylight {
       margin: 16px auto 26px;
     }
     .shore :is(form, .done) { margin-block: 0; }
+    /* The consent row extends into the decorative space above the footer. */
+    .shore form { z-index: 1; }
     .shore footer { margin-top: auto; }
     .waitlist,
     .done {

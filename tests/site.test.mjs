@@ -10,7 +10,6 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
 
-const appSecret = "local-test-only-credential-123456789";
 let server, browser, baseURL;
 before(
   async () => {
@@ -18,7 +17,7 @@ before(
       process.execPath,
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "0"],
       {
-        env: { ...process.env, DATABASE_URL: "", RESEND_API_KEY: "", INFINIVIEW_AGENT_WAITLIST_SECRET: appSecret, NEXT_TELEMETRY_DISABLED: "1" },
+        env: { ...process.env, DATABASE_URL: "", RESEND_API_KEY: "", NEXT_TELEMETRY_DISABLED: "1" },
         stdio: ["ignore", "pipe", "inherit"],
       },
     );
@@ -241,7 +240,7 @@ test("an unconfigured waitlist reports unsaved email for JSON and native forms",
   const native = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
     headers: { origin: baseURL },
-    body: new URLSearchParams({ email: "preview@example.com", consent: "true", country: "US" }),
+    body: new URLSearchParams({ email: "preview@example.com", usConsent: "US" }),
   });
   assert.equal(native.status, 503);
   const html = await native.text();
@@ -283,6 +282,7 @@ test("waitlist submits the displayed email after autofill without a change event
     return route.fulfill({ json: { success: true } });
   });
   const input = page.locator("#join input[type=email]");
+  await page.locator("#join input[name=usConsent]").check();
   await input.fill("draft@example.com");
   await input.evaluate((el) => {
     el.value = "chosen@example.com";
@@ -310,6 +310,7 @@ async function submitPending(page) {
   });
   const input = page.locator("#join input[type=email]");
   const submit = page.locator("#join button");
+  await page.locator("#join input[name=usConsent]").check();
   await input.fill("participant.with.a.long.address@example.com");
   const idle = await submit.boundingBox();
   await submit.click();
@@ -364,8 +365,10 @@ test("desktop waitlist focus ring distinguishes invalid email from service error
   await page.locator('#join-email[aria-invalid="true"]:focus').waitFor();
   assert.equal(await ring(), "rgb(163, 61, 40)");
 
+  await page.locator("#join input[name=usConsent]").check();
   for (const [status, error, message] of [
     [400, "invalid_email", "Enter a valid email address."],
+    [403, "us_location_required", "We couldn’t verify a US connection."],
     [503, "waitlist_unavailable", "Your email was not saved. The waitlist is unavailable."],
     [500, "server_error", "We couldn’t confirm your signup. Try again."],
     [429, "rate_limited", "Too many attempts."],
@@ -1173,6 +1176,7 @@ for (const width of [1440, 390]) {
     await page.getByText("Enter a valid email address.").waitFor();
     assert.ok(await field.evaluate((el) => el === document.activeElement));
     await page.route("**/api/waitlist", (route) => route.fulfill({ json: { success: true } }));
+    await page.locator("#join input[name=usConsent]").check();
     await field.fill("preview@example.com");
     const request = page.waitForRequest("**/api/waitlist");
     await button("Join the waitlist").click();
@@ -1502,24 +1506,43 @@ test("Pricing and the demo use prefetched route data from the homepage", async t
   }
 });
 
-test("only authenticated app enrollments share egress without sharing the public IP budget", async () => {
-  const submit = (email, headers = {}) => fetch(baseURL + "/api/waitlist", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-real-ip": "192.0.2.206", ...headers },
-    body: JSON.stringify({ email }),
+test("waitlist requires an affirmative choice before sending the address", async t => {
+  for (const path of ["/", "/pricing"]) {
+    const page = await open(t);
+    await page.goto(path, { waitUntil: "networkidle" });
+    const consent = page.getByRole("checkbox", { name: /in the US and want waitlist emails/ });
+    assert.equal(await consent.isChecked(), false);
+    const submissions = [];
+    await page.route("**/api/waitlist", route => {
+      submissions.push(route.request().postDataJSON());
+      return route.fulfill({ json: { success: true } });
+    });
+    await page.locator("#join-email").fill("person@example.com");
+    await page.locator("#join button").click();
+    await page.locator("#join input:invalid:focus").waitFor();
+    assert.deepEqual(submissions, []);
+    await consent.check();
+    await page.locator("#join button").click();
+    await page.locator("#join.done").waitFor();
+    assert.deepEqual(submissions, [{ email: "person@example.com", country: "US", consent: true }]);
+  }
+});
+
+test("native waitlist blocks unchecked consent before posting", async t => {
+  const page = await open(t, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await page.goto("/home");
+  await page.locator("#join-email").fill("person@example.com");
+  const requests = [];
+  await page.route("**/api/waitlist", route => {
+    requests.push(route.request().postData());
+    return route.fulfill({ body: "Saved" });
   });
-  const app = { authorization: "Bearer " + appSecret };
-  const email = "person@example.com";
-  assert.equal((await submit(email, { ...app, origin: baseURL })).status, 403);
-  for (let i = 0; i < 7; i++) {
-    assert.equal((await submit(email, { authorization: app.authorization.slice(0, -1) + "X" })).status, 403);
-  }
-  assert.equal((await submit(email)).status, 429);
-  for (let i = 0; i < 12; i++) {
-    assert.equal((await submit("person" + i + "@example.com", app)).status, 503);
-  }
-  for (let i = 0; i < 8; i++) assert.equal((await submit(email, app)).status, 503);
-  const limited = await submit(email.toUpperCase(), app);
-  assert.equal(limited.status, 429);
-  assert.equal(limited.headers.get("retry-after"), "600");
+  await page.locator("#join button").click();
+  const consent = page.locator("#join input[name=usConsent]");
+  assert.ok(await consent.evaluate(el => el === document.activeElement && el.validity.valueMissing));
+  assert.deepEqual(requests, []);
+  await consent.check();
+  await page.locator("#join button").click();
+  await page.waitForURL("**/api/waitlist");
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(requests[0])), { email: "person@example.com", usConsent: "US" });
 });

@@ -70,7 +70,7 @@ export function Homepage({ dashboard = false }) {
         <section className="shore relative text-center" id="waitlist" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
           <h2 className="relative">See your own code run</h2>
-          <p className="relative">{dashboard ? "Pick up where you left off." : "Free US early access. Join for invite emails."}</p>
+          <p className="relative">{dashboard ? "Pick up where you left off." : "Free early access by invitation."}</p>
           {dashboard ? (
             <a className="primary relative" href={DASHBOARD_URL}>Go to dashboard <Arrow /></a>
           ) : <WaitlistForm id="join" />}

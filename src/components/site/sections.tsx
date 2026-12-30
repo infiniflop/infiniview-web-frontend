@@ -53,7 +53,7 @@ export function Closing() {
   return (
     <section className="section closing" id="waitlist">
       <h2>Join the waitlist</h2>
-      <p>US only. Join to receive waitlist emails.</p>
+      <p>Free early access by invitation.</p>
       <div className="skylight signup">
         <WaitlistForm id="join" />
       </div>
