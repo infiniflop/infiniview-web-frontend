@@ -327,7 +327,6 @@ footer strong {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  footer.wide { justify-content: center; }
   footer.wide nav {
     display: grid;
     grid-template-columns: repeat(3, auto);
@@ -437,6 +436,7 @@ footer strong {
 }
 }
 
+.pricing .closing > p { margin-inline: auto; }
 .pricing .signup {
   background: none;
   margin-top: 28px;
@@ -448,4 +448,22 @@ footer strong {
 @keyframes skylight-breeze {
   from { transform: translateY(-12px); }
   to { transform: translateY(14px); }
+}
+
+footer.wide > div { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 640px) {
+  footer.wide { justify-content: center; }
+  footer.wide .brand { margin-right: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  footer nav a, .faq button, .plans a, .menu nav a {
+    transition: color 150ms ease, opacity 120ms ease;
+  }
+  .menu button[aria-expanded] svg { animation: menu-icon-in 160ms ease-out; }
+  .faq button:is(:hover, :focus-visible) .cross { transform: scale(1.1); }
+  .faq button:active .cross { transform: scale(.9); }
+  .plans a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@keyframes menu-icon-in {
+  from { opacity: .5; transform: rotate(-18deg) scale(.9); }
 }

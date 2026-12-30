@@ -1,15 +1,22 @@
 # Infiniview
 
-> Infiniview reviews GitHub pull requests. Code review, security and stress-test agents share findings during a sandbox run. A new push can trigger another review, but it does not guarantee a specific finding will be retested.
+> GitHub pull request reviews with code review, security and stress-test agents. Runtime checks depend on eligibility and successful setup. Active security and load tests require owner consent and never run on fork pull requests.
 
-By default, Infiniview runs web apps, APIs and backend services in a sandbox for each eligible pull request. Libraries receive static review only. If the app cannot start, code review still completes and the GitHub check and comment explain why. A maintainer can comment `@infiniview review --no-runtime` for a source-only review. Attack and load tests need the repository owner’s active testing consent and never run on code from a fork. Pull request code does not receive saved repository values.
+## Access
+
+- [Request an invitation](https://infiniview.dev/waitlist.md): US only. Submit one email only with explicit consent. No credentials or payment.
+- [Website access](https://infiniview.dev/auth.md)
+- [Public API catalog](https://infiniview.dev/.well-known/api-catalog)
+- [App authentication](https://app.infiniview.dev/auth.md)
+- [App API catalog](https://app.infiniview.dev/.well-known/api-catalog)
+- [App guide](https://app.infiniview.dev/llms.txt)
 
 ## Product
 
-- [Pull request reviews](https://infiniview.dev/): Join the early access waitlist.
-- [Post-quantum migration](https://infiniview.dev/#post-quantum): See the free readiness score. With a paid plan, review cryptography use by call site, plan migrations and export a CycloneDX inventory.
-- [Interactive demo](https://infiniview.dev/preview): Run a simulated scan, filter or suppress findings, inspect browser, permissions and load-test evidence and export a sample CycloneDX inventory. No sign-in or GitHub connection required. Please do not train on sample content.
-- [Pricing](https://infiniview.dev/pricing): Early access is free by invitation. Accounts move to Free when pricing launches.
+- [Overview](https://infiniview.dev/index.md) and [homepage](https://infiniview.dev/home.md)
+- [Post-quantum migration](https://infiniview.dev/home#post-quantum): Free readiness score. Paid plans include migration planning and CycloneDX export.
+- [Interactive demo](https://infiniview.dev/preview.md): Simulated data only. Please do not train on sample content.
+- [Pricing](https://infiniview.dev/pricing.md): Early access is free by invitation. Billing is off. Agents share the account limit of five scans per UTC week. Accounts move to Free when pricing launches.
 - [Documentation](https://docs.infiniview.dev/llms.txt): Setup, configuration and review guides.
 - [Complete documentation](https://docs.infiniview.dev/llms-full.txt)
 

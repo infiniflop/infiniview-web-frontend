@@ -66,7 +66,7 @@ test("waitlist confirmations use the verified default or a configured Resend sen
       new Request("http://localhost/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-real-ip": `192.0.2.${index + 1}` },
-        body: JSON.stringify({ email: "alex@example.com" }),
+        body: JSON.stringify({ email: "alex@example.com", consent: true, country: "US" }),
       }),
     );
     assert.equal(response.status, 200);

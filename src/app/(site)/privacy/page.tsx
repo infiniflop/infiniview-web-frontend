@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalDraft, draftMetadata } from "@/components/site/legal-draft";
 
 export const metadata = draftMetadata("/privacy",
@@ -10,7 +11,7 @@ export default function Privacy() {
       <p>This notice covers the website, waitlist and app. Early access is invitation only, for adults 18 or older in the United States.</p>
       <p><strong>Website and waitlist.</strong> We use your email and signup time to manage the waitlist and send updates. We use IP addresses to limit abuse. The site can collect traffic statistics through Vercel Analytics. The public demo uses sample data.</p>
       <p><strong>Account.</strong> We use sign-in identifiers, email, GitHub account and installation details, permissions, IP-based country checks and age confirmations to manage access. We record your confirmation and the version you saw. The age check asks for confirmation, not a birthday or ID document.</p>
-      <p><strong>Cookies.</strong> The app uses session cookies for sign-in. A separate cookie called <code>iv_signed_in</code> tells the website when to offer or open the dashboard. It cannot sign you in. You can still visit <a href="/home">the homepage</a>.</p>
+      <p><strong>Cookies.</strong> The app uses session cookies for sign-in. A separate cookie called <code>iv_signed_in</code> tells the website when to offer or open the dashboard. It cannot sign you in. You can still visit <Link prefetch href="/home">the homepage</Link>.</p>
       <p><strong>Reviews.</strong> We process repository files and history, pull request details, configuration, test credentials you provide, prompts, logs, screenshots, recordings, findings and usage records to run checks, show evidence, track limits and troubleshoot problems. These materials can include details about contributors or people whose data appears in your app.</p>
       <p><strong>Recordings.</strong> Approved browser tests may capture short silent clips. Masking can miss sensitive information, especially ordinary page text. Use test data. Clips used for analysis are temporary unless separately retained for improvement.</p>
       <p><strong>Support and billing.</strong> We use messages and scan feedback to investigate issues. If you subscribe, Stripe handles checkout. We use customer and subscription identifiers, payment status and billing periods to manage your plan.</p>

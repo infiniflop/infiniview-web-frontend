@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Footer } from "@/components/skylight/site-links";
 import type { ReactNode } from "react";
 import { pageMetadata } from "@/lib/site/metadata";
@@ -27,7 +28,7 @@ export function LegalDraft({ path, children }: { path: DocumentPath; children: R
         <h2>Questions and updates</h2>
         <p>For product support, email <a href="mailto:support@infiniview.dev">support@infiniview.dev</a>. Keep credentials and private source code out of email.</p>
         <p>[Confirm the legal contact and how we will notify users of changes before publication.]</p>
-        <nav aria-label="Related pages"><a href={other}>{titles[other]}</a><a href="/home">Back to Infiniview</a></nav>
+        <nav aria-label="Related pages"><Link prefetch href={other}>{titles[other]}</Link><Link prefetch href="/home">Back to Infiniview</Link></nav>
       </main>
       <Footer />
     </>

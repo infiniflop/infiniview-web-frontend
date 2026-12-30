@@ -2,7 +2,7 @@
 import { useId, useState, useEffect, useRef, type ReactNode } from "react";
 import { useViewportFloor } from "../site/use-viewport-floor";
 import { MotionConfig, useInView } from "motion/react";
-import { revealKeyboardTarget, useCompact, useFragmentFocus, useMedia } from "./interaction";
+import { revealKeyboardTarget, useCompact, useMedia } from "./interaction";
 import {
   Activity,
   CircleAlert,
@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 
 export function Motion({ children }: { children: ReactNode }) {
-  useFragmentFocus();
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
@@ -196,7 +195,7 @@ export function Context() {
             your pull request
           </h2>
           <p>
-            Infiniview starts your branch in a temporary sandbox. With the owner’s consent, security and load tests check what code review flags on the running app.
+            When setup succeeds, Infiniview runs eligible branches in a temporary sandbox. With the owner’s consent, security and load tests check what code review flags on the running app.
           </p>
         </div>
         <div
@@ -344,7 +343,7 @@ const questions = [
   ],
   [
     "Can I review an API or a library?",
-    "Web apps, APIs and backend services run in a sandbox by default. Libraries get static code and security review only. A maintainer can request a source-only review by commenting @infiniview review --no-runtime on the pull request.",
+    "Eligible apps, APIs, services, command-line tools and packages can run in a sandbox when setup succeeds. Check the report for coverage. A maintainer can request a source-only review by commenting @infiniview review --no-runtime on the pull request.",
   ],
   [
     "What happens if my app can’t start?",

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 
@@ -25,17 +26,28 @@ const MAX_HITS = 8;
 const MAX_TRACKED = 5000; // distinct clients remembered at once
 const hits = new Map<string, number[]>(); // insertion order = recency of the last accepted request
 
-function rateLimited(ip: string, now = Date.now()): boolean {
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+// Only the app can attest to upstream verification and consent. Never trust a
+// client-supplied principal, forwarded address or user agent for this exemption.
+function fromApp(headers: Headers) {
+  const secret = process.env.INFINIVIEW_AGENT_WAITLIST_SECRET?.trim();
+  const authorization = headers.get("authorization");
+  if (!secret || secret.length < 32 || !authorization || headers.has("origin")) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const actual = Buffer.from(authorization);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+function rateLimited(key: string, now = Date.now()): boolean {
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
   // Only accepted requests are recorded: a client that keeps hammering after a 429 cannot grow its
   // own history (it is capped at MAX_HITS) or make each check more expensive.
   if (recent.length >= MAX_HITS) {
-    hits.set(ip, recent);
+    hits.set(key, recent);
     return true;
   }
   recent.push(now);
-  hits.delete(ip); // re-insert so the Map stays ordered oldest → newest
-  hits.set(ip, recent);
+  hits.delete(key); // re-insert so the Map stays ordered oldest → newest
+  hits.set(key, recent);
   // Hard bound on memory: if a flood of distinct addresses fills the map, forget the stalest first.
   while (hits.size > MAX_TRACKED) {
     const oldest = hits.keys().next().value;
@@ -83,7 +95,8 @@ export async function POST(request: Request) {
     : mediaType === "application/json" ? "json" : null;
   // Next may use the internal listener address for request.url.
   const expectedOrigin = new URL(request.url).protocol + "//" + request.headers.get("host");
-  if (format === "form" && request.headers.get("origin") !== expectedOrigin) {
+  const origin = request.headers.get("origin");
+  if ((format === "form" || origin !== null) && origin !== expectedOrigin) {
     return fail("forbidden", 403);
   }
   const result = await register(request, format);
@@ -96,10 +109,10 @@ export async function POST(request: Request) {
         ? WAITLIST_UNAVAILABLE
         : "We couldn’t add you to the waitlist. Please try again later.";
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/home#waitlist">Back to Infiniview</a></main></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/home#waitlist">Back to Infiniview</a></main><footer>© ${new Date().getUTCFullYear()} Infiniflop Labs · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer></html>`,
     {
       status: result.status,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      headers: { ...Object.fromEntries(result.headers), "content-type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
     },
   );
 }
@@ -112,7 +125,9 @@ async function register(request: Request, format: "form" | "json" | null) {
     const h = request.headers;
     const ip =
       h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (rateLimited(ip)) return fail("rate_limited", 429, { "Retry-After": "600" });
+    const app = format === "json" && fromApp(h);
+    if (!app && rateLimited("ip:" + ip)) return fail("rate_limited", 429, { "Retry-After": "600" });
+    if (h.has("authorization") && !app) return fail("forbidden", 403);
 
     if (!format) return fail("unsupported_media_type", 415);
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
@@ -123,7 +138,7 @@ async function register(request: Request, format: "form" | "json" | null) {
 
     let body: unknown;
     try {
-      body = format === "form" ? { email: new URLSearchParams(raw).get("email") } : JSON.parse(raw);
+      body = format === "form" ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw);
     } catch {
       return fail("invalid_json", 400);
     }
@@ -136,6 +151,19 @@ async function register(request: Request, format: "form" | "json" | null) {
 
     if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
       return fail("invalid_email", 400);
+    }
+
+    // A public request can attest to eligibility, never authorize account access.
+    if (!app && (!body || typeof body !== "object" || !("consent" in body) ||
+        body.consent !== (format === "form" ? "true" : true) ||
+        !("country" in body) || body.country !== "US")) {
+      return fail("us_waitlist_consent_required", 403);
+    }
+
+    // Shared app egress serves many people. Apply the same bounded window
+    // per verified address, in addition to the app's distributed daily limit.
+    if (app && rateLimited("app:" + createHash("sha256").update(email.toLowerCase()).digest("hex"))) {
+      return fail("rate_limited", 429, { "Retry-After": "600" });
     }
 
     if (!process.env.DATABASE_URL) {

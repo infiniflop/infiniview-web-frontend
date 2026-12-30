@@ -1,3 +1,4 @@
+import { followFragment } from "./interaction";
 import {
   createContext,
   useContext,
@@ -73,13 +74,7 @@ export function ReplayViewer({ compact, children }: { compact: boolean; children
       // WebKit restores the original scroll position on fullscreen exit. Follow
       // the fragment only once the inline frame is back in the document.
       followLink.current = false;
-      if (window.location.hash === "#findings") {
-        const findings = document.getElementById("findings");
-        findings?.focus({ preventScroll: true });
-        findings?.scrollIntoView();
-      } else {
-        window.location.hash = "findings";
-      }
+      followFragment("#findings");
       return;
     }
     container.querySelector<HTMLButtonElement>(".transport .expand")?.focus();

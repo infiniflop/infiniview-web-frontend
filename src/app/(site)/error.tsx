@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Footer } from "@/components/skylight/site-links";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 
@@ -19,21 +20,24 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main id="main" className="section wrap">
-      <h1 className="t-display status-title">That one’s on us.</h1>
-      <p className="t-lede status-lede">
-        The page hit an unexpected error. Trying again usually clears it.
-        {error.digest ? <span className="status-digest"> Reference: {error.digest}</span> : null}
-      </p>
-      <div className="status-actions">
-        <button type="button" className="btn" onClick={retry}>
-          Try again
-          <RotateCcw size={16} strokeWidth={2.4} />
-        </button>
-        <Link href="/home" className="textlink">
-          Back to the start
-        </Link>
-      </div>
-    </main>
+    <>
+      <main id="main" className="section wrap">
+        <h1 className="t-display status-title">That one’s on us.</h1>
+        <p className="t-lede status-lede">
+          The page hit an unexpected error. Trying again usually clears it.
+          {error.digest ? <span className="status-digest"> Reference: {error.digest}</span> : null}
+        </p>
+        <div className="status-actions">
+          <button type="button" className="btn" onClick={retry}>
+            Try again
+            <RotateCcw size={16} strokeWidth={2.4} />
+          </button>
+          <Link href="/home" className="textlink">
+            Back to the start
+          </Link>
+        </div>
+      </main>
+      <Footer />
+    </>
   );
 }

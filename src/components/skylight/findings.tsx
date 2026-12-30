@@ -210,7 +210,7 @@ export function Findings() {
       </div>
       <div className="samples flex justify-between">
         Sample findings
-        <Link prefetch={false} href="/preview">
+        <Link prefetch href="/preview">
           Try the demo <ArrowUpRight size={16} />
         </Link>
       </div>

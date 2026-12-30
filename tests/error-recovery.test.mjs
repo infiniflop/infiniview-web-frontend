@@ -39,6 +39,10 @@ for (const [boundary, target, method, shouldFail] of [
     const message = boundary === "page" ? /page hit an unexpected error/ : /Something went wrong/;
     const fallback = page.getByRole("main").filter({ hasText: message });
     if (boundary === "page") assert.equal(await fallback.getByRole("link").getAttribute("href"), "/home");
+    await page.locator("footer").filter({ hasText: "Infiniflop Labs" }).waitFor();
+    for (const path of ["/privacy", "/terms"]) {
+      assert.ok(await page.locator(`footer a[href="${path}"]`).isVisible());
+    }
     await fallback.getByRole("button", { name: "Try again" }).click({ timeout: 5000 });
     await page.getByRole("heading", { name: /See the bug happen/ }).waitFor({ timeout: 5000 });
   });

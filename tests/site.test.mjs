@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
 
+const appSecret = "local-test-only-credential-123456789";
 let server, browser, baseURL;
 before(
   async () => {
@@ -17,7 +18,7 @@ before(
       process.execPath,
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "0"],
       {
-        env: { ...process.env, DATABASE_URL: "", RESEND_API_KEY: "", NEXT_TELEMETRY_DISABLED: "1" },
+        env: { ...process.env, DATABASE_URL: "", RESEND_API_KEY: "", INFINIVIEW_AGENT_WAITLIST_SECRET: appSecret, NEXT_TELEMETRY_DISABLED: "1" },
         stdio: ["ignore", "pipe", "inherit"],
       },
     );
@@ -127,12 +128,12 @@ test("rendered copy, metadata and sample are present without JS", async (t) => {
       assert.equal(await page.locator("h1").innerText(), "See the bug happen");
       assert.equal(
         (await page.locator(".sunrise > p").textContent()).trim(),
-        "Infiniview runs your web app in its own sandbox for every pull request. " +
+        "Infiniview can run your web app in a sandbox on eligible pull requests. " +
           "Code review, security and stress-test agents share what they find as they go.",
       );
-      assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /in its own sandbox for every pull request/);
+      assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /in a sandbox on eligible pull requests/);
       assert.doesNotMatch(text, /daytona|neon|inngest|vercel|cloudflare/i);
-      for (const selector of ["#join input", ".viewer", ".evidence:visible", ".inventory"])
+      for (const selector of ["#join input[type=email]", ".viewer", ".evidence:visible", ".inventory"])
         assert.ok(await page.locator(selector).isVisible());
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -201,7 +202,7 @@ test("pricing uses the landing page email icons and rounded focus ring", async (
   const page = await open(t);
   async function focusedForm(path) {
     await page.goto(path, { waitUntil: "networkidle" });
-    await page.locator("#join input").click();
+    await page.locator("#join input[type=email]").click();
     return page.locator("#join .waitlist").evaluate((form) => {
       const style = getComputedStyle(form);
       return {
@@ -233,18 +234,19 @@ test("an unconfigured waitlist reports unsaved email for JSON and native forms",
   const response = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
     headers: { "Content-Type": "application/json", origin: baseURL },
-    body: JSON.stringify({ email: "preview@example.com" }),
+    body: JSON.stringify({ email: "preview@example.com", consent: true, country: "US" }),
   });
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { success: false, error: "waitlist_unavailable" });
   const native = await fetch(baseURL + "/api/waitlist", {
     method: "POST",
     headers: { origin: baseURL },
-    body: new URLSearchParams({ email: "preview@example.com" }),
+    body: new URLSearchParams({ email: "preview@example.com", consent: "true", country: "US" }),
   });
   assert.equal(native.status, 503);
   const html = await native.text();
   assert.ok(html.includes('href="/home#waitlist"'));
+  assert.match(html, /<footer>.*href="\/terms".*href="\/privacy"/);
   assert.match(html, /Your email was not saved\. The waitlist is unavailable\./);
 });
 test("native submissions require the site origin", async () => {
@@ -281,7 +283,7 @@ test("waitlist submits the displayed email after autofill without a change event
     emails.push(route.request().postDataJSON().email);
     return route.fulfill({ json: { success: true } });
   });
-  const input = page.locator("#join input");
+  const input = page.locator("#join input[type=email]");
   await input.fill("draft@example.com");
   await input.evaluate((el) => {
     el.value = "chosen@example.com";
@@ -307,7 +309,7 @@ async function submitPending(page) {
       });
     };
   });
-  const input = page.locator("#join input");
+  const input = page.locator("#join input[type=email]");
   const submit = page.locator("#join button");
   await input.fill("participant.with.a.long.address@example.com");
   const idle = await submit.boundingBox();
@@ -348,7 +350,7 @@ for (const status of [200, 429]) {
         moved ? "main" : status === 200 ? "join" : "join-email",
       );
       if (status === 429)
-        assert.equal((await page.locator("#join input").boundingBox()).width, pendingWidth);
+        assert.equal((await page.locator("#join input[type=email]").boundingBox()).width, pendingWidth);
     }
   });
 }
@@ -541,7 +543,7 @@ for (const { name, width, height, sliceHeight, offsets } of [
       );
       assert.deepEqual(
         await page
-          .locator("#join input, #join button")
+          .locator("#join input[type=email], #join button")
           .evaluateAll((els) => els.map((el) => el.offsetWidth)),
         [350, 350],
       );
@@ -962,6 +964,7 @@ for (const width of [1440, 390]) {
     await expanded.getByRole("link", { name: "Sample findings" }).press("Enter");
     await page.waitForURL("**/#findings");
     await expanded.waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.getElementById("findings").getBoundingClientRect().top === 0);
     assert.equal((await page.locator("#findings").boundingBox()).y, 0);
     await page.keyboard.press("Tab");
     assert.equal(await page.locator("#findings a:focus").count(), 1);
@@ -969,6 +972,7 @@ for (const width of [1440, 390]) {
     await opener.click();
     await expanded.getByRole("link", { name: "Sample findings" }).click();
     await expanded.waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.getElementById("findings").getBoundingClientRect().top === 0);
     assert.equal((await page.locator("#findings").boundingBox()).y, 0);
     await page.goBack();
     await page.waitForFunction((top) => scrollY === top, y);
@@ -1173,7 +1177,7 @@ for (const width of [1440, 390]) {
     await field.fill("preview@example.com");
     const request = page.waitForRequest("**/api/waitlist");
     await button("Join the waitlist").click();
-    assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com" });
+    assert.deepEqual((await request).postDataJSON(), { email: "preview@example.com", consent: true, country: "US" });
     await page.getByText(/You’re on the list/).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   });
@@ -1346,6 +1350,7 @@ test("all public routes have complete search and share metadata", async (t) => {
     const response = await page.goto(baseURL + path);
     assert.equal(response.status(), missing ? 404 : 200, path);
     assert.equal(/noindex/i.test(response.headers()["x-robots-tag"]), preview, path);
+    assert.ok((await page.locator("footer").innerText()).includes("© " + new Date().getUTCFullYear() + " Infiniflop Labs"));
     const meta = (field) => page.locator(`meta[name="${field}"], meta[property="${field}"]`).getAttribute("content");
     const colors = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.content));
     assert.deepEqual(colors, ["#fcfdfb"]);
@@ -1426,4 +1431,118 @@ test("all public routes have complete search and share metadata", async (t) => {
       if (node !== org) assert.equal(node.publisher["@id"], org["@id"]);
     }
   }
+});
+
+for (const [path, width, selector] of [
+  ["/", 1440, 'header a[href="#post-quantum"]'],
+  ["/home", 390, 'header a[href="#how-it-works"]'],
+  ["/pricing", 1440, '.plans a'],
+]) {
+  test(`fragment glide, cancellation and reduced motion on ${path} at ${width}px`, async t => {
+    const page = await open(t, { viewport: { width, height: 800 } });
+    await page.goto(path, { waitUntil: "networkidle" });
+    const link = page.locator(selector);
+    const hash = await link.getAttribute("href");
+    async function activate() {
+      if (width === 390) await page.locator(".menu button").click();
+      await link.click();
+      await page.locator(hash + ":focus").waitFor();
+    }
+    await activate();
+    await page.waitForFunction(() => scrollY > 10);
+    const remaining = () => page.evaluate(hash => Math.min(
+      document.querySelector(hash).getBoundingClientRect().top,
+      document.documentElement.scrollHeight - innerHeight - scrollY,
+    ), hash);
+    assert.ok(await remaining() > 5);
+    await page.evaluate(type => window.dispatchEvent(new Event(type)), width === 390 ? "touchstart" : "wheel");
+    const position = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(850);
+    assert.equal(await page.evaluate(() => scrollY), position);
+    await page.goBack();
+    await page.waitForFunction(() => scrollY === 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await activate();
+    assert.ok(Math.abs(await remaining()) < 1);
+    assert.equal(new URL(page.url()).hash, hash);
+  });
+}
+
+test("public Markdown and the service catalog describe the invitation boundary", async () => {
+  const index = await (await fetch(baseURL + "/llms.txt")).text();
+  for (const name of ["index", "home", "pricing", "preview", "auth", "waitlist"]) {
+    const response = await fetch(baseURL + "/" + name + ".md");
+    assert.equal(response.status, 200, name);
+    assert.match(response.headers.get("content-type"), /^text\/markdown/);
+    assert.match(await response.text(), /^# /);
+    assert.ok(index.includes("/" + name + ".md"), name);
+  }
+  const catalog = await fetch(baseURL + "/.well-known/api-catalog");
+  assert.match(catalog.headers.get("content-type"), /^application\/linkset\+json/);
+  const { linkset } = await catalog.json();
+  assert.ok(linkset.some(entry => entry.anchor === "https://infiniview.dev/api/waitlist"));
+  const home = await fetch(baseURL + "/home");
+  assert.match(home.headers.get("link"), /api-catalog/);
+  assert.match(home.headers.get("link"), /home\.md/);
+});
+
+test("programmatic waitlist requires consent and US eligibility and shares the abuse limit", async () => {
+  const email = "agent@example.com";
+  const submit = (body, headers = {}) => fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-real-ip": "192.0.2.201", ...headers },
+    body: JSON.stringify(body),
+  });
+  const valid = { email, consent: true, country: "US" };
+  assert.equal((await submit(valid, { origin: "https://example.org" })).status, 403);
+  for (const body of [{ email }, { ...valid, consent: "true" }, { ...valid, country: "CA" }]) {
+    assert.equal((await submit(body)).status, 403);
+  }
+  assert.equal((await submit({ ...valid, padding: "x".repeat(2048) })).status, 413);
+  for (let i = 0; i < 4; i++) assert.equal((await submit(valid)).status, 503);
+  const limited = await submit(valid);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "600");
+});
+
+test("Pricing and the demo use prefetched route data from the homepage", async t => {
+  for (const [selector, path, heading] of [
+    ["header nav", "/pricing", ".pricing h1"],
+    [".actions", "/preview", ".iv-demo h1"],
+  ]) {
+    const page = await open(t);
+    const requests = [];
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if (url.pathname === path && url.searchParams.has("_rsc")) requests.push(url.href);
+    });
+    await page.goto("/home", { waitUntil: "networkidle" });
+    assert.ok(requests.length > 0);
+    const prefetched = requests.length;
+    await page.locator(`${selector} a[href="${path}"]`).evaluate(link => link.click());
+    await page.locator(heading).waitFor();
+    assert.equal(requests.length, prefetched);
+  }
+});
+
+test("only authenticated app enrollments share egress without sharing the public IP budget", async () => {
+  const submit = (email, headers = {}) => fetch(baseURL + "/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-real-ip": "192.0.2.206", ...headers },
+    body: JSON.stringify({ email }),
+  });
+  const app = { authorization: "Bearer " + appSecret };
+  const email = "person@example.com";
+  assert.equal((await submit(email, { ...app, origin: baseURL })).status, 403);
+  for (let i = 0; i < 7; i++) {
+    assert.equal((await submit(email, { authorization: app.authorization.slice(0, -1) + "X" })).status, 403);
+  }
+  assert.equal((await submit(email)).status, 429);
+  for (let i = 0; i < 12; i++) {
+    assert.equal((await submit("person" + i + "@example.com", app)).status, 503);
+  }
+  for (let i = 0; i < 8; i++) assert.equal((await submit(email, app)).status, 503);
+  const limited = await submit(email.toUpperCase(), app);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "600");
 });

@@ -1404,7 +1404,7 @@ main.skylight {
       position: relative;
       inset: auto;
       gap: 12px;
-      padding: 187px 0 26px;
+      padding: 137px 0 26px;
       height: auto;
       font-size: 14px;
       letter-spacing: -0.014em;
@@ -1413,6 +1413,8 @@ main.skylight {
       gap: 10px;
     }
     footer nav {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
       width: 100%;
       justify-content: space-between;
       gap: 6px;

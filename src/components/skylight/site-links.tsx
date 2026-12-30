@@ -10,16 +10,21 @@ function Docs() {
   return <a href={docs}>Docs <ArrowUpRight size={16} /></a>;
 }
 
-export function Brand({ home = false }: { home?: boolean }) {
+export function Brand({ home = false, demo = false }: { home?: boolean; demo?: boolean }) {
+  const label = <><Mark size={28} /> Infiniview</>;
+  if (home) return <a className="brand wordmark" href="#main">{label}</a>;
   return (
-    <a className="brand wordmark" href={home ? "#main" : "/home"}>
-      <Mark size={28} />
-      Infiniview
-    </a>
+    <Link className="brand wordmark" prefetch={!demo} href="/home">
+      {label}
+    </Link>
   );
 }
 
-function SiteLinks({ home = false }: { home?: boolean }) {
+function PricingLink({ current }: { current: boolean }) {
+  return current ? <a href="#main" aria-current="page">Pricing</a> : <Link prefetch href="/pricing">Pricing</Link>;
+}
+
+function SiteLinks({ home, pricing }: { home: boolean; pricing: boolean }) {
   return (
     <>
       {home ? (
@@ -29,11 +34,11 @@ function SiteLinks({ home = false }: { home?: boolean }) {
         </>
       ) : (
         <>
-          <Link href="/home#how-it-works">How it works</Link>
-          <Link href="/home#post-quantum">Post-quantum</Link>
+          <Link prefetch href="/home#how-it-works">How it works</Link>
+          <Link prefetch href="/home#post-quantum">Post-quantum</Link>
         </>
       )}
-      <Link href="/pricing">Pricing</Link>
+      <PricingLink current={pricing} />
       <Docs />
     </>
   );
@@ -45,31 +50,35 @@ export function Header({ home = false, pricing = false, dashboard = false }) {
       <Brand home={home} />
       <Menu
         access={
-          <a className="access" href={dashboard ? DASHBOARD_URL : home || pricing ? "#waitlist" : "/home#waitlist"}>
-            {dashboard ? "Go to dashboard" : "Get early access"} <Arrow small />
-          </a>
+          dashboard || home || pricing ? (
+            <a className="access" href={dashboard ? DASHBOARD_URL : "#waitlist"}>
+              {dashboard ? "Go to dashboard" : "Get early access"} <Arrow small />
+            </a>
+          ) : (
+            <Link className="access" prefetch href="/home#waitlist">Get early access <Arrow small /></Link>
+          )
         }
       >
-        <SiteLinks home={home} />
+        <SiteLinks home={home} pricing={pricing} />
       </Menu>
     </header>
   );
 }
 
-export function Footer({ home = false, demo = false }: { home?: boolean; demo?: boolean }) {
+export function Footer({ home = false, demo = false, pricing = false }: { home?: boolean; demo?: boolean; pricing?: boolean }) {
   return (
     <footer className="wide flex justify-between items-center">
       <div className="flex items-center gap-[13px]">
-        <Brand home={home} /> by Infiniflop Labs
+        <Brand home={home} demo={demo} /> <span>© {new Date().getUTCFullYear()} Infiniflop Labs</span>
       </div>
       <nav aria-label="Footer">
         {!demo && <>
-          <Link prefetch={false} href="/preview">Demo</Link>
-          <Link href="/pricing">Pricing</Link>
+          <Link prefetch href="/preview">Demo</Link>
+          <PricingLink current={pricing} />
           <Docs />
         </>}
-        <Link prefetch={demo ? false : null} href="/terms">Terms</Link>
-        <Link prefetch={demo ? false : null} href="/privacy">Privacy</Link>
+        <Link prefetch={!demo} href="/terms">Terms</Link>
+        <Link prefetch={!demo} href="/privacy">Privacy</Link>
         <a href="mailto:hello@infiniflop.com">Contact <ArrowUpRight size={16} /></a>
       </nav>
     </footer>
