@@ -10,7 +10,7 @@ test("waitlist requires nonempty parts around dots in unquoted mailbox names", (
   assert.match('"alex..smith"@example.com', EMAIL_RE);
 });
 
-test("waitlist confirmations use the verified default or a configured Resend sender", async (t) => {
+async function mockWaitlist(t) {
   // Resolve the Next.js alias and simulate a successful insert without a database.
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -30,6 +30,47 @@ test("waitlist confirmations use the verified default or a configured Resend sen
   const { POST } = await import("../src/app/api/waitlist/route.ts");
   t.mock.property(process, "env", { ...process.env, DATABASE_URL: "mock", RESEND_API_KEY: "mock" });
   const send = t.mock.method(globalThis, "fetch", async () => Response.json({ id: "mock" }));
+  return { POST, send };
+}
+
+test("production waitlist requires trusted US location and consent before persistence", async t => {
+  const { POST, send } = await mockWaitlist(t);
+  process.env.VERCEL_ENV = "production";
+  const email = "person@example.com";
+  let ip = 0;
+  async function submit(country, body, headers = {}) {
+    const form = body instanceof URLSearchParams;
+    return POST(new Request("https://infiniview.dev/api/waitlist", {
+      method: "POST",
+      headers: {
+        host: "infiniview.dev", "x-real-ip": "192.0.2." + ++ip,
+        ...(form ? { origin: "https://infiniview.dev" } : { "content-type": "application/json" }),
+        ...(country ? { "x-vercel-ip-country": country } : {}),
+        ...headers,
+      },
+      body: form ? body : JSON.stringify(body),
+    }));
+  }
+  const valid = { email, consent: true, country: "US" };
+  delete process.env.VERCEL;
+  assert.equal((await submit("US", valid)).status, 403);
+  process.env.VERCEL = "1";
+  for (const country of [null, "CA", "US, CA", "XX"]) {
+    assert.equal((await submit(country, valid)).status, 403);
+    assert.equal((await submit(country, new URLSearchParams({ email, usConsent: "US" }))).status, 403);
+  }
+  assert.equal((await submit("US", new URLSearchParams({ email }))).status, 403);
+  assert.equal((await submit("US", { email }, { authorization: "Bearer invalid" })).status, 403);
+  assert.equal((await submit("US", { ...valid, consent: false })).status, 403);
+  assert.equal(send.mock.callCount(), 0);
+  process.env.RESEND_FROM_EMAIL = "updates@example.com";
+  assert.equal((await submit("US", valid)).status, 200);
+  assert.equal((await submit("US", new URLSearchParams({ email, usConsent: "US" }))).status, 200);
+  assert.equal(send.mock.callCount(), 2);
+});
+
+test("waitlist confirmations use the verified default or a configured Resend sender", async (t) => {
+  const { POST, send } = await mockWaitlist(t);
   const warn = t.mock.method(console, "warn", () => {});
   const defaultSender = "Infiniview <updates@sys.infiniview.dev>";
   const invalid = [

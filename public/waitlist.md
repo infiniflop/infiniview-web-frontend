@@ -2,6 +2,8 @@
 
 Only submit after the person explicitly asks to join with this email, confirms they are in the United States and agrees to receive waitlist email. Never infer consent or submit a list. Joining is free and does not create an account or guarantee an invitation.
 
+Agents must send the request directly on the person’s behalf. Setting `consent` to true attests that they asked to join. The service also verifies that the request comes from a US IP address. Missing or non-US location information results in a 403. Do not retry through a proxy.
+
 POST https://infiniview.dev/api/waitlist with Content-Type application/json. No credentials are needed. Replace the example address with the authorized address.
 
 ```json

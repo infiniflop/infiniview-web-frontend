@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { EMAIL_RE, WAITLIST_UNAVAILABLE } from "@/lib/site/email";
 
@@ -25,17 +24,6 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_HITS = 8;
 const MAX_TRACKED = 5000; // distinct clients remembered at once
 const hits = new Map<string, number[]>(); // insertion order = recency of the last accepted request
-
-// Only the app can attest to upstream verification and consent. Never trust a
-// client-supplied principal, forwarded address or user agent for this exemption.
-function fromApp(headers: Headers) {
-  const secret = process.env.INFINIVIEW_AGENT_WAITLIST_SECRET?.trim();
-  const authorization = headers.get("authorization");
-  if (!secret || secret.length < 32 || !authorization || headers.has("origin")) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const actual = Buffer.from(authorization);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
 
 function rateLimited(key: string, now = Date.now()): boolean {
   const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
@@ -103,11 +91,13 @@ export async function POST(request: Request) {
   if (format !== "form") return result;
   const message = result.ok
     ? "You’re on the early access list. We’ll be in touch."
-    : result.status === 400
-      ? "Enter a valid email address."
-      : result.status === 503
-        ? WAITLIST_UNAVAILABLE
-        : "We couldn’t add you to the waitlist. Please try again later.";
+    : result.status === 403
+      ? "Confirm you’re in the US and want waitlist emails. We must also verify a US connection."
+      : result.status === 400
+        ? "Enter a valid email address."
+        : result.status === 503
+          ? WAITLIST_UNAVAILABLE
+          : "We couldn’t add you to the waitlist. Please try again later.";
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Infiniview | Early access</title><main><h1>Infiniview</h1><p>${message}</p><a href="/home#waitlist">Back to Infiniview</a></main><footer>© ${new Date().getUTCFullYear()} Infiniflop Labs · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer></html>`,
     {
@@ -125,9 +115,8 @@ async function register(request: Request, format: "form" | "json" | null) {
     const h = request.headers;
     const ip =
       h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const app = format === "json" && fromApp(h);
-    if (!app && rateLimited("ip:" + ip)) return fail("rate_limited", 429, { "Retry-After": "600" });
-    if (h.has("authorization") && !app) return fail("forbidden", 403);
+    if (rateLimited(ip)) return fail("rate_limited", 429, { "Retry-After": "600" });
+    if (h.has("authorization")) return fail("forbidden", 403);
 
     if (!format) return fail("unsupported_media_type", 415);
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
@@ -153,22 +142,25 @@ async function register(request: Request, format: "form" | "json" | null) {
       return fail("invalid_email", 400);
     }
 
-    // A public request can attest to eligibility, never authorize account access.
-    if (!app && (!body || typeof body !== "object" || !("consent" in body) ||
-        body.consent !== (format === "form" ? "true" : true) ||
-        !("country" in body) || body.country !== "US")) {
-      return fail("us_waitlist_consent_required", 403);
-    }
-
-    // Shared app egress serves many people. Apply the same bounded window
-    // per verified address, in addition to the app's distributed daily limit.
-    if (app && rateLimited("app:" + createHash("sha256").update(email.toLowerCase()).digest("hex"))) {
-      return fail("rate_limited", 429, { "Retry-After": "600" });
-    }
+    // The browser sends the combined attestation only when checked. Direct
+    // JSON clients must attest to both consent and the person's location.
+    const attested = body && typeof body === "object" && (format === "form"
+      ? "usConsent" in body && body.usConsent === "US"
+      : "consent" in body && body.consent === true && "country" in body && body.country === "US");
+    if (!attested) return fail("us_waitlist_consent_required", 403);
 
     if (!process.env.DATABASE_URL) {
       return fail("waitlist_unavailable", 503);
     }
+
+    // Only trust this header on Vercel. A missing or unknown country denies
+    // enrollment even if the request body says US.
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+      if (process.env.VERCEL !== "1" || h.get("x-vercel-ip-country") !== "US") {
+        return fail("us_location_required", 403);
+      }
+    }
+
     const sql = neon(process.env.DATABASE_URL);
     await sql`CREATE TABLE IF NOT EXISTS waitlist (
       email text PRIMARY KEY,

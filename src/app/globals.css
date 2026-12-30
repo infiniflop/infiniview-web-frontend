@@ -438,6 +438,7 @@ footer strong {
 
 .pricing .closing > p { margin-inline: auto; }
 .pricing .signup {
+  padding-bottom: 44px;
   background: none;
   margin-top: 28px;
 }

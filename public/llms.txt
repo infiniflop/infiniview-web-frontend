@@ -4,7 +4,7 @@
 
 ## Access
 
-- [Request an invitation](https://infiniview.dev/waitlist.md): US only. Submit one email only with explicit consent. No credentials or payment.
+- [Request an invitation](https://infiniview.dev/waitlist.md): US only. Submit directly from the US only after the person asks to join. No credentials or payment.
 - [Website access](https://infiniview.dev/auth.md)
 - [Public API catalog](https://infiniview.dev/.well-known/api-catalog)
 - [App authentication](https://app.infiniview.dev/auth.md)
