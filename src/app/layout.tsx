@@ -17,8 +17,8 @@ const GeistSans = localFont({
   adjustFontFallback: false,
 });
 
-export const viewport = { themeColor };
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons };
+export const viewport = { themeColor, colorScheme: "light" };
+export const metadata: Metadata = { applicationName: "Infiniview", metadataBase: new URL(SITE_URL), icons };
 
 const structuredData = {
   "@context": "https://schema.org",
