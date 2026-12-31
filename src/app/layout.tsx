@@ -1,3 +1,4 @@
+import { ProductAnalytics } from "./product-analytics";
 import { description, icons, logo, themeColor } from "@/lib/site/metadata";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {children}
         {/* the script lives at /_vercel/insights, which only exists on Vercel: elsewhere it would 404 */}
         {process.env.VERCEL ? <SiteAnalytics /> : null}
+        <ProductAnalytics />
       </body>
     </html>
   );
