@@ -1382,6 +1382,8 @@ test("all public routes have complete search and share metadata", async (t) => {
     const meta = (field) => page.locator(`meta[name="${field}"], meta[property="${field}"]`).getAttribute("content");
     const colors = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.content));
     assert.deepEqual(colors, ["#fcfdfb"]);
+    assert.equal(await meta("application-name"), "Infiniview");
+    assert.equal(await meta("color-scheme"), "light");
     const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
     assert.deepEqual(icons.map((href) => new URL(href).pathname), ["/favicon.ico", "/icon.svg", "/icon1.png", "/apple-icon.png"]);
