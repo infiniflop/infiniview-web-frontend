@@ -1463,6 +1463,9 @@ main.skylight {
       gap: 6px;
       font-size: 14px;
     }
+    footer nav:has(> a:nth-child(7)) {
+      grid-template-columns: repeat(4, auto);
+    }
     footer nav svg {
       width: 15px;
       height: 15px;

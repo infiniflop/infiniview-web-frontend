@@ -6,6 +6,10 @@ import { Menu } from "./context";
 
 export const docs = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.infiniview.dev/";
 
+function SignIn() {
+  return <a href="https://app.infiniview.dev">Sign in</a>;
+}
+
 function Docs() {
   return <a href={docs}>Docs <ArrowUpRight size={16} /></a>;
 }
@@ -60,12 +64,13 @@ export function Header({ home = false, pricing = false, dashboard = false }) {
         }
       >
         <SiteLinks home={home} pricing={pricing} />
+        {!dashboard && <SignIn />}
       </Menu>
     </header>
   );
 }
 
-export function Footer({ home = false, demo = false, pricing = false }: { home?: boolean; demo?: boolean; pricing?: boolean }) {
+export function Footer({ home = false, demo = false, pricing = false, dashboard = false }: { dashboard?: boolean; home?: boolean; demo?: boolean; pricing?: boolean }) {
   return (
     <footer className="wide flex justify-between items-center">
       <div className="flex items-center gap-[13px]">
@@ -80,6 +85,7 @@ export function Footer({ home = false, demo = false, pricing = false }: { home?:
         <Link prefetch={!demo} href="/terms">Terms</Link>
         <Link prefetch={!demo} href="/privacy">Privacy</Link>
         <a href="mailto:hello@infiniflop.com">Contact <ArrowUpRight size={16} /></a>
+        {!demo && !dashboard && <SignIn />}
       </nav>
     </footer>
   );
