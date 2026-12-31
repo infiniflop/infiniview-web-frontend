@@ -46,6 +46,8 @@ export function ProductAnalytics() {
         enable_recording_console_log: false,
         disable_surveys: true,
         capture_exceptions: false,
+        disable_capture_url_hashes: true,
+        advanced_disable_feature_flags: true,
         save_campaign_params: false,
         save_referrer: false,
         session_recording: {
@@ -60,7 +62,7 @@ export function ProductAnalytics() {
         },
         before_send(event) {
           if (!event || disabled()) return null;
-          for (const props of [event.properties, event.properties?.$set, event.properties?.$set_once]) {
+          for (const props of [event.properties, event.$set, event.$set_once, event.properties?.$set, event.properties?.$set_once]) {
             if (!props) continue;
             for (const key of Object.keys(props)) {
               if (/url|referrer/i.test(key) && typeof props[key] === "string") props[key] = safeUrl(props[key]);
