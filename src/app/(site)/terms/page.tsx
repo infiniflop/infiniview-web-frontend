@@ -1,14 +1,18 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { readSignupAvailability } from "@/lib/site/signup";
 import { LegalPage, legalMetadata } from "@/components/site/legal";
 
 export const metadata = legalMetadata("/terms",
   "Terms covering eligibility, authorized repository testing, account controls and billing for Infiniview early access.");
 
-export default function Terms() {
+export default async function Terms() {
+  await connection();
+  const open = await readSignupAvailability();
   return (
     <LegalPage path="/terms">
       <h2>Who can use Infiniview</h2>
-      <p>Early access is by invitation only. You must be at least 18 and use the app from the United States. Joining the waitlist does not guarantee access. If you act for an organization, you must have authority to agree on its behalf.</p>
+      <p>{!open && "Early access is by invitation only. "}You must be at least 18 and use the app from the United States. Joining the waitlist does not guarantee access. If you act for an organization, you must have authority to agree on its behalf.</p>
       <p>Use your own account. Protect your sign-in details, review permissions before connecting GitHub or an agent, and revoke access you no longer need. Tell support if someone else gains access.</p>
 
       <h2>Test only what you’re authorized to test</h2>

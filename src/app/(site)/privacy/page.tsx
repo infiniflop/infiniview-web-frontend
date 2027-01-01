@@ -1,14 +1,18 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { readSignupAvailability } from "@/lib/site/signup";
 import { LegalPage, legalMetadata } from "@/components/site/legal";
 
 export const metadata = legalMetadata("/privacy",
   "How Infiniview handles account information, source code, recordings, optional improvement data and deletion requests.");
 
-export default function Privacy() {
+export default async function Privacy() {
+  await connection();
+  const open = await readSignupAvailability();
   return (
     <LegalPage path="/privacy">
       <h2>What we collect and why</h2>
-      <p>This notice covers the website, waitlist and app. Early access is invitation only, for adults 18 or older in the United States.</p>
+      <p>This notice covers the website, waitlist and app. Early access is {open ? "" : "invitation only, "}for adults 18 or older in the United States.</p>
       <p><strong>Website and waitlist.</strong> We use your email and signup time to manage the waitlist and send updates. We use IP addresses to limit abuse. The site can collect traffic statistics through Vercel Analytics. The public demo uses sample data.</p>
       <p><strong>Account.</strong> When you sign in with Google or GitHub, Infiniview receives the account identifier, name and email address that provider shares. We use them to create and secure your account. We use GitHub account and installation details, permissions, IP-based country checks and age confirmations to manage access. We record your confirmation and the version you saw. The age check asks for confirmation, not a birthday or ID document.</p>
       <p>Infiniview&apos;s use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.</p>
