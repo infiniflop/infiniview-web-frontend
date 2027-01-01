@@ -23,7 +23,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { Mark } from "./brand";
-import { useCompact } from "./interaction";
+import { useMedia } from "./interaction";
 import { FullscreenButton, ReplayViewer } from "./replay-viewer";
 
 const trace = [
@@ -149,7 +149,7 @@ export function Replay() {
   const [chosenSpeed, setSpeed] = useState<number | null>(null);
   const speed = chosenSpeed ?? (leadIn && second < 8 ? 2 : 1);
   const [tab, setTab] = useState(0);
-  const compact = useCompact(820);
+  const compact = useMedia("(max-width: 820px)");
   const [muted, setMuted] = useState(true);
   // The fallback dialog remounts the calendar on both entry and exit.
   const [calendar, setCalendar] = useState<HTMLDivElement | null>(null);

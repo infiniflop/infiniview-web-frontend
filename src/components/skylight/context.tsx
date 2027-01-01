@@ -1,8 +1,8 @@
 "use client";
-import { useId, useState, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useId, useState, useEffect, useRef, type ReactNode } from "react";
 import { useViewportFloor } from "../site/use-viewport-floor";
 import { MotionConfig, useInView } from "motion/react";
-import { revealKeyboardTarget, useCompact, useMedia } from "./interaction";
+import { revealKeyboardTarget, useMedia } from "./interaction";
 import {
   Activity,
   CircleAlert,
@@ -21,15 +21,12 @@ export function Motion({ children }: { children: ReactNode }) {
 
 export function Menu({ children, access }: { children: ReactNode; access: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const compact = useCompact(900);
+  const close = useCallback(() => setOpen(false), []);
+  const compact = useMedia("(max-width: 900px)", close);
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const media = matchMedia("(max-width: 900px)");
-    function close() {
-      setOpen(false);
-    }
     function dismiss(e: Event) {
       if (!menu.current?.contains(e.target as Node)) close();
     }
@@ -38,19 +35,14 @@ export function Menu({ children, access }: { children: ReactNode; access: ReactN
       close();
       trigger.current?.focus({ preventScroll: true });
     }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("focusin", dismiss);
-    document.addEventListener("keydown", escape);
-    media.addEventListener("change", close);
-    window.addEventListener("popstate", close);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("focusin", dismiss);
-      document.removeEventListener("keydown", escape);
-      media.removeEventListener("change", close);
-      window.removeEventListener("popstate", close);
-    };
-  }, [open]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("pointerdown", dismiss, { signal });
+    document.addEventListener("focusin", dismiss, { signal });
+    document.addEventListener("keydown", escape, { signal });
+    window.addEventListener("popstate", close, { signal });
+    return () => controller.abort();
+  }, [open, close]);
   const navigation = (
     <div className="menu" ref={menu}>
       <button
@@ -73,7 +65,7 @@ export function Menu({ children, access }: { children: ReactNode; access: ReactN
           </svg>
         )}
       </button>
-      <nav data-open={open} inert={compact && !open} onClick={() => setOpen(false)}>
+      <nav data-open={open} inert={compact && !open} onClick={close}>
         {children}
       </nav>
     </div>

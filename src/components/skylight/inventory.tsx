@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInView } from "motion/react";
-import { useCompact } from "./interaction";
+import { useMedia } from "./interaction";
 import {
   ArrowUpRight,
   Download,
@@ -203,24 +203,17 @@ function Strands({
 }
 
 export function Inventory({ cbom }: { cbom: string }) {
-  const compact = useCompact(720);
+  const [list, setList] = useState(false);
+  const showMap = useCallback(() => setList(false), []);
+  const compact = useMedia("(max-width: 720px)", showMap);
   const map = useRef<HTMLDivElement>(null);
   const entered = useInView(map, { once: true, amount: 0.15 });
   const trigger = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState(false);
-  const [list, setList] = useState(false);
   const [hover, setHover] = useState("");
   const [focus, setFocus] = useState("");
   const [pinned, setPinned] = useState("");
   const active = hover || focus || pinned;
-
-  useEffect(() => {
-    if (!list) return;
-    const mobile = matchMedia("(max-width: 720px)");
-    const showMap = () => setList(false);
-    mobile.addEventListener("change", showMap);
-    return () => mobile.removeEventListener("change", showMap);
-  }, [list]);
 
   const controls = (
     <div className="inventory-controls">

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 // Run pnpm build first. No live database or external services are used.
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import sharp from "sharp";
 import { strict as assert } from "node:assert";
@@ -509,7 +510,7 @@ for (const { name, width, height, sliceHeight, offsets } of [
     });
     // Give the fallback fonts a real first paint before allowing the swap.
     await page.route(/\.woff2$/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await delay(300);
       await route.continue();
     });
     await page.goto("/", { waitUntil: "networkidle" });
@@ -602,6 +603,20 @@ for (const width of [390, 901, 1440]) {
     }
   });
 }
+
+test("inventory resets to the map only when crossing its breakpoint", async (t) => {
+  const page = await open(t, { viewport: { width: 1024, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const list = page.getByRole("button", { name: "List", exact: true });
+  await list.click();
+  await page.setViewportSize({ width: 900, height: 900 });
+  assert.equal(await list.getAttribute("aria-pressed"), "true");
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.locator(".inventory .map[data-list=false]").waitFor();
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.locator(".toolbar .inventory-controls").waitFor();
+  assert.equal(await list.getAttribute("aria-pressed"), "false");
+});
 
 test("mobile menu dismisses on outside tap, Escape, resize and navigation", async (t) => {
   const page = await open(t, {
