@@ -1,36 +1,42 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { EMAIL_RE } from "../src/lib/site/email.ts";
 
 test("waitlist requires nonempty parts around dots in unquoted mailbox names", () => {
-  const invalid = [".alex@example.com", "alex.@example.com", "alex..smith@example.com"];
+  const invalid = [
+    ".alex@example.com", "alex.@example.com", "alex..smith@example.com",
+    "a,b@example.com", "a;b@example.com", "<a@example.com>", "a\0b@example.com",
+  ];
   assert.deepEqual(invalid.filter((email) => EMAIL_RE.test(email)), []);
   assert.match("alex.smith+team@example.com", EMAIL_RE);
   assert.match('"alex..smith"@example.com', EMAIL_RE);
 });
 
+// Run the route's actual statements against an isolated in-memory database.
+export let neon;
+
 async function mockWaitlist(t) {
-  // Resolve the Next.js alias and simulate a successful insert without a database.
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  neon = () => (parts, ...params) => db.prepare(parts.join("?")).all(...params);
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier === "@/lib/site/email") {
         return nextResolve(new URL("../src/lib/site/email.ts", import.meta.url).href, context);
       }
       if (specifier === "@neondatabase/serverless") {
-        return {
-          shortCircuit: true,
-          url: "data:text/javascript,export const neon = () => async () => [{}]",
-        };
+        return { shortCircuit: true, url: import.meta.url };
       }
       return nextResolve(specifier, context);
     },
   });
   t.after(() => hooks.deregister());
   const { POST } = await import("../src/app/api/waitlist/route.ts");
-  t.mock.property(process, "env", { ...process.env, DATABASE_URL: "mock", RESEND_API_KEY: "mock" });
+  t.mock.property(process, "env", { DATABASE_URL: "mock", RESEND_API_KEY: "mock" });
   const send = t.mock.method(globalThis, "fetch", async () => Response.json({ id: "mock" }));
-  return { POST, send };
+  return { POST, send, db };
 }
 
 test("production waitlist requires trusted US location and consent before persistence", async t => {
@@ -66,7 +72,35 @@ test("production waitlist requires trusted US location and consent before persis
   process.env.RESEND_FROM_EMAIL = "updates@example.com";
   assert.equal((await submit("US", valid)).status, 200);
   assert.equal((await submit("US", new URLSearchParams({ email, usConsent: "US" }))).status, 200);
-  assert.equal(send.mock.callCount(), 2);
+  assert.equal(send.mock.callCount(), 1);
+});
+
+test("case variants share one registration even if confirmation fails", async t => {
+  const { POST, send, db } = await mockWaitlist(t);
+  process.env.RESEND_FROM_EMAIL = "updates@example.com";
+  const warn = t.mock.method(console, "warn", () => {});
+  send.mock.mockImplementation(async () => { throw new Error("offline"); });
+  const submit = async email => {
+    const response = await POST(new Request("http://localhost/api/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-real-ip": "192.0.2.100" },
+      body: JSON.stringify({ email, consent: true, country: "US" }),
+    }));
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const duplicate = { success: true, message: "already_registered" };
+  const results = await Promise.all([submit("  Alex@Example.COM "), submit("ALEX@example.com")]);
+  assert.deepEqual(new Set(results), new Set([{ success: true }, duplicate]));
+  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1].body).to, ["alex@example.com"]);
+  assert.deepEqual(await submit("alex@example.com"), duplicate);
+
+  db.exec("INSERT INTO waitlist (email) VALUES ('Legacy@Example.com')");
+  assert.deepEqual(await submit("legacy@example.com"), duplicate);
+  const rows = db.prepare("SELECT email FROM waitlist ORDER BY email").all();
+  assert.deepEqual(rows.map(row => row.email), ["Legacy@Example.com", "alex@example.com"]);
+  assert.equal(send.mock.callCount(), 1);
 });
 
 test("waitlist confirmations use the verified default or a configured Resend sender", async (t) => {
@@ -107,7 +141,7 @@ test("waitlist confirmations use the verified default or a configured Resend sen
       new Request("http://localhost/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-real-ip": `192.0.2.${index + 1}` },
-        body: JSON.stringify({ email: "alex@example.com", consent: true, country: "US" }),
+        body: JSON.stringify({ email: `alex${index}@example.com`, consent: true, country: "US" }),
       }),
     );
     assert.equal(response.status, 200);

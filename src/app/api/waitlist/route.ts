@@ -11,7 +11,7 @@ function resolveResendFrom(raw?: string): string {
   if (raw && !/\p{Cc}/u.test(raw)) {
     const sender = raw.trim();
     const email = sender.match(/^[^<>]+ <([^<>]+)>$/)?.[1] ?? sender;
-    if (!/[<>,;]/.test(email) && EMAIL_RE.test(email)) return sender;
+    if (EMAIL_RE.test(email)) return sender;
   }
   console.warn("Missing or invalid RESEND_FROM_EMAIL. Using the default waitlist sender.");
   return "Infiniview <updates@sys.infiniview.dev>";
@@ -136,7 +136,7 @@ async function register(request: Request, format: "form" | "json" | null) {
       typeof body === "object" && body !== null && "email" in body
         ? (body as { email: unknown }).email
         : "";
-    const email = typeof candidate === "string" ? candidate : "";
+    const email = typeof candidate === "string" ? candidate.trim().toLowerCase() : "";
 
     if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
       return fail("invalid_email", 400);
@@ -164,10 +164,13 @@ async function register(request: Request, format: "form" | "json" | null) {
     const sql = neon(process.env.DATABASE_URL);
     await sql`CREATE TABLE IF NOT EXISTS waitlist (
       email text PRIMARY KEY,
-      created_at timestamptz NOT NULL DEFAULT now()
+      created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`;
+    // Keep legacy mixed-case rows intact. Concurrent new signups share the same primary key.
     const inserted = await sql`
-      INSERT INTO waitlist (email) VALUES (${email})
+      INSERT INTO waitlist (email)
+      SELECT ${email}
+      WHERE NOT EXISTS (SELECT 1 FROM waitlist WHERE lower(trim(email)) = ${email})
       ON CONFLICT DO NOTHING RETURNING email
     `;
     if (!inserted.length) {
