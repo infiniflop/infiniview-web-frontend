@@ -16,7 +16,7 @@ import {
   Split,
   User,
 } from "lucide-react";
-import { revealKeyboardTarget, useCompact } from "./interaction";
+import { revealKeyboardTarget, useMedia } from "./interaction";
 
 const findings = [
   {
@@ -193,7 +193,7 @@ function Evidence({ item, active }: { item: (typeof findings)[number]; active: b
 
 export function Findings() {
   const [current, select] = useState(0);
-  const vertical = useCompact(900);
+  const vertical = useMedia("(max-width: 900px)");
   const traces = useRef<HTMLDivElement>(null);
   const entered = useInView(traces, { once: true, amount: 0.12 });
   return (

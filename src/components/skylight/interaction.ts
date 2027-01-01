@@ -111,21 +111,21 @@ export function useFragmentFocus(pathname: string) {
 
 // CSS lays out the server render. Match the keyboard order to the visible order
 // after hydration, including when a breakpoint changes with the page open.
-export function useCompact(maxWidth: number) {
-  return useMedia(`(max-width: ${maxWidth}px)`);
-}
-
-export function useMedia(query: string) {
+export function useMedia(query: string, onChange?: () => void) {
   const media = useMemo(() => {
     if (typeof window === "undefined") return null;
     return window.matchMedia(query);
   }, [query]);
   const subscribe = useCallback(
     (notify: () => void) => {
-      media?.addEventListener("change", notify);
-      return () => media?.removeEventListener("change", notify);
+      function changed() {
+        onChange?.();
+        notify();
+      }
+      media?.addEventListener("change", changed);
+      return () => media?.removeEventListener("change", changed);
     },
-    [media],
+    [media, onChange],
   );
   return useSyncExternalStore(
     subscribe,
