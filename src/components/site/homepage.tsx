@@ -3,7 +3,9 @@ import { description, pageMetadata } from "@/lib/site/metadata";
 import { buildInventory } from "@/lib/site/inventory";
 import Link from "next/link";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
-import { WaitlistForm } from "@/components/site/waitlist-form";
+import { connection } from "next/server";
+import { readSignupAvailability } from "@/lib/site/signup";
+import { Signup } from "./sections";
 import { Arrow } from "@/components/skylight/brand";
 import { Motion, FAQ, Context } from "@/components/skylight/context";
 import { Waves } from "@/components/skylight/waves";
@@ -19,7 +21,9 @@ export const homeMetadata = pageMetadata(
   "See the bug happen: the calendar shows Design sync twice after a move.",
 );
 
-export function Homepage({ dashboard = false }) {
+export async function Homepage({ dashboard = false }) {
+  await connection();
+  const open = !dashboard && await readSignupAvailability();
   return (
     <main id="main" className="skylight">
       <Motion>
@@ -71,10 +75,10 @@ export function Homepage({ dashboard = false }) {
         <section className="shore relative text-center" id="waitlist" tabIndex={-1}>
           <div className="art" aria-hidden="true" />
           <h2 className="relative">See your own code run</h2>
-          <p className="relative">{dashboard ? "Pick up where you left off." : "Free early access by invitation."}</p>
+          <p className="relative">{dashboard ? "Pick up where you left off." : open ? "Free for people 18 or older in the US." : "Free early access by invitation."}</p>
           {dashboard ? (
             <a className="primary relative" href={DASHBOARD_URL}>Go to dashboard <Arrow /></a>
-          ) : <WaitlistForm id="join" />}
+          ) : <Signup open={open} />}
           <Footer home dashboard={dashboard} />
         </section>
       </Motion>

@@ -1,15 +1,31 @@
+import { Arrow } from "../skylight/brand";
 import { ArrowDown } from "lucide-react";
 import { FAQ } from "../skylight/context";
 import { WaitlistForm } from "./waitlist-form";
 
-export function Plans() {
+export function Signup({ open }: { open: boolean }) {
+  if (!open) return <WaitlistForm id="join" />;
+  return (
+    <>
+      <a className="primary relative" href="https://app.infiniview.dev/login?intent=signup">
+        Sign up for free <Arrow />
+      </a>
+      <details className="relative">
+        <summary>Join the waitlist instead</summary>
+        <WaitlistForm id="join" />
+      </details>
+    </>
+  );
+}
+
+export function Plans({ open }: { open: boolean }) {
   return (
     <div className="plans">
       <article>
-        <div><h3>Early Access</h3><small>By invitation</small></div>
-        <p>Free by invitation in the US. Billing is off. Agents share your limit of five scans per UTC week.</p>
+        <div><h3>Early Access</h3><small>{open ? "Open now" : "By invitation"}</small></div>
+        <p>{open ? "Free for US adults." : "Free by invitation in the US."} Billing is off. Agents share your limit of five scans per UTC week.</p>
         <a href="#waitlist">
-          Join the waitlist <ArrowDown size={15} />
+          {open ? "Sign up for free" : "Join the waitlist"} <ArrowDown size={15} />
         </a>
       </article>
       <article>
@@ -49,13 +65,13 @@ export function Faq() {
     </section>
   );
 }
-export function Closing() {
+export function Closing({ open }: { open: boolean }) {
   return (
     <section className="section closing" id="waitlist">
-      <h2>Join the waitlist</h2>
-      <p>Free early access by invitation.</p>
+      <h2>{open ? "Get early access" : "Join the waitlist"}</h2>
+      <p>{open ? "Free for people 18 or older in the US." : "Free early access by invitation."}</p>
       <div className="skylight signup">
-        <WaitlistForm id="join" />
+        <Signup open={open} />
       </div>
     </section>
   );

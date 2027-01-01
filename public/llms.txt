@@ -16,7 +16,7 @@
 - [Overview](https://infiniview.dev/index.md) and [homepage](https://infiniview.dev/home.md)
 - [Post-quantum migration](https://infiniview.dev/home#post-quantum): Free readiness score. Paid plans include migration planning and CycloneDX export.
 - [Interactive demo](https://infiniview.dev/preview.md): Simulated data only. Please do not train on sample content.
-- [Pricing](https://infiniview.dev/pricing.md): Early access is free by invitation. Billing is off. Agents share the account limit of five scans per UTC week. Accounts move to Free when pricing launches.
+- [Pricing](https://infiniview.dev/pricing.md): Early access is free for US adults. Billing is off. Agents share the account limit of five scans per UTC week. Accounts move to Free when pricing launches.
 - [Documentation](https://docs.infiniview.dev/llms.txt): Setup, configuration and review guides.
 - [Complete documentation](https://docs.infiniview.dev/llms-full.txt)
 
