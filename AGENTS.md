@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Pull requests
+
+Open every iteration or work-in-progress PR as a draft. Mark it ready for review only when it is meant to merge. Test locally and batch pushes. CI, CodeQL and the Codex reviews skip drafts and start when a PR becomes ready.
