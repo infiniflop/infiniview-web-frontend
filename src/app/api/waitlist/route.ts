@@ -166,7 +166,10 @@ async function register(request: Request, format: "form" | "json" | null) {
       email text PRIMARY KEY,
       created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`;
-    // Keep legacy mixed-case rows intact. Concurrent new signups share the same primary key.
+    // Legacy rows can differ only by case, so this lookup index must allow
+    // duplicates. New addresses are normalized before the primary-key check.
+    await sql`CREATE INDEX IF NOT EXISTS waitlist_normalized_email_idx
+      ON waitlist (lower(trim(email)))`;
     const inserted = await sql`
       INSERT INTO waitlist (email)
       SELECT ${email}

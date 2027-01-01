@@ -20,7 +20,14 @@ export let neon;
 async function mockWaitlist(t) {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
-  neon = () => (parts, ...params) => db.prepare(parts.join("?")).all(...params);
+  const plans = [];
+  neon = () => (parts, ...params) => {
+    const sql = parts.join("?");
+    if (/INSERT INTO waitlist/i.test(sql)) {
+      plans.push(db.prepare("EXPLAIN QUERY PLAN " + sql).all(...params).map(row => row.detail));
+    }
+    return db.prepare(sql).all(...params);
+  };
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier === "@/lib/site/email") {
@@ -36,8 +43,27 @@ async function mockWaitlist(t) {
   const { POST } = await import("../src/app/api/waitlist/route.ts");
   t.mock.property(process, "env", { DATABASE_URL: "mock", RESEND_API_KEY: "mock" });
   const send = t.mock.method(globalThis, "fetch", async () => Response.json({ id: "mock" }));
-  return { POST, send, db };
+  return { POST, send, db, plans };
 }
+
+test("registration uses an indexed lookup even with legacy case duplicates", async t => {
+  const { POST, send, db, plans } = await mockWaitlist(t);
+  db.exec(`
+    CREATE TABLE waitlist (email text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    INSERT INTO waitlist (email) VALUES ('First@Example.com'), ('FIRST@example.com');
+  `);
+  const response = await POST(new Request("http://localhost/api/waitlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-real-ip": "192.0.2.201" },
+    body: JSON.stringify({ email: "first@example.com", consent: true, country: "US" }),
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, message: "already_registered" });
+  assert.equal(send.mock.callCount(), 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM waitlist").get().count, 2);
+  assert.equal(plans.length, 1);
+  assert.match(plans[0].join("\n"), /SEARCH waitlist USING (?:COVERING )?INDEX/);
+});
 
 test("production waitlist requires trusted US location and consent before persistence", async t => {
   const { POST, send } = await mockWaitlist(t);
